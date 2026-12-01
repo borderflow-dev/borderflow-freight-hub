@@ -1265,11 +1265,15 @@ const db = window.supabase.createClient(
 );
 
 let currentUser = null;
+let currentRole = null;
+let currentCompanyId = null;
+let pageAccess = {};
+let workspaceRequest = 0;
+
 let authMode = "login";
 let shipmentsCache = [];
 let documentsCache = [];
 let reportsCache = [];
-
 /* GENERAL HELPERS */
 
 function $(id){
