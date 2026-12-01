@@ -979,18 +979,54 @@ pre{
           <div class="stat-card"><span class="stat-icon">!</span><div class="stat-label">Needs review</div><div class="stat-value" id="statReview">0</div><div class="small muted">Reports requiring attention</div></div>
         </div>
 
-        <div class="two-col">
-          <div class="card">
-            <div class="section-head"><h3>Recent shipments</h3><button class="btn secondary" onclick="navigate('shipments')">View shipments</button></div>
-            <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Border post</th><th>Status</th></tr></thead><tbody id="recentShipments"><tr><td colspan="3" class="empty">Loading shipments...</td></tr></tbody></table></div>
-          </div>
-          <div class="card">
-            <div class="section-head"><h3>Recent documents</h3><button class="btn secondary" onclick="navigate('library')">View library</button></div>
-            <div id="recentDocuments" class="empty">Loading documents...</div>
-          </div>
-        </div>
-      </section>
+       <div class="grid-4" style="margin-bottom:20px">
+  <div class="stat-card">
+    <div class="stat-label">Created</div>
+    <div class="stat-value" id="overviewCreated">0</div>
+  </div>
 
+  <div class="stat-card">
+    <div class="stat-label">At border</div>
+    <div class="stat-value" id="overviewAtBorder">0</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Documents checked</div>
+    <div class="stat-value" id="overviewDocsChecked">0</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Cleared</div>
+    <div class="stat-value" id="overviewCleared">0</div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="section-head">
+      <h3>Recent shipments</h3>
+      <button class="btn secondary" onclick="navigate('shipments')">View shipments</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Reference</th><th>Border post</th><th>Status</th></tr>
+        </thead>
+        <tbody id="recentShipments">
+          <tr><td colspan="3" class="empty">Loading shipments...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-head">
+      <h3>Recent documents</h3>
+      <button class="btn secondary" onclick="navigate('library')">View library</button>
+    </div>
+    <div id="recentDocuments" class="empty">Loading documents...</div>
+  </div>
+</div>
       <!-- DOCUMENT CHECKER -->
 
       <section class="page" id="page-checker">
@@ -1838,8 +1874,27 @@ async function updateShipmentStatus(id,status){
 }
 
 function updateShipmentStats(){
-  $("statShipments").textContent=shipmentsCache.length;
-  $("reportShipments").textContent=shipmentsCache.length;
+  // Total shipments
+  $("statShipments").textContent = shipmentsCache.length;
+  $("reportShipments").textContent = shipmentsCache.length;
+
+  // Count shipments by status
+  const countStatus = status =>
+    shipmentsCache.filter(item =>
+      (item.status || "").trim().toLowerCase() === status.toLowerCase()
+    ).length;
+
+  $("overviewCreated").textContent =
+    countStatus("Created");
+
+  $("overviewAtBorder").textContent =
+    countStatus("Arrived at Border");
+
+  $("overviewDocsChecked").textContent =
+    countStatus("Docs Checked");
+
+  $("overviewCleared").textContent =
+    countStatus("Cleared to Go");
 }
 
 function loadRecentShipments(){
