@@ -577,6 +577,137 @@ pre{
 @media(prefers-reduced-motion:reduce){
   *{scroll-behavior:auto!important;transition:none!important}
 }
+/* BORDERFLOW PREMIUM OVERVIEW DASHBOARD */
+
+#page-overview {
+  animation: overviewFade .35s ease;
+}
+
+@keyframes overviewFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#page-overview .page-title {
+  font-size: 29px;
+  letter-spacing: -1px;
+  color: var(--navy);
+}
+
+#page-overview .page-subtitle {
+  margin-bottom: 26px;
+}
+
+#page-overview > .grid-4:first-of-type .stat-card {
+  position: relative;
+  overflow: hidden;
+  padding: 22px;
+  border: 1px solid #e5ebf5;
+  border-radius: 15px;
+  box-shadow: 0 5px 20px rgba(16,29,53,.045);
+  transition: transform .2s, box-shadow .2s;
+}
+
+#page-overview > .grid-4:first-of-type .stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(16,29,53,.10);
+}
+
+#page-overview .stat-value {
+  font-size: 31px;
+  color: var(--navy);
+  letter-spacing: -1px;
+}
+
+#page-overview .stat-icon {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  border-radius: 11px;
+  background: #edf3ff;
+  color: var(--blue);
+}
+
+#page-overview > .grid-4:nth-of-type(2) .stat-card {
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(145deg,#192b49,#101d35);
+  box-shadow: 0 7px 20px rgba(16,29,53,.12);
+  padding: 20px;
+}
+
+#page-overview > .grid-4:nth-of-type(2) .stat-label {
+  color: #c5d4ed;
+  font-size: 12px;
+}
+
+#page-overview > .grid-4:nth-of-type(2) .stat-value {
+  color: #ffffff;
+  font-size: 30px;
+}
+
+#page-overview .two-col {
+  align-items: start;
+  gap: 20px;
+}
+
+#page-overview .two-col > .card {
+  border-radius: 15px;
+  padding: 23px;
+  border: 1px solid #e5ebf5;
+  box-shadow: 0 6px 24px rgba(16,29,53,.055);
+  min-width: 0;
+}
+
+#page-overview .section-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #edf1f7;
+}
+
+#page-overview .section-head h3 {
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+#page-overview table th {
+  color: #718096;
+  font-size: 10px;
+  letter-spacing: .8px;
+}
+
+#page-overview table td {
+  font-size: 12px;
+}
+
+#page-overview .btn.secondary {
+  border: 1px solid #dce6fb;
+  background: #f1f5ff;
+}
+
+#page-overview .btn.secondary:hover {
+  background: #e1eaff;
+}
+
+@media(max-width:720px) {
+  #page-overview > .grid-4 {
+    gap: 10px;
+  }
+
+  #page-overview > .grid-4:first-of-type .stat-card {
+    padding: 14px;
+  }
+
+  #page-overview .stat-value {
+    font-size: 24px;
+  }
+
+  #page-overview .two-col > .card {
+    padding: 16px;
+  }
+}
 </style>
 </head>
 
