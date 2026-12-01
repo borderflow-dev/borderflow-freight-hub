@@ -1411,57 +1411,95 @@ async function logout(){
 $("logoutButton").addEventListener("click",logout);
 $("settingsLogout").addEventListener("click",logout);
 
-/* NAVIGATION */
+/* ROLE-BASED NAVIGATION */
 
-const pageTitles={
-  overview:"Overview",
-  checker:"AI Document Checker",
-  agents:"AI Agents",
-  library:"Document Library",
-  shipments:"Shipments",
-  tracking:"Tracking",
-  customs:"Customs Management",
-  customers:"Customers",
-  invoices:"Invoices & Payments",
-  reports:"Reports & Analytics",
-  settings:"Settings"
+const pageTitles = {
+  overview: "Overview",
+  checker: "AI Document Checker",
+  agents: "AI Agents",
+  library: "Document Library",
+  shipments: "Shipments",
+  tracking: "Tracking",
+  customs: "Customs Management",
+  customers: "Customers",
+  invoices: "Invoices & Payments",
+  reports: "Reports & Analytics",
+  settings: "Settings"
 };
 
-function navigate(page){
-  if(!pageTitles[page])return;
+const pagePermissionSections = {
+  overview: "overview",
+  checker: "document_checker",
+  agents: "ai_agents",
+  library: "document_library",
+  shipments: "shipments",
+  tracking: "live_tracking",
+  customs: "customs_management",
+  customers: "customers_partners",
+  invoices: "invoices_payments",
+  reports: "reports_analytics",
+  settings: "settings_admin"
+};
 
-  document.querySelectorAll(".page").forEach(section=>{
+function canAccessPage(page) {
+  const section = pagePermissionSections[page];
+  if (!section) return false;
+
+  const access = pageAccess[section];
+  return Boolean(access && access !== "none");
+}
+
+function applyPagePermissions() {
+  document.querySelectorAll(".nav-item[data-page]").forEach(button => {
+    const page = button.dataset.page;
+    button.classList.toggle("hidden", !canAccessPage(page));
+  });
+}
+
+function navigate(page) {
+  if (!pageTitles[page]) return;
+
+  if (!canAccessPage(page)) {
+    toast("Your account does not have permission to open this section.");
+    return;
+  }
+
+  document.querySelectorAll(".page").forEach(section => {
     section.classList.remove("active");
   });
 
-  const target=$("page-"+page);
-  if(target)target.classList.add("active");
+  const target = $("page-" + page);
+  if (!target) return;
 
-  document.querySelectorAll(".nav-item[data-page]").forEach(button=>{
-    button.classList.toggle("active",button.dataset.page===page);
+  target.classList.add("active");
+
+  document.querySelectorAll(".nav-item[data-page]").forEach(button => {
+    button.classList.toggle("active", button.dataset.page === page);
   });
 
-  $("headerTitle").textContent=pageTitles[page];
+  $("headerTitle").textContent = pageTitles[page];
   $("sidebar").classList.remove("open");
 
-  if(page==="overview")loadDashboard();
-  if(page==="shipments")loadShipments();
-  if(page==="tracking")loadTracking();
-  if(page==="library"){
+  if (page === "overview") loadDashboard();
+  if (page === "shipments") loadShipments();
+  if (page === "tracking") loadTracking();
+
+  if (page === "library") {
     loadDocuments();
     loadReports();
   }
-    if(page==="agents"){
+
+  if (page === "agents") {
     loadAgents();
     loadAgentTasks();
-      }
   }
+}
 
-document.querySelectorAll(".nav-item[data-page]").forEach(button=>{
-  button.addEventListener("click",()=>navigate(button.dataset.page));
+document.querySelectorAll(".nav-item[data-page]").forEach(button => {
+  button.addEventListener("click", () => navigate(button.dataset.page));
 });
 
-function toggleSidebar(){
+function toggleSidebar() {
   $("sidebar").classList.toggle("open");
 }
 
