@@ -1,2270 +1,1181 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="BorderFlow freight, customs and AI trade document intelligence platform.">
-
 <meta name="theme-color" content="#101d35">
-<title>BorderFlow | Freight & Customs</title>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="description" content="BorderFlow AI freight and customs workspace.">
+<title>BorderFlow | African Freight Intelligence</title>
 
+<link rel="icon" href="/favicon.svg">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <style>
-:root{
+:root {
   --navy:#101d35;
-  --navy2:#192b49;
   --blue:#2864e8;
-  --blue2:#174fc5;
+  --cyan:#42d5ff;
   --light:#f4f7fc;
   --white:#fff;
-  --text:#17243a;
-  --muted:#718096;
-  --border:#e4eaf3;
-  --green:#16865b;
-  --red:#d94b4b;
-  --orange:#c47a18;
-  --shadow:0 8px 28px rgba(16,29,53,.07);
+  --muted:#7b8799;
+  --border:#e5eaf2;
+  --green:#19a66a;
+  --radius:16px;
 }
-
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--light);color:var(--text)}
+body{
+  margin:0;font-family:Arial,Helvetica,sans-serif;
+  background:var(--light);color:var(--navy)
+}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
-.muted{color:var(--muted)}
-.small{font-size:12px}
-
-.brand{
-  display:flex;
-  align-items:center;
-  gap:11px;
-  font-weight:850;
-  font-size:23px;
-  letter-spacing:-.7px;
-  color:var(--white);
-  text-decoration:none;
-}
-.brand-name{display:flex;gap:0}
-.brand-border{color:#fff}
-.brand-flow{color:#3980ff}
-
-.brand-mark{
-  height:42px;
-  width:42px;
-  flex-shrink:0;
-  border-radius:11px;
-  background:var(--blue);
-  color:white;
-  display:grid;
-  place-items:center;
-  font-weight:900;
-  font-size:27px;
-  box-shadow:0 5px 18px #2864e855;
-}
-
+a{text-decoration:none;color:inherit}
+.container{max-width:1200px;margin:auto;padding:24px}
 .btn{
-  border:0;
-  border-radius:9px;
-  padding:12px 18px;
-  background:var(--blue);
-  color:white;
-  font-weight:750;
-  transition:.2s;
+  border:none;border-radius:10px;padding:12px 18px;
+  background:var(--blue);color:white;font-weight:700
 }
-.btn:hover{background:var(--blue2);transform:translateY(-1px)}
-.btn.secondary{background:#eaf0ff;color:var(--blue)}
-.btn.dark{background:var(--navy)}
-.btn.danger{background:#fff0f0;color:var(--red)}
-.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
-
-.field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
-.field label{font-size:13px;font-weight:700;color:#394860}
-.field input,.field select,.field textarea{
-  width:100%;
-  padding:12px;
-  border:1px solid var(--border);
-  border-radius:9px;
-  background:white;
-  color:var(--text);
-  outline:none;
-}
-.field input:focus,.field select:focus,.field textarea:focus{
-  border-color:var(--blue);
-  box-shadow:0 0 0 3px #2864e81a;
-}
-
+.btn.secondary{background:white;color:var(--navy);border:1px solid var(--border)}
+.btn.danger{background:#b42318}
+.btn:disabled{opacity:.6;cursor:not-allowed}
 .card{
-  background:white;
-  border:1px solid var(--border);
-  border-radius:14px;
-  padding:20px;
-  box-shadow:var(--shadow);
+  background:white;border:1px solid var(--border);
+  border-radius:var(--radius);padding:22px;
+  box-shadow:0 5px 25px rgba(16,29,53,.04)
 }
-.page-title{font-size:24px;font-weight:800;margin:0 0 6px}
-.page-subtitle{font-size:14px;color:var(--muted);margin:0 0 22px}
+.grid{display:grid;gap:20px}
+.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.section-title{font-size:26px;margin:0 0 8px}
+.muted{color:var(--muted)}
 .tag{
-  display:inline-block;
-  padding:5px 9px;
-  border-radius:20px;
-  font-size:11px;
-  font-weight:800;
-  background:#edf2ff;
-  color:var(--blue);
+  display:inline-block;padding:6px 10px;border-radius:30px;
+  background:#eaf1ff;color:var(--blue);font-size:12px;font-weight:700
 }
-.tag.green{background:#e8f7ef;color:var(--green)}
-.tag.orange{background:#fff4e4;color:var(--orange)}
-.tag.red{background:#fff0f0;color:var(--red)}
-hr{border:0;border-top:1px solid var(--border);margin:18px 0}
-
-/* LANDING PAGE */
-
-.landing{
-  min-height:100vh;
-  background:#081326;
-  color:white;
+label{display:block;font-weight:700;margin:14px 0 7px}
+input,select,textarea{
+  width:100%;padding:12px;border:1px solid var(--border);
+  border-radius:10px;background:white;color:var(--navy)
 }
-.topbar{
-  height:78px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:0 7%;
-  position:absolute;
-  top:0;
-  left:0;
-  right:0;
-  z-index:5;
-  background:linear-gradient(180deg,rgba(5,13,27,.8),transparent);
+textarea{min-height:120px;resize:vertical}
+table{width:100%;border-collapse:collapse}
+th,td{padding:13px;text-align:left;border-bottom:1px solid var(--border)}
+th{font-size:12px;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+.toast{
+  position:fixed;bottom:25px;right:25px;z-index:100;
+  padding:15px 20px;background:var(--navy);color:white;
+  border-radius:12px;max-width:350px
 }
-.top-actions{display:flex;gap:10px;align-items:center}
-
 .hero{
-  position:relative;
-  min-height:720px;
-  height:min(850px,100vh);
-  display:flex;
-  align-items:center;
-  overflow:hidden;
-  padding:110px 8% 80px;
-  isolation:isolate;
-  background:#101d35;
+  min-height:90vh;display:flex;align-items:center;
+  background:linear-gradient(120deg,#101d35,#1a3970);
+  color:white;position:relative;overflow:hidden
 }
-.hero-video{
-  position:absolute;
-  z-index:-3;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  opacity:.72;
+.hero:after{
+  content:"";position:absolute;width:600px;height:600px;
+  border:1px solid rgba(255,255,255,.12);border-radius:50%;
+  right:-200px;top:-150px
 }
-.hero-overlay{
-  position:absolute;
-  z-index:-2;
-  inset:0;
-  background:
-    linear-gradient(90deg,rgba(5,13,27,.94) 0%,rgba(5,13,27,.76) 42%,rgba(5,13,27,.2) 100%),
-    linear-gradient(0deg,rgba(5,13,27,.65),transparent 45%);
+.hero-content{max-width:1200px;margin:auto;padding:50px 24px;width:100%}
+.hero h1{font-size:clamp(40px,7vw,78px);margin:20px 0}
+.hero p{max-width:700px;line-height:1.8;font-size:18px;color:#d8e5ff}
+.brand{font-size:28px;font-weight:900;letter-spacing:-1px}
+.brand span{color:var(--cyan)}
+.hero-buttons{display:flex;gap:12px;flex-wrap:wrap;margin-top:25px}
+.hero .btn.secondary{background:transparent;color:white;border-color:#ffffff66}
+.hero-image{
+  margin-top:40px;width:100%;max-height:420px;
+  object-fit:cover;border-radius:20px
 }
-.hero-content{
-  position:relative;
-  z-index:1;
-  max-width:780px;
-}
-.hero-kicker{
-  display:inline-flex;
-  align-items:center;
-  gap:9px;
-  color:#9dbdff;
-  font-size:11px;
-  font-weight:850;
-  letter-spacing:2px;
-  text-transform:uppercase;
-}
-.hero-kicker:before{
-  content:"";
-  width:27px;
-  height:2px;
-  background:#3980ff;
-}
-.hero h1{
-  font-size:clamp(44px,7vw,82px);
-  line-height:1.02;
-  letter-spacing:-3px;
-  margin:24px 0;
-  max-width:850px;
-  color:white;
-}
-.hero h1 .blue{color:#3980ff}
-.hero p{
-  color:#d0d9e8;
-  font-size:17px;
-  line-height:1.8;
-  max-width:620px;
-}
-.hero-buttons{
-  display:flex;
-  gap:12px;
-  flex-wrap:wrap;
-  margin-top:30px;
-}
-.hero-buttons .btn{padding:14px 22px}
-.hero-buttons .btn.secondary{
-  background:rgba(255,255,255,.1);
-  color:white;
-  border:1px solid rgba(255,255,255,.3);
-}
-.hero-note{
-  margin-top:25px;
-  color:#aebbd0;
-  font-size:11px;
-  max-width:600px;
-  line-height:1.7;
-}
-.hero-bottom{
-  position:absolute;
-  bottom:27px;
-  left:8%;
-  right:8%;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:15px;
-  color:#c0cde0;
-  font-size:11px;
-  letter-spacing:1.2px;
-  text-transform:uppercase;
-}
-.hero-bottom-line{
-  height:1px;
-  background:#ffffff50;
-  flex:1;
-  max-width:180px;
-}
-
-/* FEATURES */
-
-.feature-section{
-  background:#f4f7fc;
-  color:var(--text);
-  padding:65px 7%;
-}
-.feature-heading{
-  max-width:1100px;
-  margin:0 auto 25px;
-}
-.feature-heading h2{
-  font-size:30px;
-  letter-spacing:-1px;
-  margin:0 0 8px;
-}
-.feature-strip{
-  max-width:1100px;
-  margin:auto;
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:18px;
-}
-.feature{
-  background:white;
-  border:1px solid var(--border);
-  border-radius:13px;
-  padding:23px;
-}
-.feature-icon{
-  height:42px;
-  width:42px;
-  display:grid;
-  place-items:center;
-  border-radius:10px;
-  background:#edf2ff;
-  color:var(--blue);
-  font-weight:900;
-  font-size:17px;
-  margin-bottom:15px;
-}
-.feature p{line-height:1.7}
-
-/* FREIGHT PHOTO GALLERY */
-
-.photo-section{
-  background:#fff;
-  color:var(--text);
-  padding:75px 7%;
-}
-.photo-heading{
-  max-width:1100px;
-  margin:0 auto 30px;
-}
-.photo-heading h2{
-  font-size:clamp(27px,4vw,36px);
-  letter-spacing:-1px;
-  margin:13px 0 10px;
-}
-.photo-heading p{
-  max-width:700px;
-  line-height:1.8;
-}
-.photo-grid{
-  max-width:1100px;
-  margin:auto;
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:20px;
-}
-.photo-card{
-  overflow:hidden;
-  background:white;
-  border:1px solid var(--border);
-  border-radius:14px;
-  box-shadow:var(--shadow);
-  transition:transform .2s,box-shadow .2s;
-}
-.photo-card:hover{
-  transform:translateY(-4px);
-  box-shadow:0 14px 32px rgba(16,29,53,.12);
-}
-.photo-card img{
-  display:block;
-  width:100%;
-  height:205px;
-  object-fit:cover;
-  background:#e8edf5;
-}
-.photo-card-content{padding:19px}
-.photo-card h3{
-  font-size:16px;
-  margin:0 0 9px;
-}
-.photo-card p{
-  font-size:13px;
-  color:var(--muted);
-  line-height:1.75;
-  margin:0;
-}
-.photo-number{
-  display:inline-block;
-  font-size:10px;
-  font-weight:800;
-  letter-spacing:1px;
-  color:var(--blue);
-  background:#edf2ff;
-  padding:5px 8px;
-  border-radius:5px;
-  margin-bottom:12px;
-}
-.photo-card img.image-failed{
-  visibility:hidden;
-}
-.photo-image-wrap{
-  height:205px;
-  background:linear-gradient(135deg,#192b49,#2864e8);
-  overflow:hidden;
-}
-.photo-image-wrap img{
-  height:100%;
-}
-
-.landing-footer{
-  background:#081326;
-  color:#aebbd0;
-  padding:25px 7%;
-  display:flex;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:12px;
-  font-size:12px;
-}
-
-/* AUTHENTICATION */
-
-.auth-screen{
-  min-height:100vh;
-  display:grid;
-  place-items:center;
-  padding:20px;
-  background:linear-gradient(135deg,#f3f6fc,#e9f0ff);
-}
-.auth-card{
-  width:min(430px,100%);
-  background:white;
-  border:1px solid var(--border);
-  border-radius:18px;
-  padding:30px;
-  box-shadow:var(--shadow);
-}
-.auth-card .brand{justify-content:center;margin-bottom:24px}
-.auth-card .brand-border{color:var(--navy)}
-.auth-card h2{text-align:center;margin:0 0 7px}
-.auth-card .muted{text-align:center;margin:0 0 24px}
-.auth-switch{text-align:center;font-size:13px;margin-top:18px}
-.auth-switch a{color:var(--blue);font-weight:700;cursor:pointer}
-#authMessage{font-size:13px;margin:10px 0;color:var(--red)}
-
-/* WORKSPACE */
-
-#appShell{min-height:100vh;display:flex}
+.features{padding:70px 24px;background:white}
+.features-inner{max-width:1200px;margin:auto}
+.feature-card{padding:24px;border:1px solid var(--border);border-radius:16px}
+.feature-card h3{margin-top:0}
+.auth{max-width:450px;margin:60px auto;padding:24px}
+.dashboard{display:flex;min-height:100vh}
 .sidebar{
-  width:245px;
-  background:var(--navy);
-  color:white;
-  position:fixed;
-  left:0;
-  top:0;
-  bottom:0;
-  padding:22px 14px;
-  overflow:auto;
-  z-index:10;
+  width:250px;background:var(--navy);color:white;
+  padding:22px;flex-shrink:0
 }
-.sidebar .brand{padding:0 9px 25px}
+.sidebar .brand{margin-bottom:30px}
 .nav-label{
-  font-size:10px;
-  letter-spacing:1.3px;
-  color:#8ea0bb;
-  padding:15px 12px 8px;
-  font-weight:800;
+  color:#8292ad;font-size:11px;font-weight:bold;
+  letter-spacing:1px;margin:25px 0 10px
 }
-.nav-item{
-  width:100%;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:11px 12px;
-  border:0;
-  border-radius:8px;
-  background:transparent;
-  color:#c6d1e1;
-  text-align:left;
-  margin:2px 0;
-  font-size:13px;
+.nav-btn{
+  display:block;width:100%;border:none;background:transparent;
+  color:#c8d5e9;padding:12px;text-align:left;
+  border-radius:10px;margin:3px 0
 }
-.nav-item:hover,.nav-item.active{background:#263b5e;color:white}
-.nav-icon{width:19px;text-align:center;font-size:16px}
-.sidebar-bottom{margin-top:25px;border-top:1px solid #ffffff20;padding-top:15px}
-.main-area{margin-left:245px;width:calc(100% - 245px);min-height:100vh}
-.top-header{
-  height:70px;
-  background:white;
-  border-bottom:1px solid var(--border);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:0 28px;
-  position:sticky;
-  top:0;
-  z-index:5;
+.nav-btn:hover,.nav-btn.active{background:#243b61;color:white}
+.main{flex:1;min-width:0;padding:26px}
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:15px;margin-bottom:25px
 }
-.user-chip{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700}
-.avatar{
-  height:34px;
-  width:34px;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-  background:#eaf0ff;
-  color:var(--blue);
-  font-weight:800;
-}
-.content{padding:28px;max-width:1500px;margin:auto}
-.mobile-menu{
-  display:none;
-  border:0;
-  background:#edf2ff;
-  color:var(--blue);
-  padding:9px 12px;
-  border-radius:8px;
-}
-.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
-.stat-card{background:white;border:1px solid var(--border);border-radius:13px;padding:18px}
-.stat-card .stat-label{font-size:12px;color:var(--muted);font-weight:700}
-.stat-card .stat-value{font-size:27px;font-weight:800;margin:9px 0 3px}
-.stat-icon{float:right;background:#edf2ff;color:var(--blue);padding:9px;border-radius:9px}
-.two-col{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
-.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
-.section-head h3{font-size:16px;margin:0}
-.table-wrap{overflow:auto}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{
-  text-align:left;
-  color:var(--muted);
-  font-size:11px;
-  text-transform:uppercase;
-  letter-spacing:.5px;
-  padding:12px;
-  border-bottom:1px solid var(--border);
-}
-td{padding:13px 12px;border-bottom:1px solid #edf0f5;vertical-align:middle}
-.empty{text-align:center;padding:35px 15px;color:var(--muted);font-size:13px}
 .page{display:none}
 .page.active{display:block}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}
-.upload-zone{
-  border:2px dashed #cbd7eb;
-  border-radius:13px;
-  padding:28px;
-  text-align:center;
-  background:#f9fbff;
+.stat{font-size:32px;font-weight:800;margin:12px 0}
+.list-item{
+  padding:15px;border:1px solid var(--border);
+  border-radius:12px;margin:10px 0
 }
-.upload-zone input{max-width:100%;margin-top:15px}
-.report-box{border:1px solid var(--border);border-radius:12px;padding:17px;margin-top:16px;background:#fbfcff}
-.finding{
-  border-left:4px solid var(--orange);
-  padding:12px 14px;
-  background:#fffaf2;
-  margin:10px 0;
-  border-radius:0 8px 8px 0;
-  font-size:13px;
-}
-.finding.High{border-color:var(--red);background:#fff6f6}
-.finding.Low{border-color:var(--blue);background:#f5f8ff}
-.report-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}
 pre{
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  font-size:12px;
-  background:#f3f5f9;
-  padding:12px;
-  border-radius:8px;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+  background:#f5f7fb;padding:15px;border-radius:12px
 }
-.toast{
-  position:fixed;
-  right:22px;
-  bottom:22px;
-  z-index:100;
-  background:var(--navy);
-  color:white;
-  padding:14px 18px;
-  border-radius:10px;
-  box-shadow:var(--shadow);
-  max-width:360px;
-  font-size:13px;
+.status{font-weight:700;color:var(--green)}
+.mobile-menu{display:none}
+footer{text-align:center;padding:40px;color:var(--muted)}
+@media(max-width:950px){
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sidebar{width:210px}
 }
-.loading{opacity:.65;pointer-events:none}
-.footer-note{font-size:11px;color:var(--muted);margin-top:15px;line-height:1.6}
-
-@media(max-width:1000px){
-  .grid-4{grid-template-columns:repeat(2,1fr)}
-  .two-col{grid-template-columns:1fr}
-  .photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:720px){
-  .sidebar{transform:translateX(-100%);transition:.2s}
-  .sidebar.open{transform:translateX(0)}
-  .main-area{margin-left:0;width:100%}
-  .mobile-menu{display:inline-block}
-  .top-header{padding:0 15px}
-  .content{padding:18px}
-  .grid-4{grid-template-columns:1fr 1fr;gap:10px}
-  .feature-strip{grid-template-columns:1fr}
-  .topbar{padding:0 17px;height:70px}
-  .topbar .brand{font-size:19px}
-  .hero{min-height:680px;height:auto;padding:145px 22px 110px}
-  .hero h1{font-size:46px;letter-spacing:-2px}
-  .hero p{font-size:15px}
-  .hero-bottom{left:22px;right:22px;bottom:22px}
-  .form-grid{grid-template-columns:1fr}
-  .landing-footer{padding:22px}
-  .photo-section{padding:55px 20px}
-  .photo-grid{grid-template-columns:1fr}
-}
-@media(prefers-reduced-motion:reduce){
-  *{scroll-behavior:auto!important;transition:none!important}
-}
-/* BORDERFLOW PREMIUM OVERVIEW DASHBOARD */
-
-#page-overview {
-  animation: overviewFade .35s ease;
-}
-
-@keyframes overviewFade {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-#page-overview .page-title {
-  font-size: 29px;
-  letter-spacing: -1px;
-  color: var(--navy);
-}
-
-#page-overview .page-subtitle {
-  margin-bottom: 26px;
-}
-
-#page-overview .grid-4:first-of-type .stat-card {
-  position: relative;
-  overflow: hidden;
-  padding: 22px;
-  border: 1px solid #e5ebf5;
-  border-radius: 15px;
-  box-shadow: 0 5px 20px rgba(16,29,53,.045);
-  transition: transform .2s, box-shadow .2s;
-}
-
-#page-overview .grid-4:first-of-type .stat-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 28px rgba(16,29,53,.10);
-}
-
-#page-overview .stat-value {
-  font-size: 31px;
-  color: var(--navy);
-  letter-spacing: -1px;
-}
-
-#page-overview .stat-icon {
-  width: 39px;
-  height: 39px;
-  display: grid;
-  place-items: center;
-  font-size: 17px;
-  border-radius: 11px;
-  background: #edf3ff;
-  color: var(--blue);
-}
-
-#page-overview > .grid-4:nth-of-type(2) .stat-card {
-  border: 0;
-  border-radius: 13px;
-  background: linear-gradient(145deg,#192b49,#101d35);
-  box-shadow: 0 7px 20px rgba(16,29,53,.12);
-  padding: 20px;
-}
-
-#page-overview > .grid-4:nth-of-type(2) .stat-label {
-  color: #c5d4ed;
-  font-size: 12px;
-}
-
-#page-overview > .grid-4:nth-of-type(2) .stat-value {
-  color: #ffffff;
-  font-size: 30px;
-}
-
-#page-overview .two-col {
-  align-items: start;
-  gap: 20px;
-}
-
-#page-overview .two-col > .card {
-  border-radius: 15px;
-  padding: 23px;
-  border: 1px solid #e5ebf5;
-  box-shadow: 0 6px 24px rgba(16,29,53,.055);
-  min-width: 0;
-}
-
-#page-overview .section-head {
-  padding-bottom: 14px;
-  border-bottom: 1px solid #edf1f7;
-}
-
-#page-overview .section-head h3 {
-  color: var(--navy);
-  font-size: 16px;
-  font-weight: 800;
-}
-
-#page-overview table th {
-  color: #718096;
-  font-size: 10px;
-  letter-spacing: .8px;
-}
-
-#page-overview table td {
-  font-size: 12px;
-}
-
-#page-overview .btn.secondary {
-  border: 1px solid #dce6fb;
-  background: #f1f5ff;
-}
-
-#page-overview .btn.secondary:hover {
-  background: #e1eaff;
-}
-
-@media(max-width:720px) {
-  #page-overview > .grid-4 {
-    gap: 10px;
-  }
-
-  #page-overview > .grid-4:first-of-type .stat-card {
-    padding: 14px;
-  }
-
-  #page-overview .stat-value {
-    font-size: 24px;
-  }
-
-  #page-overview .two-col > .card {
-    padding: 16px;
-  }
+@media(max-width:700px){
+  .dashboard{display:block}
+  .sidebar{width:100%;padding:15px}
+  .sidebar nav{display:flex;flex-wrap:wrap;gap:3px}
+  .nav-btn{width:auto;flex:1;min-width:110px}
+  .main{padding:15px}
+  .grid3,.grid2,.grid4{grid-template-columns:1fr}
+  .hero h1{font-size:40px}
 }
 </style>
 </head>
 
 <body>
 
-<!-- LANDING PAGE -->
+<!-- WELCOME PAGE -->
 
-<section id="landingView" class="landing">
+<section id="landingPage">
 
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">B</div>
-      <div class="brand-name">
-        <span class="brand-border">Border</span><span class="brand-flow">Flow</span>
-      </div>
-    </div>
-    <div class="top-actions">
-      <button class="btn secondary" onclick="showAuth('login')">Log in</button>
-      <button class="btn" onclick="showAuth('signup')">Get started</button>
-    </div>
-  </header>
+<header class="hero">
+<div class="hero-content">
 
-  <main class="hero">
+<div class="brand">Border<span>Flow</span></div>
 
-    <!-- LANDING PAGE BACKGROUND IMAGE -->
-    <img
-      class="hero-video"
-      src="trucks-at-Beitbridge-border.webp"
-      alt=""
-      aria-hidden="true"
-      fetchpriority="high">
+<div class="tag">AFRICAN FREIGHT INTELLIGENCE</div>
 
-    <div class="hero-overlay"></div>
+<h1>Move cargo.<br>Not paperwork.</h1>
 
-    <div class="hero-content">
-      <div class="hero-kicker">Freight · Customs · Document Intelligence</div>
+<p>
+BorderFlow is an AI-powered freight, documentation and border operations
+workspace designed to help clearing agents, transport companies,
+importers, exporters and other freight stakeholders manage their
+operations more efficiently.
+</p>
 
-      <h1>
-        Moving trade forward.<br>
-        <span class="blue">Across every border.</span>
-      </h1>
+<div class="hero-buttons">
+<button class="btn" onclick="showLogin()">Log In</button>
+<button class="btn secondary" onclick="showSignup()">Create Account</button>
+</div>
 
-      <p>
-        One digital workspace for freight operators and clearing agents.
-        Organise shipments, manage trade documents and use AI to identify
-        potential document problems before they slow down your operations.
-      </p>
+<img
+src="/trucks-at-Beitbridge-border.webp"
+alt="Freight trucks at a border crossing"
+class="hero-image"
+onerror="this.style.display='none'"
+>
 
-      <div class="hero-buttons">
-        <button class="btn" onclick="showAuth('signup')">Create your account</button>
-        <button class="btn secondary" onclick="showAuth('login')">Open dashboard</button>
-      </div>
+</div>
+</header>
 
-      <div class="hero-note">
-        BorderFlow AI supports document review and operational organisation.
-        It does not replace customs authorities, official declarations or
-        professional judgement.
-      </div>
-    </div>
+<section class="features">
+<div class="features-inner">
 
-    <div class="hero-bottom">
-      <span>Built for cross-border trade</span>
-      <span class="hero-bottom-line"></span>
-      <span>BorderFlow · Freight intelligence</span>
-    </div>
-  </main>
+<h2 class="section-title">One workspace for freight operations</h2>
+<p class="muted">Built for freight workflows across African corridors.</p>
 
-  <!-- FEATURES -->
+<div class="grid grid3" style="margin-top:30px">
 
-  <section class="feature-section">
-    <div class="feature-heading">
-      <span class="tag">THE BORDERFLOW WORKSPACE</span>
-      <h2>Trade operations, organised.</h2>
-      <p class="muted">Tools to help freight teams manage documents and shipments in one place.</p>
-    </div>
+<div class="feature-card">
+<h3>AI Document Checker</h3>
+<p class="muted">
+Extract document information, identify potential inconsistencies
+and prepare findings for human review.
+</p>
+</div>
 
-    <div class="feature-strip">
-      <div class="feature">
-        <div class="feature-icon">AI</div>
-        <strong>Document Intelligence</strong>
-        <p class="muted small">Extract text and identify missing information, calculation concerns and inconsistencies.</p>
-      </div>
+<div class="feature-card">
+<h3>Shipment Workspace</h3>
+<p class="muted">
+Organise shipment references, truck details, border locations
+and operational stages.
+</p>
+</div>
 
-      <div class="feature">
-        <div class="feature-icon">↗</div>
-        <strong>Shipment Management</strong>
-        <p class="muted small">Record trucks, drivers, cargo, border posts and shipment progress.</p>
-      </div>
+<div class="feature-card">
+<h3>AI Agents</h3>
+<p class="muted">
+Submit operational tasks to configured BorderFlow AI agents.
+</p>
+</div>
 
-      <div class="feature">
-        <div class="feature-icon">▣</div>
-        <strong>Document Library</strong>
-        <p class="muted small">Keep uploaded trade documents and AI review reports organised.</p>
-      </div>
-    </div>
-  </section>
+<div class="feature-card">
+<h3>Document Library</h3>
+<p class="muted">
+Keep your shipment documents organised in one workspace.
+</p>
+</div>
 
-  <!-- ALL TEN BORDERFLOW PICTURES -->
+<div class="feature-card">
+<h3>Tracking</h3>
+<p class="muted">
+View recorded shipment statuses and operational updates.
+</p>
+</div>
 
-  <section class="photo-section">
-    <div class="photo-heading">
-      <span class="tag">THE REAL BORDER CHALLENGE</span>
-      <h2>Understanding the movement of African freight.</h2>
-      <p class="muted">
-        BorderFlow brings shipment records, document checks and border
-        operations into one organised digital workspace. These photographs
-        illustrate the freight and transport environment the platform is
-        designed to support.
-      </p>
-    </div>
+<div class="feature-card">
+<h3>Operations Reports</h3>
+<p class="muted">
+View recorded shipment, document and task totals.
+</p>
+</div>
 
-    <div class="photo-grid">
+</div>
+</div>
+</section>
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="trucks-at-Beitbridge-border.webp"
-               alt="Trucks at Beitbridge border"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">01 · BORDER OPERATIONS</span>
-          <h3>Border congestion</h3>
-          <p>
-            Long truck queues can create pressure for clearing agents.
-            BorderFlow helps teams organise shipment references, document
-            checks and recorded progress in one workspace.
-          </p>
-        </div>
-      </article>
+<footer>BorderFlow | African Freight Intelligence</footer>
+</section>
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="Machipanda-camioes.jpg"
-               alt="Machipanda freight operations"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">02 · BORDER NETWORK</span>
-          <h3>Multiple border posts</h3>
-          <p>
-            Freight teams can record shipments at different border posts
-            and keep their operational information organised instead of
-            relying on scattered records.
-          </p>
-        </div>
-      </article>
+<!-- AUTH PAGE -->
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="bernd-dittrich-Xk1IfNnEhRA-unsplash.jpg"
-               alt="Freight transport"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">03 · SHIPMENT MANAGEMENT</span>
-          <h3>Shipment management</h3>
-          <p>
-            Record truck registrations, driver information, cargo
-            descriptions and shipment references so teams can find
-            important shipment details more easily.
-          </p>
-        </div>
-      </article>
+<section id="authPage" class="hidden">
+<div class="auth card">
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="haris-illahi-9VmKFc_c748-unsplash.jpg"
-               alt="Freight transport operations"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">04 · FREIGHT COORDINATION</span>
-          <h3>Freight coordination</h3>
-          <p>
-            A central shipment workspace helps clearing agents and
-            freight operators review recorded information and
-            coordinate their daily work.
-          </p>
-        </div>
-      </article>
+<div class="brand">Border<span style="color:var(--blue)">Flow</span></div>
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="haris-illahi-Beg5nxwR9tA-unsplash.jpg"
-               alt="Cargo and freight operations"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">05 · CARGO OPERATIONS</span>
-          <h3>Cargo visibility</h3>
-          <p>
-            Record cargo descriptions and connect cargo information
-            to the correct shipment, helping teams keep their
-            operational records organised.
-          </p>
-        </div>
-      </article>
+<div id="loginFormContainer">
+<h2>Welcome back</h2>
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="img-6192822f03176.jpg"
-               alt="Transport and logistics"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">06 · TRANSPORT RECORDS</span>
-          <h3>Transport records</h3>
-          <p>
-            Keep shipment progress visible through recorded statuses
-            such as Arrived at Border, Docs Checked and Cleared to Go.
-          </p>
-        </div>
-      </article>
+<form id="loginForm">
+<label>Email</label>
+<input type="email" id="loginEmail" required>
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="JADBVW43RBK5XFTCVSG3Q7IEXQ.jpg"
-               alt="Logistics and cargo network"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">07 · LOGISTICS NETWORK</span>
-          <h3>Connected logistics</h3>
-          <p>
-            Cross-border freight involves many people and transport
-            locations. BorderFlow is designed to bring important
-            shipment information together.
-          </p>
-        </div>
-      </article>
+<label>Password</label>
+<input type="password" id="loginPassword" required>
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="portcalls-asia-SNiJS7qENVw-unsplash.jpg"
-               alt="Shipping port operations"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">08 · PORT OPERATIONS</span>
-          <h3>Port and cargo operations</h3>
-          <p>
-            Border crossings form part of a larger international
-            freight journey. BorderFlow provides a place to organise
-            the shipment information associated with that journey.
-          </p>
-        </div>
-      </article>
+<button class="btn" style="width:100%;margin-top:20px" type="submit">
+Log In
+</button>
+</form>
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="solomen-EoS4ZFRJCJ4-unsplash.jpg"
-               alt="Freight and cargo transport"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">09 · FREIGHT NETWORK</span>
-          <h3>Freight network</h3>
-          <p>
-            Keep freight details, document records and shipment
-            references organised as cargo moves between locations.
-          </p>
-        </div>
-      </article>
+<p>
+<button class="btn secondary" onclick="showSignup()">Create account</button>
+<button class="btn secondary" onclick="showLanding()">Back</button>
+</p>
+</div>
 
-      <article class="photo-card">
-        <div class="photo-image-wrap">
-          <img src="wolfgang-weiser-ke0YHcgZ5aQ-unsplash.jpg"
-               alt="Freight transport operations"
-               loading="lazy">
-        </div>
-        <div class="photo-card-content">
-          <span class="photo-number">10 · MOVING TRADE FORWARD</span>
-          <h3>Moving trade forward</h3>
-          <p>
-            BorderFlow aims to help freight operators manage
-            cross-border work through organised records, document
-            review and shipment progress information.
-          </p>
-        </div>
-      </article>
+<div id="signupFormContainer" class="hidden">
+<h2>Create your account</h2>
 
-    </div>
-  </section>
+<form id="signupForm">
+<label>Email</label>
+<input type="email" id="signupEmail" required>
 
-  <!-- FOOTER -->
+<label>Password</label>
+<input type="password" id="signupPassword" minlength="8" required>
 
-  <footer class="landing-footer">
-    <div class="brand" style="font-size:18px">
-      <div class="brand-mark" style="height:32px;width:32px;font-size:20px">B</div>
-      <div class="brand-name">
-        <span class="brand-border">Border</span><span class="brand-flow">Flow</span>
-      </div>
-    </div>
-    <span>© <span id="copyrightYear"></span> BorderFlow. Freight intelligence for connected trade.</span>
-  </footer>
+<button class="btn" style="width:100%;margin-top:20px" type="submit">
+Create Account
+</button>
+</form>
+
+<p>
+<button class="btn secondary" onclick="showLogin()">Back to login</button>
+</p>
+</div>
+
+</div>
+</section>
+
+<!-- DASHBOARD -->
+
+<section id="dashboardPage" class="hidden">
+
+<div class="dashboard">
+
+<aside class="sidebar">
+
+<div class="brand">Border<span>Flow</span></div>
+
+<nav>
+
+<div class="nav-label">WORKSPACE</div>
+
+<button class="nav-btn active" data-page="overview">Overview</button>
+<button class="nav-btn" data-page="document-checker">AI Document Checker</button>
+<button class="nav-btn" data-page="document-library">Document Library</button>
+<button class="nav-btn" data-page="shipments">Shipments</button>
+<button class="nav-btn" data-page="tracking">Tracking</button>
+<button class="nav-btn" data-page="ai-agents">AI Agents</button>
+
+<div class="nav-label">OPERATIONS</div>
+
+<button class="nav-btn" data-page="customs">Customs Management</button>
+<button class="nav-btn" data-page="customers">Customers</button>
+<button class="nav-btn" data-page="invoices">Invoices & Payments</button>
+<button class="nav-btn" data-page="reports">Reports & Analytics</button>
+
+<div class="nav-label">ACCOUNT</div>
+
+<button class="nav-btn" data-page="settings">Settings</button>
+<button class="nav-btn" id="logoutButton">Log Out</button>
+
+</nav>
+
+</aside>
+
+<main class="main">
+
+<div class="topbar">
+<div>
+<h1 id="headerTitle" class="section-title">Overview</h1>
+<p class="muted">BorderFlow workspace</p>
+</div>
+
+<div>
+<span id="userEmail"></span>
+<br>
+<span class="tag" id="userRole"></span>
+</div>
+</div>
+
+<!-- OVERVIEW -->
+
+<section id="page-overview" class="page active">
+
+<div class="grid grid4">
+
+<div class="card">
+<p class="muted">Shipments</p>
+<div class="stat" id="totalShipments">0</div>
+</div>
+
+<div class="card">
+<p class="muted">Documents</p>
+<div class="stat" id="totalDocuments">0</div>
+</div>
+
+<div class="card">
+<p class="muted">Agent Tasks</p>
+<div class="stat" id="totalAgentTasks">0</div>
+</div>
+
+<div class="card">
+<p class="muted">Workspace</p>
+<div class="stat" style="font-size:20px">ACTIVE</div>
+</div>
+
+</div>
+
+<div class="grid grid2" style="margin-top:22px">
+
+<div class="card">
+<h3>BorderFlow</h3>
+<p>
+Manage documents, shipments, freight operations and AI tasks
+from your workspace.
+</p>
+<button class="btn" onclick="navigate('document-checker')">
+Check a Document
+</button>
+</div>
+
+<div class="card">
+<h3>Operational workflow</h3>
+<p class="muted">
+Document preparation → Verification → Human review →
+Operational coordination.
+</p>
+</div>
+
+</div>
 
 </section>
 
-<!-- LOGIN / SIGNUP -->
+<!-- DOCUMENT CHECKER -->
 
-<section id="authView" class="auth-screen hidden">
-  <div class="auth-card">
-    <div class="brand">
-      <div class="brand-mark">B</div>
-      <div class="brand-name">
-        <span class="brand-border">Border</span><span class="brand-flow">Flow</span>
-      </div>
-    </div>
+<section id="page-document-checker" class="page">
 
-    <h2 id="authTitle">Welcome back</h2>
-    <p class="muted" id="authSubtitle">Log in to your BorderFlow workspace.</p>
+<div class="card">
 
-    <form id="authForm">
-      <div class="field hidden" id="nameField">
-        <label>Full name</label>
-        <input id="fullName" type="text" autocomplete="name" placeholder="Your full name">
-      </div>
-      <div class="field">
-        <label>Email address</label>
-        <input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-      </div>
-      <div class="field">
-        <label>Password</label>
-        <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters">
-      </div>
-      <div id="authMessage"></div>
-      <button id="authSubmit" class="btn" style="width:100%" type="submit">Log in</button>
-    </form>
+<h2>AI Document Checker</h2>
 
-    <div class="auth-switch">
-      <span id="authSwitchText">Don't have an account?</span>
-      <a id="authSwitchLink" onclick="toggleAuthMode()">Create one</a>
-    </div>
-    <div class="auth-switch"><a onclick="backToLanding()">Back to home</a></div>
-  </div>
-</section>
+<p class="muted">
+Upload freight documents for OCR and AI analysis.
+AI findings must be reviewed by a human.
+</p>
 
-<!-- MAIN APPLICATION -->
+<form id="documentCheckForm">
 
-<section id="appShell" class="hidden">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="brand-mark">B</div>
-      <div class="brand-name">
-        <span class="brand-border">Border</span><span class="brand-flow">Flow</span>
-      </div>
-    </div>
+<label>Shipment Reference</label>
+<input id="documentShipmentRef" placeholder="e.g. BF-2026-001">
 
-    <div class="nav-label">WORKSPACE</div>
-    <button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span>Overview</button>
-    <button class="nav-item" data-page="checker"><span class="nav-icon">✦</span>AI Document Checker</button>
-    <button class="nav-item" data-page="library"><span class="nav-icon">▣</span>Document Library</button>
-    <button class="nav-item" data-page="shipments"><span class="nav-icon">▤</span>Shipments</button>
-    <button class="nav-item" data-page="tracking"><span class="nav-icon">⌖</span>Tracking</button>
-    <button class="nav-item" data-page="agents">
-  <span class="nav-icon">🤖</span>AI Agents
+<label>Document Type</label>
+<select id="documentType" required>
+<option value="commercial_invoice">Commercial Invoice</option>
+<option value="packing_list">Packing List</option>
+<option value="bill_of_lading">Bill of Lading</option>
+<option value="certificate_of_origin">Certificate of Origin</option>
+<option value="customs_declaration">Customs Declaration</option>
+<option value="permit">Permit</option>
+<option value="transport_document">Transport Document</option>
+<option value="delivery_note">Delivery Note</option>
+<option value="other">Other</option>
+</select>
+
+<label>Document File</label>
+<input
+type="file"
+id="documentFile"
+accept=".pdf,.png,.jpg,.jpeg,.webp"
+required
+>
+
+<p class="muted">Maximum file size: 10 MB.</p>
+
+<button class="btn" id="checkDocumentButton" type="submit">
+Check Document
 </button>
 
-    <div class="nav-label">OPERATIONS</div>
-    <button class="nav-item" data-page="customs"><span class="nav-icon">◇</span>Customs Management</button>
-    <button class="nav-item" data-page="customers"><span class="nav-icon">♙</span>Customers</button>
-    <button class="nav-item" data-page="invoices"><span class="nav-icon">▧</span>Invoices & Payments</button>
-    <button class="nav-item" data-page="reports"><span class="nav-icon">▥</span>Reports & Analytics</button>
+</form>
 
-    <div class="nav-label">ACCOUNT</div>
-    <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Settings</button>
-
-    <div class="sidebar-bottom">
-      <button class="nav-item" id="logoutButton"><span class="nav-icon">⇥</span>Log out</button>
-    </div>
-  </aside>
-
-  <div class="main-area">
-    <header class="top-header">
-      <div style="display:flex;align-items:center;gap:12px">
-        <button class="mobile-menu" onclick="toggleSidebar()">☰</button>
-        <div>
-          <strong id="headerTitle">Overview</strong>
-          <div class="small muted">BorderFlow workspace</div>
-        </div>
-      </div>
-      <div class="user-chip">
-        <div class="avatar" id="userAvatar">B</div>
-        <span id="userEmail">Account</span>
-      </div>
-    </header>
-
-    <main class="content">
-
-      <!-- OVERVIEW -->
-
-      <section class="page active" id="page-overview">
-        <h1 class="page-title">Overview</h1>
-        <p class="page-subtitle">Your freight and document operations at a glance.</p>
-
-        <div class="grid-4">
-          <div class="stat-card"><span class="stat-icon">▤</span><div class="stat-label">Total shipments</div><div class="stat-value" id="statShipments">0</div><div class="small muted">Saved shipment records</div></div>
-          <div class="stat-card"><span class="stat-icon">▣</span><div class="stat-label">Documents</div><div class="stat-value" id="statDocuments">0</div><div class="small muted">Uploaded documents</div></div>
-          <div class="stat-card"><span class="stat-icon">✦</span><div class="stat-label">AI checks</div><div class="stat-value" id="statChecks">0</div><div class="small muted">Saved AI reports</div></div>
-          <div class="stat-card"><span class="stat-icon">!</span><div class="stat-label">Needs review</div><div class="stat-value" id="statReview">0</div><div class="small muted">Reports requiring attention</div></div>
-        </div>
-
-       <div class="grid-4" style="margin-bottom:20px">
-  <div class="stat-card">
-    <div class="stat-label">Created</div>
-    <div class="stat-value" id="overviewCreated">0</div>
-  </div>
-
-  <div class="stat-card">
-    <div class="stat-label">At border</div>
-    <div class="stat-value" id="overviewAtBorder">0</div>
-  </div>
-
-  <div class="stat-card">
-    <div class="stat-label">Documents checked</div>
-    <div class="stat-value" id="overviewDocsChecked">0</div>
-  </div>
-
-  <div class="stat-card">
-    <div class="stat-label">Cleared</div>
-    <div class="stat-value" id="overviewCleared">0</div>
-  </div>
+<div id="documentResult" class="hidden" style="margin-top:25px">
+<h3>Analysis</h3>
+<div id="documentResultContent"></div>
 </div>
 
-<div class="two-col">
-  <div class="card">
-    <div class="section-head">
-      <h3>Recent shipments</h3>
-      <button class="btn secondary" onclick="navigate('shipments')">View shipments</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Reference</th><th>Border post</th><th>Status</th></tr>
-        </thead>
-        <tbody id="recentShipments">
-          <tr><td colspan="3" class="empty">Loading shipments...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="section-head">
-      <h3>Recent documents</h3>
-      <button class="btn secondary" onclick="navigate('library')">View library</button>
-    </div>
-    <div id="recentDocuments" class="empty">Loading documents...</div>
-  </div>
 </div>
-      <!-- DOCUMENT CHECKER -->
 
-      <section class="page" id="page-checker">
-        <h1 class="page-title">AI Document Checker</h1>
-        <p class="page-subtitle">Upload a trade document, extract its text and request an AI review.</p>
-
-        <div class="card">
-          <form id="documentForm">
-            <div class="form-grid">
-              <div class="field">
-                <label>Shipment reference</label>
-                <input id="docShipmentRef" required placeholder="Example: BF001">
-              </div>
-              <div class="field">
-                <label>Document type</label>
-                <select id="docType" required>
-                  <option value="">Select document type</option>
-                  <option>Commercial Invoice</option>
-                  <option>Packing List</option>
-                  <option>Bill of Lading</option>
-                  <option>Certificate of Origin</option>
-                  <option>Customs Declaration</option>
-                  <option>Other</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="upload-zone">
-              <div style="font-size:30px;color:var(--blue)">⇧</div>
-              <strong>Select your trade document</strong>
-              <p class="muted small">PDF, PNG, JPG, JPEG or WEBP. Maximum 10 MB.</p>
-              <input id="documentFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" required>
-            </div>
-
-            <div id="documentProgress" class="small muted" style="margin:15px 0"></div>
-            <button class="btn" id="checkDocumentButton" type="submit">Upload and check document</button>
-          </form>
-        </div>
-
-        <div id="analysisResult" class="card hidden" style="margin-top:20px">
-          <div class="section-head"><h3>AI analysis report</h3><span id="analysisStatus" class="tag orange">Needs Review</span></div>
-          <p id="analysisSummary"></p>
-          <div id="analysisFindings"></div>
-          <div id="analysisMissing"></div>
-          <div id="analysisConsistency"></div>
-          <p class="footer-note">AI document review is an assistance tool. A qualified person must verify findings before making customs or financial decisions.</p>
-        </div>
-      </section>
-
-      <!-- DOCUMENT LIBRARY -->
-
-      <section class="page" id="page-library">
-        <h1 class="page-title">Document Library</h1>
-        <p class="page-subtitle">Your uploaded trade documents and their review status.</p>
-        <div class="card">
-          <div class="section-head"><h3>Saved documents</h3><button class="btn secondary" onclick="loadDocuments()">Refresh</button></div>
-          <div class="table-wrap"><table><thead><tr><th>File</th><th>Shipment</th><th>Type</th><th>Status</th><th>Date</th></tr></thead><tbody id="documentsTable"><tr><td colspan="5" class="empty">Loading documents...</td></tr></tbody></table></div>
-        </div>
-        <div class="card" style="margin-top:18px">
-          <div class="section-head"><h3>Saved AI reports</h3><button class="btn secondary" onclick="loadReports()">Refresh</button></div>
-          <div id="reportsList" class="empty">Loading reports...</div>
-        </div>
-      </section>
-
-      <!-- SHIPMENTS -->
-
-      <section class="page" id="page-shipments">
-        <h1 class="page-title">Shipments</h1>
-        <p class="page-subtitle">Create and manage your freight shipment records.</p>
-
-        <div class="card">
-          <h3 style="margin-top:0">Create shipment</h3>
-          <form id="shipmentForm">
-            <div class="form-grid">
-              <div class="field"><label>Shipment reference</label><input id="shipmentRef" required placeholder="BF001"></div>
-              <div class="field"><label>Truck registration</label><input id="truckRegistration" required placeholder="ABC 1234"></div>
-              <div class="field"><label>Driver name</label><input id="driverName" required placeholder="Driver's full name"></div>
-              <div class="field"><label>Driver WhatsApp</label><input id="driverWhatsapp" placeholder="+263..."></div>
-              <div class="field"><label>Border post</label><select id="borderPost" required><option value="">Select border post</option><option>Beitbridge</option><option>Chirundu</option><option>Forbes</option><option>Plumtree</option><option>Kasumbalesa</option><option>Other</option></select></div>
-              <div class="field"><label>Corridor / route</label><input id="corridor" placeholder="Harare - Johannesburg"></div>
-            </div>
-            <div class="field"><label>Cargo description</label><textarea id="cargoDescription" rows="3" required placeholder="Describe the cargo"></textarea></div>
-            <button class="btn" type="submit" id="saveShipmentButton">Save shipment</button>
-          </form>
-        </div>
-
-        <div class="card" style="margin-top:18px">
-          <div class="section-head"><h3>Shipment records</h3><button class="btn secondary" onclick="loadShipments()">Refresh</button></div>
-          <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Truck</th><th>Border</th><th>Status</th><th>Update status</th></tr></thead><tbody id="shipmentsTable"><tr><td colspan="5" class="empty">Loading shipments...</td></tr></tbody></table></div>
-        </div>
-      </section>
-
-      <!-- TRACKING -->
-
-      <section class="page" id="page-tracking">
-        <h1 class="page-title">Shipment Tracking</h1>
-        <p class="page-subtitle">Review the latest recorded shipment statuses.</p>
-        <div class="card">
-          <div class="section-head"><h3>Recorded shipment progress</h3><button class="btn secondary" onclick="loadShipments()">Refresh</button></div>
-          <div id="trackingList" class="empty">Loading tracking records...</div>
-          <p class="footer-note">This version records manually updated shipment statuses. Live GPS tracking requires a separate driver location integration.</p>
-        </div>
-      </section>
-
-     
-<!-- AI AGENTS PAGE -->
-
-<section class="page" id="page-agents">
-  <h1 class="page-title">BorderFlow AI Agents</h1>
-  <p class="page-subtitle">View your registered agents and submit work for AI coordination.</p>
-
-  <div class="grid-4">
-    <div class="stat-card">
-      <div class="stat-label">Registered agents</div>
-      <div class="stat-value" id="agentTotal">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Configured agents</div>
-      <div class="stat-value" id="agentConfigured">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Planned agents</div>
-      <div class="stat-value" id="agentPlanned">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">AI tasks</div>
-      <div class="stat-value" id="agentTaskTotal">0</div>
-    </div>
-  </div>
-
-  <div class="card" style="margin-bottom:18px">
-    <h3>Give BorderFlow AI a task</h3>
-    <p class="small muted">Describe the work you want the coordinator to review.</p>
-
-    <form id="agentTaskForm">
-      <div class="field">
-        <label>Task title</label>
-        <input id="agentTaskTitle" required maxlength="150"
-          placeholder="Example: Review shipment documents">
-      </div>
-      <div class="field">
-        <label>Task description</label>
-        <textarea id="agentTaskDescription" required rows="4"
-          placeholder="Describe what BorderFlow should review..."></textarea>
-      </div>
-      <button class="btn" id="agentTaskButton" type="submit">
-        Submit AI task
-      </button>
-    </form>
-    <p id="agentTaskMessage" class="small muted"></p>
-  </div>
-
-  <div class="card" style="margin-bottom:18px">
-    <div class="section-head">
-      <h3>Registered agents</h3>
-      <button class="btn secondary" onclick="loadAgents()">Refresh</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Agent</th><th>Category</th><th>Status</th></tr>
-        </thead>
-        <tbody id="agentsTable">
-          <tr><td colspan="3" class="empty">Loading agents...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="section-head">
-      <h3>AI task history</h3>
-      <button class="btn secondary" onclick="loadAgentTasks()">Refresh</button>
-    </div>
-    <div id="agentTasksList" class="empty">Loading tasks...</div>
-  </div>
-
-  <p class="footer-note">
-    Agent registration does not mean every specialist is independently executing tasks yet.
-    Task execution depends on the connected orchestration service.
-  </p>
-</section>
- 
-      <!-- CUSTOMS -->
-
-      <section class="page" id="page-customs">
-        <h1 class="page-title">Customs Management</h1>
-        <p class="page-subtitle">Organise document checks and customs-related operational work.</p>
-        <div class="card">
-          <h3>Document preparation</h3>
-          <p class="muted">Use the AI Document Checker to review commercial invoices, packing lists, bills of lading, certificates of origin and customs declarations.</p>
-          <button class="btn" onclick="navigate('checker')">Open Document Checker</button>
-          <hr>
-          <h3>Government system connections</h3>
-          <p class="muted small">Direct ASYCUDA or other government customs submission is not connected in this version. BorderFlow must not claim that a customs declaration has been officially submitted or cleared unless an authorised integration confirms it.</p>
-        </div>
-      </section>
-
-      <!-- CUSTOMERS -->
-
-      <section class="page" id="page-customers">
-        <h1 class="page-title">Customers</h1>
-        <p class="page-subtitle">Customer management workspace.</p>
-        <div class="card">
-          <h3>Customer records</h3>
-          <p class="muted">This section is ready for connection to your confirmed customer-table structure. Your existing customer records will not be changed by this website replacement.</p>
-        </div>
-      </section>
-
-      <!-- INVOICES -->
-
-      <section class="page" id="page-invoices">
-        <h1 class="page-title">Invoices & Payments</h1>
-        <p class="page-subtitle">Financial operations workspace.</p>
-        <div class="card">
-          <h3>Invoice management</h3>
-          <p class="muted">The invoice interface will be connected after the existing invoice-table columns and payment provider configuration are confirmed. No payments are collected by this version.</p>
-        </div>
-      </section>
-
-      <!-- REPORTS -->
-
-      <section class="page" id="page-reports">
-        <h1 class="page-title">Reports & Analytics</h1>
-        <p class="page-subtitle">A summary of your saved BorderFlow activity.</p>
-        <div class="grid-4">
-          <div class="stat-card"><div class="stat-label">Shipments</div><div class="stat-value" id="reportShipments">0</div></div>
-          <div class="stat-card"><div class="stat-label">Documents</div><div class="stat-value" id="reportDocuments">0</div></div>
-          <div class="stat-card"><div class="stat-label">AI checks</div><div class="stat-value" id="reportChecks">0</div></div>
-          <div class="stat-card"><div class="stat-label">Needs review</div><div class="stat-value" id="reportReview">0</div></div>
-        </div>
-        <div class="card"><p class="muted small">These figures are based on records accessible to your logged-in account.</p></div>
-      </section>
-
-      <!-- SETTINGS -->
-
-      <section class="page" id="page-settings">
-        <h1 class="page-title">Settings</h1>
-        <p class="page-subtitle">Your BorderFlow account information.</p>
-        <div class="card">
-          <h3>Account</h3>
-          <div class="field"><label>Email address</label><input id="settingsEmail" readonly></div>
-          <div class="field"><label>User ID</label><input id="settingsUserId" readonly></div>
-          <button class="btn danger" id="settingsLogout">Log out</button>
-          <hr>
-          <h3>Platform services</h3>
-          <p class="small muted">Database and authentication: Supabase</p>
-          <p class="small muted">Document analysis: Groq AI through a protected Supabase Edge Function</p>
-          <p class="small muted">File storage: private Supabase Storage bucket</p>
-        </div>
-      </section>
-
-    </main>
-  </div>
 </section>
 
-<div id="toast" class="toast hidden"></div>
+<!-- DOCUMENT LIBRARY -->
+
+<section id="page-document-library" class="page">
+
+<div class="card">
+
+<h2>Document Library</h2>
+<div id="documentLibraryList">Loading...</div>
+
+</div>
+
+</section>
+
+<!-- SHIPMENTS -->
+
+<section id="page-shipments" class="page">
+
+<div class="card">
+
+<h2>Create Shipment</h2>
+
+<form id="shipmentForm">
+
+<label>Shipment Reference</label>
+<input id="shipmentReference" required>
+
+<label>Truck Registration</label>
+<input id="truckRegistration" required>
+
+<label>Driver Name</label>
+<input id="driverName">
+
+<label>Border Post</label>
+<input id="borderPost" required>
+
+<label>Cargo Description</label>
+<textarea id="cargoDescription"></textarea>
+
+<button class="btn" type="submit">Save Shipment</button>
+
+</form>
+
+</div>
+
+<div class="card" style="margin-top:20px">
+
+<h2>Shipments</h2>
+
+<div class="tablewrap">
+
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Truck</th>
+<th>Driver</th>
+<th>Border</th>
+<th>Status</th>
+<th>Stage</th>
+</tr>
+</thead>
+
+<tbody id="shipmentsTableBody">
+<tr><td colspan="6">Loading...</td></tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</section>
+
+<!-- TRACKING -->
+
+<section id="page-tracking" class="page">
+
+<div class="card">
+
+<h2>Shipment Tracking</h2>
+
+<p class="muted">
+Recorded shipment status only. Live GPS and live border system
+connections are not currently integrated.
+</p>
+
+<div id="trackingList">Loading...</div>
+
+</div>
+
+</section>
+
+<!-- AI AGENTS -->
+
+<section id="page-ai-agents" class="page">
+
+<div class="card">
+
+<h2>AI Agent Task Coordinator</h2>
+
+<p class="muted">
+Submit tasks to the configured BorderFlow agent workflow.
+Results may require human review.
+</p>
+
+<form id="agentTaskForm">
+
+<label>Task Title</label>
+<input id="agentTaskTitle" required>
+
+<label>Task Description</label>
+<textarea id="agentTaskDescription" required></textarea>
+
+<button class="btn" id="submitAgentTaskButton" type="submit">
+Submit Agent Task
+</button>
+
+</form>
+
+</div>
+
+<div class="card" style="margin-top:20px">
+
+<h2>Registered AI Agents</h2>
+<div id="agentRegistry">Loading...</div>
+
+</div>
+
+<div class="card" style="margin-top:20px">
+
+<h2>Agent Task History</h2>
+<div id="agentTaskHistory">Loading...</div>
+
+</div>
+
+</section>
+
+<!-- CUSTOMS -->
+
+<section id="page-customs" class="page">
+
+<div class="card">
+
+<h2>Customs Management</h2>
+
+<p>
+Organise customs documentation, declarations, compliance reviews
+and supporting shipment records.
+</p>
+
+<div class="list-item">
+<strong>Document verification</strong>
+<p class="muted">Use the Document Checker for document analysis.</p>
+</div>
+
+<div class="list-item">
+<strong>Compliance review</strong>
+<p class="muted">
+Country-specific customs requirements must be independently
+verified against official sources.
+</p>
+</div>
+
+<div class="list-item">
+<strong>Declaration management</strong>
+<p class="muted">
+Declaration preparation and submission to government systems
+are not currently directly integrated.
+</p>
+</div>
+
+<button class="btn" onclick="navigate('document-checker')">
+Open Document Checker
+</button>
+
+</div>
+
+</section>
+
+<!-- CUSTOMERS -->
+
+<section id="page-customers" class="page">
+
+<div class="card">
+
+<h2>Customers</h2>
+
+<p>
+Customer management is reserved for a verified customer database
+integration. No customer records are fabricated.
+</p>
+
+</div>
+
+</section>
+
+<!-- INVOICES -->
+
+<section id="page-invoices" class="page">
+
+<div class="card">
+
+<h2>Invoices & Payments</h2>
+
+<p>
+Invoice management and payment processing are not yet connected
+to a verified billing system.
+</p>
+
+<p class="muted">
+This section is reserved for billing, payment status and
+financial records.
+</p>
+
+</div>
+
+</section>
+
+<!-- REPORTS -->
+
+<section id="page-reports" class="page">
+
+<div class="card">
+
+<h2>Reports & Analytics</h2>
+
+<div class="grid grid3">
+
+<div class="card">
+<p class="muted">Shipments</p>
+<div class="stat" id="reportShipmentCount">—</div>
+</div>
+
+<div class="card">
+<p class="muted">Documents</p>
+<div class="stat" id="reportDocumentCount">—</div>
+</div>
+
+<div class="card">
+<p class="muted">Agent Tasks</p>
+<div class="stat" id="reportTaskCount">—</div>
+</div>
+
+</div>
+
+<button class="btn" onclick="loadReports()">Refresh Reports</button>
+
+</div>
+
+</section>
+
+<!-- SETTINGS -->
+
+<section id="page-settings" class="page">
+
+<div class="card">
+
+<h2>Settings</h2>
+
+<h3>Account</h3>
+<p id="settingsEmail"></p>
+
+<label>New Email</label>
+<input id="newAccountEmail" type="email">
+
+<button class="btn" id="updateEmailButton">
+Update Email
+</button>
+
+<hr style="border:0;border-top:1px solid var(--border);margin:25px 0">
+
+<h3>Connected Services</h3>
+
+<div class="list-item">
+<strong>Supabase</strong>
+<p class="muted">Database, authentication and storage.</p>
+</div>
+
+<div class="list-item">
+<strong>AI Document Intelligence</strong>
+<p class="muted">Edge function integration.</p>
+</div>
+
+<div class="list-item">
+<strong>AI Task Coordinator</strong>
+<p class="muted">Edge function integration.</p>
+</div>
+
+</div>
+
+</section>
+
+</main>
+</div>
+</section>
+
+<div id="toast" class="toast hidden" role="status"></div>
 
 <script>
-"use strict";
-
-/* BORDERFLOW CONFIGURATION */
+/* SUPABASE */
 
 const SUPABASE_URL = "https://ngkmbpbdaachqymnfffe.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_UEfSKMjLkzWn1L61-OIjJg_h7A5cLTW";
+const SUPABASE_KEY = "sb_publishable_UEfSKMjLkzWn1L61-OIjJg_h7A5cLTW";
 const STORAGE_BUCKET = "freight-documents";
-const AI_FUNCTION = "document-intelligence";
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
-let currentRole = null;
 let currentCompanyId = null;
-let pageAccess = {};
-let workspaceRequest = 0;
+let currentRole = null;
+let currentPage = "overview";
+let currentDocument = null;
+let lastDocumentResult = null;
 
-let authMode = "login";
-let shipmentsCache = [];
-let documentsCache = [];
-let reportsCache = [];
-/* GENERAL HELPERS */
+const $ = id => document.getElementById(id);
 
-function $(id){
-  return document.getElementById(id);
+/* UTILITIES */
+
+function toast(message,error=false){
+  const el=$("toast");
+  el.textContent=message;
+  el.classList.remove("hidden");
+  el.style.background=error?"#b42318":"#101d35";
+  clearTimeout(window.toastTimer);
+  window.toastTimer=setTimeout(()=>el.classList.add("hidden"),4500);
 }
 
 function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g,char=>({
+  return String(value??"").replace(/[&<>"']/g,c=>({
     "&":"&amp;",
     "<":"&lt;",
     ">":"&gt;",
     '"':"&quot;",
-    "'":"&#039;"
-  })[char]);
+    "'":"&#39;"
+  }[c]));
 }
 
-function toast(message,duration=4000){
-  const element=$("toast");
-  element.textContent=message;
-  element.classList.remove("hidden");
-  clearTimeout(window.borderFlowToastTimer);
-  window.borderFlowToastTimer=setTimeout(
-    ()=>element.classList.add("hidden"),
-    duration
-  );
+function showLanding(){
+  $("landingPage").classList.remove("hidden");
+  $("authPage").classList.add("hidden");
+  $("dashboardPage").classList.add("hidden");
 }
 
-function setBusy(button,busy,busyText="Please wait..."){
-  if(!button)return;
-  if(busy){
-    button.dataset.originalText=button.textContent;
-    button.textContent=busyText;
-    button.disabled=true;
-  }else{
-    button.textContent=button.dataset.originalText||button.textContent;
-    button.disabled=false;
-  }
+function showLogin(){
+  $("landingPage").classList.add("hidden");
+  $("dashboardPage").classList.add("hidden");
+  $("authPage").classList.remove("hidden");
+  $("loginFormContainer").classList.remove("hidden");
+  $("signupFormContainer").classList.add("hidden");
 }
 
-function formatDate(value){
-  if(!value)return "—";
-  const date=new Date(value);
-  return Number.isNaN(date.getTime())?"—":date.toLocaleDateString();
+function showSignup(){
+  $("landingPage").classList.add("hidden");
+  $("dashboardPage").classList.add("hidden");
+  $("authPage").classList.remove("hidden");
+  $("loginFormContainer").classList.add("hidden");
+  $("signupFormContainer").classList.remove("hidden");
 }
 
-function statusClass(status){
-  const value=String(status||"").toLowerCase();
-  if(value.includes("passed")||value.includes("cleared"))return "green";
-  if(value.includes("failed"))return "red";
-  return "orange";
-}
+/* AUTH */
 
-/* LANDING AND AUTHENTICATION */
-
-function showAuth(mode="login"){
-  authMode=mode;
-  $("landingView").classList.add("hidden");
-  $("appShell").classList.add("hidden");
-  $("authView").classList.remove("hidden");
-  updateAuthMode();
-}
-
-function backToLanding(){
-  $("authView").classList.add("hidden");
-  $("landingView").classList.remove("hidden");
-}
-
-function toggleAuthMode(){
-  authMode=authMode==="login"?"signup":"login";
-  updateAuthMode();
-}
-
-function updateAuthMode(){
-  const signup=authMode==="signup";
-  $("authTitle").textContent=signup?"Create your account":"Welcome back";
-  $("authSubtitle").textContent=signup
-    ?"Create your BorderFlow workspace."
-    :"Log in to your BorderFlow workspace.";
-  $("nameField").classList.toggle("hidden",!signup);
-  $("fullName").required=signup;
-  $("authSubmit").textContent=signup?"Create account":"Log in";
-  $("authSwitchText").textContent=signup
-    ?"Already have an account?"
-    :"Don't have an account?";
-  $("authSwitchLink").textContent=signup?"Log in":"Create one";
-  $("authMessage").textContent="";
-  $("authPassword").autocomplete=signup?"new-password":"current-password";
-}
-
-$("authForm").addEventListener("submit",async event=>{
+async function signIn(event){
   event.preventDefault();
 
-  const email=$("authEmail").value.trim();
-  const password=$("authPassword").value;
-  const fullName=$("fullName").value.trim();
-  const button=$("authSubmit");
+  const email=$("loginEmail").value.trim();
+  const password=$("loginPassword").value;
 
-  $("authMessage").textContent="";
-  setBusy(button,true,"Connecting...");
+  const {data,error}=await db.auth.signInWithPassword({
+    email,password
+  });
 
-  try{
-    if(authMode==="signup"){
-      const {data,error}=await db.auth.signUp({
-        email,
-        password,
-        options:{data:{full_name:fullName}}
-      });
-
-      if(error)throw error;
-
-      if(data.session){
-        toast("Your BorderFlow account has been created.");
-      }else{
-        $("authMessage").style.color="var(--green)";
-        $("authMessage").textContent=
-          "Account created. Check your email if confirmation is required, then log in.";
-      }
-    }else{
-      const {error}=await db.auth.signInWithPassword({email,password});
-      if(error)throw error;
-    }
-  }catch(error){
-    $("authMessage").style.color="var(--red)";
-    $("authMessage").textContent=error.message||"Authentication failed.";
-  }finally{
-    setBusy(button,false);
+  if(error){
+    toast(error.message,true);
+    return;
   }
-});
 
-async function logout(){
+  currentUser=data.user;
+  await openWorkspace();
+}
+
+async function signUp(event){
+  event.preventDefault();
+
+  const email=$("signupEmail").value.trim();
+  const password=$("signupPassword").value;
+
+  if(password.length<8){
+    toast("Password must have at least 8 characters.",true);
+    return;
+  }
+
+  const {error}=await db.auth.signUp({
+    email,password
+  });
+
+  if(error){
+    toast(error.message,true);
+    return;
+  }
+
+  toast("Account created. Email confirmation may be required.");
+}
+
+async function signOut(){
   const {error}=await db.auth.signOut();
-  if(error)toast(error.message);
-}
-
-$("logoutButton").addEventListener("click",logout);
-$("settingsLogout").addEventListener("click",logout);
-
-/* ROLE-BASED NAVIGATION */
-
-const pageTitles = {
-  overview: "Overview",
-  checker: "AI Document Checker",
-  agents: "AI Agents",
-  library: "Document Library",
-  shipments: "Shipments",
-  tracking: "Tracking",
-  customs: "Customs Management",
-  customers: "Customers",
-  invoices: "Invoices & Payments",
-  reports: "Reports & Analytics",
-  settings: "Settings"
-};
-
-const pagePermissionSections = {
-  overview: "overview",
-  checker: "document_checker",
-  agents: "ai_agents",
-  library: "document_library",
-  shipments: "shipments",
-  tracking: "live_tracking",
-  customs: "customs_management",
-  customers: "customers_partners",
-  invoices: "invoices_payments",
-  reports: "reports_analytics",
-  settings: "settings_admin"
-};
-
-function canAccessPage(page) {
-  const section = pagePermissionSections[page];
-  if (!section) return false;
-
-  const access = pageAccess[section];
-  return Boolean(access && access !== "none");
-}
-
-function applyPagePermissions() {
-  document.querySelectorAll(".nav-item[data-page]").forEach(button => {
-    const page = button.dataset.page;
-    button.classList.toggle("hidden", !canAccessPage(page));
-  });
-}
-
-function navigate(page) {
-  if (!pageTitles[page]) return;
-
-  if (!canAccessPage(page)) {
-    toast("Your account does not have permission to open this section.");
-    return;
-  }
-
-  document.querySelectorAll(".page").forEach(section => {
-    section.classList.remove("active");
-  });
-
-  const target = $("page-" + page);
-  if (!target) return;
-
-  target.classList.add("active");
-
-  document.querySelectorAll(".nav-item[data-page]").forEach(button => {
-    button.classList.toggle("active", button.dataset.page === page);
-  });
-
-  $("headerTitle").textContent = pageTitles[page];
-  $("sidebar").classList.remove("open");
-
-  if (page === "overview") loadDashboard();
-  if (page === "shipments") loadShipments();
-  if (page === "tracking") loadTracking();
-
-  if (page === "library") {
-    loadDocuments();
-    loadReports();
-  }
-
-  if (page === "agents") {
-    loadAgents();
-    loadAgentTasks();
-  }
-}
-
-document.querySelectorAll(".nav-item[data-page]").forEach(button => {
-  button.addEventListener("click", () => navigate(button.dataset.page));
-});
-
-function toggleSidebar() {
-  $("sidebar").classList.toggle("open");
-}
-
-/* SECURE WORKSPACE SESSION AND PERMISSIONS */
-
-async function openWorkspace(user) {
-  const request = ++workspaceRequest;
-
-  currentUser = user;
-  currentRole = null;
-  currentCompanyId = null;
-  pageAccess = {};
-
-  $("landingView").classList.add("hidden");
-  $("authView").classList.add("hidden");
-  $("appShell").classList.add("hidden");
-
-  try {
-    // 1. Find the user's company membership
-    const { data: memberships, error: membershipError } = await db
-      .from("company_members")
-      .select("company_id, role")
-      .eq("user_id", user.id)
-      .limit(2);
-
-    if (membershipError) throw membershipError;
-    if (request !== workspaceRequest) return;
-
-    if (!memberships || memberships.length === 0) {
-      throw new Error(
-        "Your account does not have a company membership yet. Ask your BorderFlow administrator to assign your role."
-      );
-    }
-
-    if (memberships.length > 1) {
-      throw new Error(
-        "Your account belongs to more than one company. Company selection must be configured before opening the workspace."
-      );
-    }
-
-    const membership = memberships[0];
-
-    if (!membership.role || !membership.company_id) {
-      throw new Error("Your company membership is incomplete.");
-    }
-
-    currentRole = membership.role;
-    currentCompanyId = membership.company_id;
-
-    // 2. Load permissions for the user's role
-    const { data: permissions, error: permissionError } = await db
-      .from("borderflow_permissions")
-      .select("section, access_level")
-      .eq("role", currentRole);
-
-    if (permissionError) throw permissionError;
-    if (request !== workspaceRequest) return;
-
-    if (!permissions || permissions.length === 0) {
-      throw new Error(
-        "No permissions have been configured for your account role."
-      );
-    }
-
-    // 3. Store the permissions
-    pageAccess = {};
-
-    permissions.forEach(permission => {
-      pageAccess[permission.section] = permission.access_level;
-    });
-
-    const allowedPages = Object.keys(pagePermissionSections)
-      .filter(page => canAccessPage(page));
-
-    if (allowedPages.length === 0) {
-      throw new Error(
-        "Your account has no accessible workspace sections."
-      );
-    }
-
-    // 4. Display the user's account details
-    const email = user.email || "BorderFlow user";
-
-    $("userEmail").textContent = email;
-    $("userAvatar").textContent = email.charAt(0).toUpperCase();
-    $("settingsEmail").value = email;
-    $("settingsUserId").value = user.id;
-
-    // 5. Show only permitted navigation pages
-    applyPagePermissions();
-
-    $("appShell").classList.remove("hidden");
-
-    // 6. Open the first permitted page
-    const firstPage = canAccessPage("overview")
-      ? "overview"
-      : allowedPages[0];
-
-    navigate(firstPage);
-
-  } catch (error) {
-    if (request !== workspaceRequest) return;
-
-    console.error("Workspace permission check:", error);
-
-    currentUser = null;
-    currentRole = null;
-    currentCompanyId = null;
-    pageAccess = {};
-
-    $("appShell").classList.add("hidden");
-    $("landingView").classList.add("hidden");
-    $("authView").classList.remove("hidden");
-
-    $("authMessage").style.color = "var(--red)";
-    $("authMessage").textContent =
-      error.message || "Could not verify your workspace permissions.";
-  }
-}
-
-function showSignedOut() {
-  workspaceRequest++;
-
-  currentUser = null;
-  currentRole = null;
-  currentCompanyId = null;
-  pageAccess = {};
-
-  $("appShell").classList.add("hidden");
-  $("authView").classList.add("hidden");
-  $("landingView").classList.remove("hidden");
-}
-
-db.auth.onAuthStateChange((event, session) => {
-  if (session?.user) {
-    setTimeout(() => openWorkspace(session.user), 0);
-  } else if (event === "SIGNED_OUT") {
-    showSignedOut();
-  }
-});
-
-async function initialise() {
-  try {
-    const { data, error } = await db.auth.getSession();
-
-    if (error) throw error;
-
-    if (data.session?.user) {
-      await openWorkspace(data.session.user);
-    }
-  } catch (error) {
-    console.error("Session initialisation:", error);
-    toast("Could not check your login session. Please log in again.");
-  }
-}
-
-
-/* BORDERFLOW AI AGENT REGISTRY */
-
-async function loadAgents(){
-  if(!currentUser)return;
-
-  const table=$("agentsTable");
-  table.innerHTML='<tr><td colspan="3" class="empty">Loading agents...</td></tr>';
-
-  const {data,error}=await db
-    .from("agent_registry")
-    .select("id,name,role,category,status")
-    .order("category");
 
   if(error){
-    table.innerHTML=
-      `<tr><td colspan="3" class="empty">${escapeHTML(error.message)}</td></tr>`;
+    toast(error.message,true);
     return;
   }
 
-  const agents=data||[];
-
-  $("agentTotal").textContent=agents.length;
-  $("agentConfigured").textContent=
-    agents.filter(agent=>agent.status==="configured").length;
-  $("agentPlanned").textContent=
-    agents.filter(agent=>agent.status==="planned").length;
-
-  table.innerHTML=agents.length
-    ?agents.map(agent=>`
-      <tr>
-        <td>
-          <strong>${escapeHTML(agent.name)}</strong>
-          <div class="small muted">${escapeHTML(agent.role||"")}</div>
-        </td>
-        <td>${escapeHTML(agent.category||"Other")}</td>
-        <td>
-          <span class="tag">
-            ${escapeHTML(agent.status||"Unknown")}
-          </span>
-        </td>
-      </tr>
-    `).join("")
-    :'<tr><td colspan="3" class="empty">No agents found.</td></tr>';
+  currentUser=null;
+  currentCompanyId=null;
+  currentRole=null;
+  showLanding();
 }
 
-/* BORDERFLOW AI TASK HISTORY */
+/* WORKSPACE */
 
-async function loadAgentTasks(){
-  if(!currentUser)return;
+async function openWorkspace(){
+  if(!currentUser){
+    const {data}=await db.auth.getUser();
+    currentUser=data.user;
+  }
 
-  const list=$("agentTasksList");
-  list.textContent="Loading tasks...";
+  if(!currentUser){
+    showLanding();
+    return;
+  }
 
-  const {data,error}=await db
-    .from("agent_tasks")
-    .select("id,task_title,status,created_at")
-    .order("created_at",{ascending:false})
-    .limit(20);
+  const {data:membership,error}=await db
+    .from("company_members")
+    .select("company_id,role")
+    .eq("user_id",currentUser.id)
+    .limit(1)
+    .maybeSingle();
 
   if(error){
-    list.textContent="Could not load tasks: "+error.message;
+    toast("Membership error: "+error.message,true);
     return;
   }
 
-  const tasks=data||[];
-  $("agentTaskTotal").textContent=tasks.length;
+  if(!membership){
+    toast("No company membership found for this account.",true);
+    return;
+  }
 
-  list.innerHTML=tasks.length
-    ?tasks.map(task=>`
-      <div style="padding:12px 0;border-bottom:1px solid var(--border)">
-        <strong>${escapeHTML(task.task_title||"Untitled task")}</strong>
-        <div class="small muted">
-          ${escapeHTML(task.status||"Unknown status")}
-          · ${formatDate(task.created_at)}
-        </div>
-      </div>
-    `).join("")
-    :"No AI tasks submitted yet.";
+  currentCompanyId=membership.company_id;
+  currentRole=membership.role;
+
+  $("landingPage").classList.add("hidden");
+  $("authPage").classList.add("hidden");
+  $("dashboardPage").classList.remove("hidden");
+
+  $("userEmail").textContent=currentUser.email||"";
+  $("userRole").textContent=currentRole||"Member";
+  $("settingsEmail").textContent=currentUser.email||"";
+
+  await loadPermissions();
+  await loadOverview();
 }
 
-  /* SHIPMENT MANAGEMENT */
+/* PERMISSIONS */
+
+async function loadPermissions(){
+  const {data,error}=await db
+    .from("borderflow_permissions")
+    .select("section,access_level")
+    .eq("role",currentRole);
+
+  if(error){
+    console.warn("Permissions:",error.message);
+    return;
+  }
+
+  const allowed=new Set(
+    (data||[])
+      .filter(x=>x.access_level!=="none")
+      .map(x=>x.section)
+  );
+
+  document.querySelectorAll("[data-page]").forEach(button=>{
+    const page=button.dataset.page;
+
+    if(currentRole==="owner"||allowed.has(page)){
+      button.classList.remove("hidden");
+    }
+  });
+}
+
+/* NAVIGATION */
+
+function navigate(page){
+  currentPage=page;
+
+  document.querySelectorAll(".page").forEach(el=>{
+    el.classList.remove("active");
+  });
+
+  const target=$("page-"+page);
+  if(target)target.classList.add("active");
+
+  document.querySelectorAll("[data-page]").forEach(el=>{
+    el.classList.toggle("active",el.dataset.page===page);
+  });
+
+  const titles={
+    overview:"Overview",
+    "document-checker":"AI Document Checker",
+    "document-library":"Document Library",
+    shipments:"Shipments",
+    tracking:"Tracking",
+    "ai-agents":"AI Agents",
+    customs:"Customs Management",
+    customers:"Customers",
+    invoices:"Invoices & Payments",
+    reports:"Reports & Analytics",
+    settings:"Settings"
+  };
+
+  $("headerTitle").textContent=titles[page]||page;
+
+  if(page==="shipments")loadShipments();
+  if(page==="document-library")loadDocumentLibrary();
+  if(page==="ai-agents")loadAgents();
+  if(page==="tracking")loadTracking();
+  if(page==="reports")loadReports();
+}
+
+/* OVERVIEW */
+
+async function loadOverview(){
+  if(!currentUser)return;
+
+  const [s,d,t]=await Promise.all([
+    db.from("shipments").select("*",{count:"exact",head:true})
+      .eq("user_id",currentUser.id),
+    db.from("bf_documents").select("*",{count:"exact",head:true})
+      .eq("user_id",currentUser.id),
+    db.from("agent_tasks").select("*",{count:"exact",head:true})
+  ]);
+
+  $("totalShipments").textContent=s.count??0;
+  $("totalDocuments").textContent=d.count??0;
+  $("totalAgentTasks").textContent=t.count??0;
+}
+
+/* SHIPMENTS */
+
+async function createShipment(event){
+  event.preventDefault();
+
+  const reference=$("shipmentReference").value.trim();
+  const truck=$("truckRegistration").value.trim();
+  const driver=$("driverName").value.trim();
+  const border=$("borderPost").value.trim();
+  const cargo=$("cargoDescription").value.trim();
+
+  if(!reference||!truck||!border){
+    toast("Fill in the required shipment fields.",true);
+    return;
+  }
+
+  const {error}=await db.from("shipments").insert({
+    user_id:currentUser.id,
+    company_id:currentCompanyId,
+    reference_no:reference,
+    truck_registration:truck,
+    driver_name:driver||null,
+    border_post:border,
+    cargo_description:cargo||null,
+    status:"pending",
+    stage:"documentation"
+  });
+
+  if(error){
+    toast(error.message,true);
+    return;
+  }
+
+  $("shipmentForm").reset();
+  toast("Shipment saved.");
+  await loadShipments();
+  await loadOverview();
+}
 
 async function loadShipments(){
   if(!currentUser)return;
 
-  const tableBody=$("shipmentsTable");
-  tableBody.innerHTML='<tr><td colspan="5" class="empty">Loading...</td></tr>';
+  const body=$("shipmentsTableBody");
+  body.innerHTML="<tr><td colspan='6'>Loading...</td></tr>";
 
   const {data,error}=await db
     .from("shipments")
     .select("*")
-    .order("created_at",{ascending:false});
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(100);
 
   if(error){
-    tableBody.innerHTML=
-      `<tr><td colspan="5" class="empty">${escapeHTML(error.message)}</td></tr>`;
+    body.innerHTML="<tr><td colspan='6'>Could not load shipments.</td></tr>";
+    toast(error.message,true);
     return;
   }
 
-  shipmentsCache=data||[];
-
-  if(!shipmentsCache.length){
-    tableBody.innerHTML=
-      '<tr><td colspan="5" class="empty">No shipments saved yet. Create your first shipment above.</td></tr>';
-  }else{
-    tableBody.innerHTML=shipmentsCache.map(item=>`
-      <tr>
-        <td><strong>${escapeHTML(item.reference_no||"—")}</strong></td>
-        <td>${escapeHTML(item.truck_registration||"—")}</td>
-        <td>${escapeHTML(item.border_post||"—")}</td>
-        <td><span class="tag ${statusClass(item.status)}">${escapeHTML(item.status||"Created")}</span></td>
-        <td>
-          <select aria-label="Update shipment status"
-            onchange="updateShipmentStatus('${escapeHTML(item.id)}',this.value)"
-            style="padding:7px;border:1px solid var(--border);border-radius:7px">
-            ${["Created","Arrived at Border","Docs Checked","Duty Paid","Cleared to Go"].map(status=>
-              `<option ${item.status===status?"selected":""}>${status}</option>`
-            ).join("")}
-          </select>
-        </td>
-      </tr>
-    `).join("");
-  }
-
-  updateShipmentStats();
-  loadRecentShipments();
-}
-
-$("shipmentForm").addEventListener("submit",async event=>{
-  event.preventDefault();
-  if(!currentUser)return toast("Please log in first.");
-
-  const button=$("saveShipmentButton");
-  setBusy(button,true,"Saving shipment...");
-
-  const record={
-    user_id:currentUser.id,
-    reference_no:$("shipmentRef").value.trim(),
-    truck_registration:$("truckRegistration").value.trim(),
-    driver_name:$("driverName").value.trim(),
-    driver_whatsapp:$("driverWhatsapp").value.trim(),
-    border_post:$("borderPost").value,
-    cargo_description:$("cargoDescription").value.trim(),
-    corridor:$("corridor").value.trim(),
-    status:"Arrived at Border",
-    updated_at:new Date().toISOString()
-  };
-
-  try{
-    const {error}=await db.from("shipments").insert(record);
-    if(error)throw error;
-
-    $("shipmentForm").reset();
-    toast("Shipment saved successfully.");
-    await loadShipments();
-    await loadDashboard();
-  }catch(error){
-    toast("Could not save shipment: "+error.message,6000);
-  }finally{
-    setBusy(button,false);
-  }
-});
-
-async function updateShipmentStatus(id,status){
-  const {error}=await db
-    .from("shipments")
-    .update({status,updated_at:new Date().toISOString()})
-    .eq("id",id);
-
-  if(error){
-    toast("Status update failed: "+error.message);
-    await loadShipments();
+  if(!data?.length){
+    body.innerHTML="<tr><td colspan='6'>No shipments yet.</td></tr>";
     return;
   }
 
-  toast("Shipment status updated.");
-  await loadShipments();
-  await loadDashboard();
+  body.innerHTML=data.map(x=>`
+    <tr>
+      <td>${escapeHTML(x.reference_no)}</td>
+      <td>${escapeHTML(x.truck_registration)}</td>
+      <td>${escapeHTML(x.driver_name||"—")}</td>
+      <td>${escapeHTML(x.border_post)}</td>
+      <td>${escapeHTML(x.status||"pending")}</td>
+      <td>${escapeHTML(x.stage||"—")}</td>
+    </tr>
+  `).join("");
 }
 
-function updateShipmentStats(){
-  // Total shipments
-  $("statShipments").textContent = shipmentsCache.length;
-  $("reportShipments").textContent = shipmentsCache.length;
+/* OCR */
 
-  // Count shipments by status
-  const countStatus = status =>
-    shipmentsCache.filter(item =>
-      (item.status || "").trim().toLowerCase() === status.toLowerCase()
-    ).length;
+async function extractDocumentText(file){
+  const extension=file.name.split(".").pop().toLowerCase();
 
-  $("overviewCreated").textContent =
-    countStatus("Created");
+  if(extension==="pdf"){
+    pdfjsLib.GlobalWorkerOptions.workerSrc=
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-  $("overviewAtBorder").textContent =
-    countStatus("Arrived at Border");
+    const buffer=await file.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buffer}).promise;
+    let text="";
 
-  $("overviewDocsChecked").textContent =
-    countStatus("Docs Checked");
-
-  $("overviewCleared").textContent =
-    countStatus("Cleared to Go");
-}
-
-function loadRecentShipments(){
-  const recent=shipmentsCache.slice(0,5);
-
-  $("recentShipments").innerHTML=recent.length
-    ?recent.map(item=>`
-      <tr>
-        <td>${escapeHTML(item.reference_no||"—")}</td>
-        <td>${escapeHTML(item.border_post||"—")}</td>
-        <td><span class="tag ${statusClass(item.status)}">${escapeHTML(item.status||"Created")}</span></td>
-      </tr>
-    `).join("")
-    :'<tr><td colspan="3" class="empty">No shipments yet.</td></tr>';
-}
-
-
-/* DOCUMENT TEXT EXTRACTION — BORDERFLOW OCR */
-
-async function extractPdfText(file) {
-  if (!window.pdfjsLib) {
-    throw new Error("PDF reader did not load. Refresh and try again.");
-  }
-
-  if (!window.Tesseract) {
-    throw new Error("OCR service did not load. Refresh and try again.");
-  }
-
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-  const buffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-
-  let extractedPages = [];
-  const pagesToRead = Math.min(pdf.numPages, 30);
-
-  for (let pageNumber = 1; pageNumber <= pagesToRead; pageNumber++) {
-    $("documentProgress").textContent =
-      `Reading PDF page ${pageNumber} of ${pagesToRead}...`;
-
-    const page = await pdf.getPage(pageNumber);
-    const content = await page.getTextContent();
-
-    let pageText = content.items
-      .map(item => item.str || "")
-      .join(" ")
-      .trim();
-
-    // Use image OCR when a PDF page has no selectable text.
-    if (pageText.length < 10) {
-      const viewport = page.getViewport({ scale: 1.4 });
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d");
-
-      if (!context) {
-        throw new Error("Could not prepare the PDF page for OCR.");
-      }
-
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-
-      await page.render({
-        canvasContext: context,
-        viewport
-      }).promise;
-
-      const result = await Tesseract.recognize(
-        canvas,
-        "eng",
-        {
-          logger: message => {
-            if (message.status === "recognizing text") {
-              const percent = Math.round(
-                (message.progress || 0) * 100
-              );
-
-              $("documentProgress").textContent =
-                `Reading PDF page ${pageNumber}: ${percent}%`;
-            }
-          }
-        }
-      );
-
-      pageText = String(result.data.text || "").trim();
-
-      canvas.width = 0;
-      canvas.height = 0;
+    for(let i=1;i<=Math.min(pdf.numPages,30);i++){
+      const page=await pdf.getPage(i);
+      const content=await page.getTextContent();
+      text+=content.items.map(x=>x.str).join(" ")+"\n";
     }
 
-    if (pageText) {
-      extractedPages.push(
-        `PAGE ${pageNumber}\n${pageText}`
-      );
-    }
-  }
+    if(text.trim().length>30)return text;
 
-  if (!extractedPages.length) {
     throw new Error(
-      "No readable text was found. Please check the document quality."
+      "Scanned PDF detected. Image-based PDF OCR is not yet enabled in this version."
     );
   }
 
-  return extractedPages.join("\n\n");
+  const result=await Tesseract.recognize(file,"eng");
+  return result.data.text||"";
 }
 
-async function extractImageText(file) {
-  if (!window.Tesseract) {
-    throw new Error("OCR service did not load. Refresh and try again.");
-  }
+/* DOCUMENT CHECKER */
 
-  $("documentProgress").textContent = "Preparing image OCR...";
-
-  const result = await Tesseract.recognize(
-    file,
-    "eng",
-    {
-      logger: message => {
-        if (message.status === "recognizing text") {
-          const percent = Math.round(
-            (message.progress || 0) * 100
-          );
-
-          $("documentProgress").textContent =
-            "Reading image: " + percent + "%";
-        }
-      }
-    }
-  );
-
-  const text = String(result.data.text || "").trim();
-
-  if (text.length < 5) {
-    throw new Error(
-      "Very little text could be read. Please use a clearer document."
-    );
-  }
-
-  return text;
-}
-
-async function extractDocumentText(file) {
-  const isPdf =
-    file.type === "application/pdf" ||
-    file.name.toLowerCase().endsWith(".pdf");
-
-  if (isPdf) {
-    return extractPdfText(file);
-  }
-
-  return extractImageText(file);
-}
-
-
-/* DOCUMENT UPLOAD AND GROQ AI CHECK */
-
-$("documentForm").addEventListener("submit",async event=>{
+async function checkDocument(event){
   event.preventDefault();
-
-  if(!currentUser)return toast("Please log in first.");
 
   const file=$("documentFile").files[0];
-  const shipmentRef=$("docShipmentRef").value.trim();
-  const documentType=$("docType").value;
-  const button=$("checkDocumentButton");
+  const shipmentRef=$("documentShipmentRef").value.trim();
+  const documentType=$("documentType").value;
 
-  if(!file)return toast("Please select a document.");
-  if(!shipmentRef||!documentType)return toast("Complete all document details.");
-  if(file.size>10*1024*1024)return toast("The file is larger than the 10 MB limit.");
-
-  const allowedTypes=[
-    "application/pdf",
-    "image/png",
-    "image/jpeg",
-    "image/webp"
-  ];
-
-  const extensionAllowed=/\.(pdf|png|jpe?g|webp)$/i.test(file.name);
-  if(!allowedTypes.includes(file.type)&&!extensionAllowed){
-    return toast("Unsupported file type.");
+  if(!file){
+    toast("Select a document.",true);
+    return;
   }
 
-  setBusy(button,true,"Preparing document...");
-  $("documentProgress").textContent="Starting document upload...";
-  $("analysisResult").classList.add("hidden");
+  if(file.size>10*1024*1024){
+    toast("File must be under 10 MB.",true);
+    return;
+  }
 
-  let storagePath=null;
+  const button=$("checkDocumentButton");
+  button.disabled=true;
+  button.textContent="Extracting text...";
 
   try{
-    $("documentProgress").textContent="Extracting document text...";
+
     const extractedText=await extractDocumentText(file);
 
-    if(!extractedText||extractedText.length<5){
-      throw new Error("Very little text was extracted. Please use a clearer document.");
+    if(!extractedText.trim()){
+      throw new Error("No readable text was found.");
     }
 
-    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-    storagePath=
-      `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+    const path=currentUser.id+"/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
 
-    $("documentProgress").textContent="Uploading document to secure storage...";
+    button.textContent="Uploading document...";
 
     const {error:uploadError}=await db.storage
       .from(STORAGE_BUCKET)
-      .upload(storagePath,file,{
-        contentType:file.type||"application/octet-stream",
-        upsert:false
+      .upload(path,file,{
+        upsert:false,
+        contentType:file.type
       });
 
     if(uploadError)throw uploadError;
 
-    $("documentProgress").textContent="Saving document record...";
-
-    const {data:savedDocument,error:insertError}=await db
+    const {data:savedDocument,error:saveError}=await db
       .from("bf_documents")
       .insert({
         user_id:currentUser.id,
-        shipment_ref:shipmentRef,
+        shipment_ref:shipmentRef||null,
         document_type:documentType,
         file_name:file.name,
-        storage_path:storagePath,
+        storage_path:path,
         extracted_text:extractedText,
-        status:"Uploaded"
+        status:"processing"
       })
-      .select("id")
+      .select()
       .single();
 
-    if(insertError||!savedDocument){
-      throw new Error(
-        "The file reached storage, but its database record could not be saved: "+
-        (insertError?.message||"Unknown database error")
-      );
-    }
+    if(saveError)throw saveError;
 
-    $("documentProgress").textContent=
-      "Document saved. Sending text to BorderFlow AI...";
+    currentDocument=savedDocument;
 
-    const {data:aiData,error:aiError}=await db.functions.invoke(
-      AI_FUNCTION,
+    button.textContent="AI is checking...";
+
+    const {data:result,error:checkError}=await db.functions.invoke(
+      "document-intelligence",
       {
         body:{
           action:"check_document",
@@ -2276,624 +1187,279 @@ $("documentForm").addEventListener("submit",async event=>{
       }
     );
 
-    if(aiError){
-      let message=aiError.message||"AI function request failed.";
-      if(aiError.context){
-        try{
-          const details=await aiError.context.json();
-          if(details.error)message=details.error;
-        }catch{}
-      }
-      throw new Error(
-        "Your document was uploaded and saved, but AI checking failed: "+message
-      );
-    }
+    if(checkError)throw checkError;
 
-  const aiResult = aiData?.result ?? aiData?.report;
+    lastDocumentResult=result;
+    displayDocumentResult(result);
 
-if(!aiData?.success || !aiResult){
-  throw new Error(
-    aiData?.error || "The AI service did not return a valid report."
-  );
-}
+    await db.from("bf_documents")
+      .update({status:"checked"})
+      .eq("id",savedDocument.id);
 
-displayAnalysis(aiResult, extractedText);
-    $("documentProgress").textContent=
-      "Upload and AI analysis completed successfully.";
-
-    toast("Document uploaded and AI analysis completed.");
-    $("documentForm").reset();
-
-    await loadDocuments();
-    await loadReports();
-    await loadDashboard();
+    toast("Analysis completed. Review the results.");
+    await loadOverview();
 
   }catch(error){
-    console.error("Document workflow:",error);
-    $("documentProgress").textContent=error.message;
-    toast(error.message,7000);
+    console.error(error);
+    toast("Document check failed: "+error.message,true);
   }finally{
-    setBusy(button,false);
-  }
-});
-
-
-
-
-
-
-
-/* DISPLAY BORDERFLOW AI REPORT */
-
-function displayAnalysis(result, extractedText = "") {
-  const report = $("analysisResult");
-  report.classList.remove("hidden");
-
-  result = result || {};
-
-  const safe = value => {
-    const element = document.createElement("div");
-    element.textContent = String(value ?? "");
-    return element.innerHTML;
-  };
-
-  const show = value => {
-    if (value === null || value === undefined || value === "") return "—";
-    if (typeof value === "object") {
-      if (Array.isArray(value)) return value.map(show).join(", ");
-      if ("value" in value) return show(value.value);
-      return "—";
-    }
-    return String(value);
-  };
-
-  const status = String(result.overall_status || "needs_review")
-    .toLowerCase();
-
-  $("analysisStatus").textContent = status.replace(/_/g, " ");
-  $("analysisStatus").className = "tag " + statusClass(status);
-
-  $("analysisSummary").textContent =
-    result.summary || "Analysis completed. Please review the findings.";
-
-  const findings = Array.isArray(result.findings) ? result.findings : [];
-
-  const fields = result.extracted_data || {};
-
-  const fieldLabels = {
-    document_type: "Document Type",
-    shipment_reference: "Shipment Reference",
-    seller_name: "Seller / Exporter",
-    buyer_name: "Buyer / Importer",
-    exporter: "Exporter",
-    importer: "Importer",
-    invoice_number: "Invoice Number",
-    invoice_date: "Invoice Date",
-    currency: "Currency",
-    subtotal: "Subtotal",
-    freight: "Freight",
-    insurance: "Insurance",
-    taxes: "Taxes",
-    discount: "Discount",
-    total_amount: "Total Amount",
-    package_count: "Package Count",
-    gross_weight: "Gross Weight",
-    net_weight: "Net Weight",
-    goods_description: "Goods Description",
-    shipper: "Shipper",
-    consignee: "Consignee",
-    vessel_or_vehicle: "Vessel / Vehicle",
-    port_of_loading: "Port of Loading",
-    port_of_discharge: "Port of Discharge",
-    country_of_origin: "Country of Origin",
-    certificate_number: "Certificate Number",
-    declaration_number: "Declaration Number",
-    customs_value: "Customs Value"
-  };
-
-  const fieldRows = Object.entries(fieldLabels).map(([key, label]) => {
-    const field = fields[key];
-    const value = show(field);
-    const fieldStatus =
-      field && typeof field === "object" && field.status
-        ? String(field.status).toLowerCase()
-        : value !== "—" ? "found" : "missing";
-
-    return {
-      label,
-      value,
-      status: fieldStatus,
-      evidence: field && typeof field === "object"
-        ? field.evidence || ""
-        : ""
-    };
-  });
-
-  const foundCount = fieldRows.filter(f => f.status === "found").length;
-  const missingCount = fieldRows.filter(f => f.status === "missing").length;
-  const unreadableCount = fieldRows.filter(f => f.status === "unreadable").length;
-
-  const fieldHTML = `
-    <h4>Extracted Document Information</h4>
-    <p class="muted small">
-      Found: ${foundCount} · Missing: ${missingCount} · Unreadable: ${unreadableCount}
-    </p>
-    <div style="overflow-x:auto">
-      <table>
-        <thead>
-          <tr><th>Field</th><th>Extracted Value</th><th>Status</th></tr>
-        </thead>
-        <tbody>
-          ${fieldRows.map(field => `
-            <tr>
-              <td>${safe(field.label)}</td>
-              <td>${safe(field.value)}</td>
-              <td>${safe(field.status.replace(/_/g, " "))}</td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
-  `;
-
-  
-const items = Array.isArray(fields.items) ? fields.items : [];
-
-/* RECOVER HS CODES FROM OCR TEXT */
-
-const ocrHsCodes = [
-  ...new Set(
-    (extractedText.match(/\b\d{4,8}\.\d{2,4}\b/g) || [])
-  )
-];
-
-
-  const goodsHTML = items.length ? `
-    <h4>Goods and Invoice Items</h4>
-    <div style="overflow-x:auto">
-      <table>
-        <thead>
-          <tr>
-            <th>Description</th>
-            <th>HS Code</th>
-            <th>Quantity</th>
-            <th>Unit Price</th>
-            <th>Line Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${items.map((item, index) => `
-            <tr>
-              <td>${safe(show(item.description))}</td>
-              <td>${safe(show(item.hs_code || item.hsCode || ocrHsCodes[index] || "Not extracted"))}</td>
-              <td>${safe(show(item.quantity))}</td>
-              <td>${safe(show(item.unit_price))}</td>
-              <td>${safe(show(item.line_total))}</td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
-  ` : "";
-
-  const findingHTML = findings.length
-    ? findings.map(item => {
-        const priority = String(
-          item.priority || item.severity || "medium"
-        ).toLowerCase();
-
-        return `
-          <div class="finding ${safe(priority)}">
-            <strong>${safe(priority.toUpperCase())} priority: ${safe(
-              item.title || item.issue || "Issue identified"
-            )}</strong>
-            <p>${safe(
-              item.description ||
-              item.recommendation ||
-              "Please review this finding."
-            )}</p>
-          </div>
-        `;
-      }).join("")
-    : "<p class='muted small'>No specific findings were returned. Human review is still required.</p>";
-
-  $("analysisFindings").innerHTML = `
-    ${fieldHTML}
-    ${goodsHTML}
-    <h4>AI Findings</h4>
-    ${findingHTML}
-  `;
-
-  const missing = Array.isArray(result.missing_fields)
-    ? result.missing_fields
-    : [];
-
-  $("analysisMissing").innerHTML = `
-    <h4>Missing or Unreadable Information</h4>
-    ${
-      missing.length
-        ? "<ul>" + missing.map(item => {
-            const label = typeof item === "object"
-              ? item.field || item.name || item.description || JSON.stringify(item)
-              : item;
-            return `<li>${safe(label)}</li>`;
-          }).join("") + "</ul>"
-        : "<p class='muted small'>No missing fields were specifically reported by the AI.</p>"
-    }
-  `;
-
-  const checks = Array.isArray(result.consistency_checks)
-    ? result.consistency_checks
-    : [];
-
-  $("analysisConsistency").innerHTML = `
-    <h4>Consistency Checks</h4>
-    ${
-      checks.length
-        ? checks.map(check => {
-            const checkStatus = String(
-              check.status || "insufficient_data"
-            ).toLowerCase();
-
-            return `
-              <div class="finding">
-                <strong>${safe(checkStatus.replace(/_/g, " ").toUpperCase())}:
-                  ${safe(check.title || check.check || "Document check")}
-                </strong>
-                <p>${safe(
-                  check.description ||
-                  check.message ||
-                  check.details ||
-                  "No additional details."
-                )}</p>
-              </div>
-            `;
-          }).join("")
-        : "<p class='muted small'>No consistency checks were returned.</p>"
-    }
-  `;
-
-  /* SPECIALIST AGENT RESULTS */
-
-  const agents = Array.isArray(result.agents) ? result.agents : [];
-
-  if (agents.length) {
-    $("analysisConsistency").innerHTML += `
-      <h4>BorderFlow Specialist Reviews</h4>
-      ${agents.map((agent, index) => `
-        <div class="finding">
-          <strong>${safe(
-            String(
-  agent.name ||
-  agent.agent_name ||
-  agent.agent ||
-  agent.specialist ||
-  agent.role ||
-  agent.agent_id ||
-  agent.type ||
-  `Specialist ${index + 1}`
-)
-              .replace(/_/g, " ")
-          )}</strong>
-          <p>Status: ${safe(agent.status || "Not reported")}</p>
-          ${agent.summary ? `<p>${safe(agent.summary)}</p>` : ""}
-        </div>
-      `).join("")}
-    `;
-  }
-
-  /* OCR TEXT */
-
-  if (extractedText) {
-    $("analysisConsistency").innerHTML += `
-      <details style="margin-top:15px">
-        <summary>View extracted OCR text</summary>
-        <pre style="white-space:pre-wrap;overflow-wrap:anywhere">${safe(
-          extractedText
-        )}</pre>
-      </details>
-    `;
+    button.disabled=false;
+    button.textContent="Check Document";
   }
 }
 
+function displayDocumentResult(result){
+  const container=$("documentResult");
+  const content=$("documentResultContent");
 
+  container.classList.remove("hidden");
 
+  content.innerHTML=`
+    <div class="list-item">
+      <strong>AI Analysis Output</strong>
+      <p class="muted">
+        This result is an AI-assisted review and is not official customs approval.
+      </p>
+      <pre>${escapeHTML(JSON.stringify(result,null,2))}</pre>
+    </div>
+  `;
+}
 
-/* DOCUMENT LIBRARY */
+/* LIBRARY */
 
-async function loadDocuments(){
-  if(!currentUser)return;
+async function loadDocumentLibrary(){
+  const container=$("documentLibraryList");
 
-  const body=$("documentsTable");
-  body.innerHTML='<tr><td colspan="5" class="empty">Loading...</td></tr>';
+  container.innerHTML="Loading documents...";
 
   const {data,error}=await db
     .from("bf_documents")
     .select("*")
-    .order("created_at",{ascending:false});
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(100);
 
   if(error){
-    body.innerHTML=
-      `<tr><td colspan="5" class="empty">${escapeHTML(error.message)}</td></tr>`;
+    container.textContent="Library error: "+error.message;
     return;
   }
 
-  documentsCache=data||[];
-
-  body.innerHTML=documentsCache.length
-    ?documentsCache.map(doc=>`
-      <tr>
-        <td><strong>${escapeHTML(doc.file_name||"Document")}</strong></td>
-        <td>${escapeHTML(doc.shipment_ref||"—")}</td>
-        <td>${escapeHTML(doc.document_type||"—")}</td>
-        <td><span class="tag ${statusClass(doc.status)}">${escapeHTML(doc.status||"Uploaded")}</span></td>
-        <td>${formatDate(doc.created_at)}</td>
-      </tr>
-    `).join("")
-    :'<tr><td colspan="5" class="empty">No documents uploaded yet.</td></tr>';
-
-  $("statDocuments").textContent=documentsCache.length;
-  $("reportDocuments").textContent=documentsCache.length;
-
-  $("recentDocuments").innerHTML=documentsCache.length
-    ?documentsCache.slice(0,5).map(doc=>`
-      <div style="padding:11px 0;border-bottom:1px solid var(--border)">
-        <strong style="font-size:13px">${escapeHTML(doc.file_name||"Document")}</strong>
-        <div class="small muted">${escapeHTML(doc.shipment_ref||"No reference")} · ${escapeHTML(doc.document_type||"Other")}</div>
-      </div>
-    `).join("")
-    :"No documents uploaded yet.";
-}
-
-/* SAVED AI REPORTS */
-
-async function loadReports(){
-  if(!currentUser)return;
-
-  const container=$("reportsList");
-  container.textContent="Loading reports...";
-
-  const {data,error}=await db
-    .from("bf_document_checks")
-    .select("*")
-    .order("created_at",{ascending:false});
-
-  if(error){
-    container.textContent="Could not load reports: "+error.message;
+  if(!data?.length){
+    container.textContent="No documents uploaded yet.";
     return;
   }
 
-  reportsCache=data||[];
-
-  const reviewCount=reportsCache.filter(report=>
-    report.overall_status!=="Passed"
-  ).length;
-
-  $("statChecks").textContent=reportsCache.length;
-  $("statReview").textContent=reviewCount;
-  $("reportChecks").textContent=reportsCache.length;
-  $("reportReview").textContent=reviewCount;
-
-  if(!reportsCache.length){
-    container.innerHTML='<div class="empty">No AI reports saved yet.</div>';
-    return;
-  }
-
-  container.innerHTML=reportsCache.map(report=>`
-    <div class="report-box">
-      <div class="report-heading">
-        <strong>Document check</strong>
-        <span class="tag ${statusClass(report.overall_status)}">${escapeHTML(report.overall_status||"Needs Review")}</span>
-      </div>
-      <p class="small muted">${formatDate(report.created_at)}</p>
-      <p>${escapeHTML(report.summary||"Analysis report saved.")}</p>
-      <button class="btn secondary" onclick="openSavedReport('${escapeHTML(report.id)}')">View report</button>
+  container.innerHTML=data.map(doc=>`
+    <div class="list-item">
+      <strong>${escapeHTML(doc.file_name)}</strong>
+      <p>Type: ${escapeHTML(doc.document_type)}</p>
+      <p>Reference: ${escapeHTML(doc.shipment_ref||"—")}</p>
+      <p>Status: ${escapeHTML(doc.status||"uploaded")}</p>
     </div>
   `).join("");
 }
 
-function openSavedReport(id){
-  const report=reportsCache.find(item=>String(item.id)===String(id));
-  if(!report)return toast("Report not found.");
-
-  const result=report.raw_result||{
-    overall_status:report.overall_status,
-    summary:report.summary,
-    findings:report.findings||[],
-    missing_fields:[],
-    consistency_checks:[],
-    human_review_required:true
-  };
-
-  navigate("checker");
-  displayAnalysis(result);
-}
-
-/* TRACKING AND DASHBOARD */
-
-async function loadTracking(){
-  if(!currentUser)return;
-
-  const {data,error}=await db
-    .from("shipments")
-    .select("*")
-    .order("updated_at",{ascending:false});
-
-  if(error){
-    $("trackingList").textContent=error.message;
-    return;
-  }
-
-  const rows=data||[];
-
-  $("trackingList").innerHTML=rows.length
-    ?rows.map(item=>`
-      <div style="padding:15px 0;border-bottom:1px solid var(--border)">
-        <div style="display:flex;justify-content:space-between;gap:10px">
-          <strong>${escapeHTML(item.reference_no||"Shipment")}</strong>
-          <span class="tag ${statusClass(item.status)}">${escapeHTML(item.status||"Created")}</span>
-        </div>
-        <p class="small muted">${escapeHTML(item.border_post||"Border not set")} · ${escapeHTML(item.truck_registration||"Truck not set")}</p>
-        <p class="small muted">Last update: ${formatDate(item.updated_at)}</p>
-      </div>
-    `).join("")
-    :'<div class="empty">No shipment tracking records yet.</div>';
-}
-
-
-async function loadDashboard(){
-  if(!currentUser)return;
-  await Promise.all([
-    loadShipments(),
-    loadDocuments(),
-    loadReports()
-  ]);
-}
-
-/* AI AGENTS - LOAD REGISTERED AGENTS */
+/* AGENTS */
 
 async function loadAgents(){
-  const table=$("agentsTable");
+  const registry=$("agentRegistry");
+  const history=$("agentTaskHistory");
 
-  try{
-    const {data,error}=await db
-      .from("agent_registry")
-      .select("id,name,category,status")
-      .order("name");
+  const {data:agents,error:agentError}=await db
+    .from("agent_registry")
+    .select("*")
+    .order("name");
 
-    if(error)throw error;
-
-    const agents=data||[];
-
-    $("agentTotal").textContent=agents.length;
-    $("agentConfigured").textContent=
-      agents.filter(a=>a.status==="configured").length;
-    $("agentPlanned").textContent=
-      agents.filter(a=>a.status==="planned").length;
-
-    if(!agents.length){
-      table.innerHTML='<tr><td colspan="3">No agents found.</td></tr>';
-      return;
-    }
-
-    table.innerHTML=agents.map(agent=>`
-      <tr>
-        <td>${agent.name||agent.id}</td>
-        <td>${agent.category||"General"}</td>
-        <td>${agent.status||"Unknown"}</td>
-      </tr>
-    `).join("");
-
-  }catch(error){
-    console.error("Agent loading error:",error);
-    table.innerHTML=
-      '<tr><td colspan="3">Could not load agents. Check Supabase connection.</td></tr>';
-  }
-}
-
-/* AI AGENTS - LOAD TASK HISTORY */
-
-async function loadAgentTasks(){
-  const list=$("agentTasksList");
-
-  try{
-    const {data,error}=await db
-      .from("agent_tasks")
-      .select("id,task_title,task_description,status,created_at")
-      .order("created_at",{ascending:false})
-      .limit(10);
-
-    if(error)throw error;
-
-    const tasks=data||[];
-
-    $("agentTaskTotal").textContent=tasks.length;
-
-    if(!tasks.length){
-      list.textContent="No AI tasks submitted yet.";
-      return;
-    }
-
-    list.innerHTML=tasks.map(task=>`
-      <div class="card" style="margin-bottom:10px">
-        <strong>${task.task_title||"Untitled task"}</strong>
-        <p>${task.task_description||""}</p>
-        <small>Status: ${task.status||"Unknown"}</small>
+  if(agentError){
+    registry.textContent=agentError.message;
+  }else{
+    registry.innerHTML=agents?.length?agents.map(agent=>`
+      <div class="list-item">
+        <strong>${escapeHTML(agent.name)}</strong>
+        <p>${escapeHTML(agent.category||"General")}</p>
+        <span class="tag">${escapeHTML(agent.status||"planned")}</span>
       </div>
-    `).join("");
+    `).join(""):"No agents registered.";
+  }
 
-  }catch(error){
-    console.error("AI task history error:",error);
-    list.textContent="Could not load AI task history.";
+  const {data:tasks,error:taskError}=await db
+    .from("agent_tasks")
+    .select("*")
+    .order("created_at",{ascending:false})
+    .limit(30);
+
+  if(taskError){
+    history.textContent=taskError.message;
+  }else{
+    history.innerHTML=tasks?.length?tasks.map(task=>`
+      <div class="list-item">
+        <strong>${escapeHTML(task.task_title||"Agent task")}</strong>
+        <p>${escapeHTML(task.task_description||"")}</p>
+        <span class="tag">${escapeHTML(task.status||"pending")}</span>
+      </div>
+    `).join(""):"No tasks submitted.";
   }
 }
 
-
-/* BORDERFLOW AI TASK SUBMISSION */
-
-$("agentTaskForm").addEventListener("submit",async function(event){
+async function submitAgentTask(event){
   event.preventDefault();
 
   const title=$("agentTaskTitle").value.trim();
   const description=$("agentTaskDescription").value.trim();
-  const button=$("agentTaskButton");
-  const message=$("agentTaskMessage");
+  const button=$("submitAgentTaskButton");
 
   if(!title||!description){
-    message.textContent="Please enter a task title and description.";
+    toast("Enter a task title and description.",true);
     return;
   }
 
   button.disabled=true;
-  button.textContent="Sending task...";
-  message.textContent="BorderFlow is sending your task to the AI coordinator...";
+  button.textContent="Submitting...";
 
   try{
-    const {data,error}=await db.functions.invoke(
-      "clever-task",
-      {
-        body:{
-          task_title:title,
-          task_description:description
-        }
+    const {data,error}=await db.functions.invoke("clever-task",{
+      body:{
+        task_title:title,
+        task_description:description
       }
-    );
+    });
 
     if(error)throw error;
-    if(data&&data.error)throw new Error(data.error);
-
-    message.textContent="Task submitted successfully! Check your AI task history.";
 
     $("agentTaskForm").reset();
-
-    await loadAgentTasks();
+    toast("Task submitted.");
+    await loadAgents();
+    await loadOverview();
 
   }catch(error){
-    console.error("AI task submission error:",error);
-    message.textContent="Task submission failed: "+error.message;
+    toast("Agent error: "+error.message,true);
   }finally{
     button.disabled=false;
-    button.textContent="Submit AI task";
+    button.textContent="Submit Agent Task";
   }
-});
+}
 
-  /* PAGE STARTUP */
+/* TRACKING */
 
-$("copyrightYear").textContent=new Date().getFullYear();
+async function loadTracking(){
+  const container=$("trackingList");
 
-/* SHOW A CLEAR MESSAGE IF AN UPLOADED PICTURE CANNOT LOAD */
+  const {data,error}=await db
+    .from("shipments")
+    .select("reference_no,truck_registration,border_post,status,stage,updated_at")
+    .eq("user_id",currentUser.id)
+    .order("updated_at",{ascending:false})
+    .limit(50);
 
-document.querySelectorAll(".photo-card img").forEach(img=>{
-  img.addEventListener("error",()=>{
-    img.classList.add("image-failed");
-    img.alt="Picture could not be loaded. Check the filename in GitHub.";
+  if(error){
+    container.textContent=error.message;
+    return;
+  }
+
+  if(!data?.length){
+    container.textContent="No shipments to track.";
+    return;
+  }
+
+  container.innerHTML=data.map(x=>`
+    <div class="list-item">
+      <strong>${escapeHTML(x.reference_no)}</strong>
+      <p>Truck: ${escapeHTML(x.truck_registration)}</p>
+      <p>Border: ${escapeHTML(x.border_post)}</p>
+      <p>Stage: ${escapeHTML(x.stage||"—")}</p>
+      <p>Status: ${escapeHTML(x.status||"pending")}</p>
+      <small>Updated: ${escapeHTML(x.updated_at||"—")}</small>
+    </div>
+  `).join("");
+}
+
+/* REPORTS */
+
+async function loadReports(){
+  const [s,d,t]=await Promise.all([
+    db.from("shipments").select("*",{count:"exact",head:true})
+      .eq("user_id",currentUser.id),
+    db.from("bf_documents").select("*",{count:"exact",head:true})
+      .eq("user_id",currentUser.id),
+    db.from("agent_tasks").select("*",{count:"exact",head:true})
+  ]);
+
+  $("reportShipmentCount").textContent=s.count??0;
+  $("reportDocumentCount").textContent=d.count??0;
+  $("reportTaskCount").textContent=t.count??0;
+}
+
+/* SETTINGS */
+
+async function updateAccountEmail(){
+  const email=$("newAccountEmail").value.trim();
+
+  if(!email){
+    toast("Enter the new email.",true);
+    return;
+  }
+
+  const {error}=await db.auth.updateUser({email});
+
+  if(error){
+    toast(error.message,true);
+    return;
+  }
+
+  toast("Check your email for confirmation if required.");
+}
+
+/* EVENTS */
+
+function connectInterface(){
+  $("loginForm").addEventListener("submit",signIn);
+  $("signupForm").addEventListener("submit",signUp);
+  $("shipmentForm").addEventListener("submit",createShipment);
+  $("documentCheckForm").addEventListener("submit",checkDocument);
+  $("agentTaskForm").addEventListener("submit",submitAgentTask);
+
+  $("logoutButton").addEventListener("click",signOut);
+  $("updateEmailButton").addEventListener("click",updateAccountEmail);
+
+  document.querySelectorAll("[data-page]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      navigate(button.dataset.page);
+    });
   });
-});
+}
+
+/* STARTUP */
+
+async function initialise(){
+  connectInterface();
+
+  const {data,error}=await db.auth.getSession();
+
+  if(error){
+    console.error(error);
+    showLanding();
+    return;
+  }
+
+  if(data.session?.user){
+    currentUser=data.session.user;
+    await openWorkspace();
+  }else{
+    showLanding();
+  }
+
+  db.auth.onAuthStateChange((event,session)=>{
+    if(event==="SIGNED_OUT"){
+      currentUser=null;
+      currentCompanyId=null;
+      currentRole=null;
+      showLanding();
+    }
+  });
+}
 
 initialise();
 </script>
+
 </body>
 </html>
-
-
-
