@@ -1503,45 +1503,155 @@ function toggleSidebar() {
   $("sidebar").classList.toggle("open");
 }
 
-/* WORKSPACE SESSION */
+/* SECURE WORKSPACE SESSION AND PERMISSIONS */
 
-function openWorkspace(user){
-  currentUser=user;
+async function openWorkspace(user) {
+  const request = ++workspaceRequest;
+
+  currentUser = user;
+  currentRole = null;
+  currentCompanyId = null;
+  pageAccess = {};
+
   $("landingView").classList.add("hidden");
   $("authView").classList.add("hidden");
-  $("appShell").classList.remove("hidden");
+  $("appShell").classList.add("hidden");
 
-  const email=user.email||"BorderFlow user";
-  $("userEmail").textContent=email;
-  $("userAvatar").textContent=email.charAt(0).toUpperCase();
-  $("settingsEmail").value=email;
-  $("settingsUserId").value=user.id;
+  try {
+    // 1. Find the user's company membership
+    const { data: memberships, error: membershipError } = await db
+      .from("company_members")
+      .select("company_id, role")
+      .eq("user_id", user.id)
+      .limit(2);
 
-  navigate("overview");
+    if (membershipError) throw membershipError;
+    if (request !== workspaceRequest) return;
+
+    if (!memberships || memberships.length === 0) {
+      throw new Error(
+        "Your account does not have a company membership yet. Ask your BorderFlow administrator to assign your role."
+      );
+    }
+
+    if (memberships.length > 1) {
+      throw new Error(
+        "Your account belongs to more than one company. Company selection must be configured before opening the workspace."
+      );
+    }
+
+    const membership = memberships[0];
+
+    if (!membership.role || !membership.company_id) {
+      throw new Error("Your company membership is incomplete.");
+    }
+
+    currentRole = membership.role;
+    currentCompanyId = membership.company_id;
+
+    // 2. Load permissions for the user's role
+    const { data: permissions, error: permissionError } = await db
+      .from("borderflow_permissions")
+      .select("section, access_level")
+      .eq("role", currentRole);
+
+    if (permissionError) throw permissionError;
+    if (request !== workspaceRequest) return;
+
+    if (!permissions || permissions.length === 0) {
+      throw new Error(
+        "No permissions have been configured for your account role."
+      );
+    }
+
+    // 3. Store the permissions
+    pageAccess = {};
+
+    permissions.forEach(permission => {
+      pageAccess[permission.section] = permission.access_level;
+    });
+
+    const allowedPages = Object.keys(pagePermissionSections)
+      .filter(page => canAccessPage(page));
+
+    if (allowedPages.length === 0) {
+      throw new Error(
+        "Your account has no accessible workspace sections."
+      );
+    }
+
+    // 4. Display the user's account details
+    const email = user.email || "BorderFlow user";
+
+    $("userEmail").textContent = email;
+    $("userAvatar").textContent = email.charAt(0).toUpperCase();
+    $("settingsEmail").value = email;
+    $("settingsUserId").value = user.id;
+
+    // 5. Show only permitted navigation pages
+    applyPagePermissions();
+
+    $("appShell").classList.remove("hidden");
+
+    // 6. Open the first permitted page
+    const firstPage = canAccessPage("overview")
+      ? "overview"
+      : allowedPages[0];
+
+    navigate(firstPage);
+
+  } catch (error) {
+    if (request !== workspaceRequest) return;
+
+    console.error("Workspace permission check:", error);
+
+    currentUser = null;
+    currentRole = null;
+    currentCompanyId = null;
+    pageAccess = {};
+
+    $("appShell").classList.add("hidden");
+    $("landingView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+
+    $("authMessage").style.color = "var(--red)";
+    $("authMessage").textContent =
+      error.message || "Could not verify your workspace permissions.";
+  }
 }
 
-function showSignedOut(){
-  currentUser=null;
+function showSignedOut() {
+  workspaceRequest++;
+
+  currentUser = null;
+  currentRole = null;
+  currentCompanyId = null;
+  pageAccess = {};
+
   $("appShell").classList.add("hidden");
   $("authView").classList.add("hidden");
   $("landingView").classList.remove("hidden");
 }
 
-db.auth.onAuthStateChange((event,session)=>{
-  if(session?.user){
-    openWorkspace(session.user);
-  }else if(event==="SIGNED_OUT"){
+db.auth.onAuthStateChange((event, session) => {
+  if (session?.user) {
+    setTimeout(() => openWorkspace(session.user), 0);
+  } else if (event === "SIGNED_OUT") {
     showSignedOut();
   }
 });
 
-async function initialise(){
-  try{
-    const {data,error}=await db.auth.getSession();
-    if(error)throw error;
-    if(data.session?.user)openWorkspace(data.session.user);
-  }catch(error){
-    console.error("Session initialisation:",error);
+async function initialise() {
+  try {
+    const { data, error } = await db.auth.getSession();
+
+    if (error) throw error;
+
+    if (data.session?.user) {
+      await openWorkspace(data.session.user);
+    }
+  } catch (error) {
+    console.error("Session initialisation:", error);
     toast("Could not check your login session. Please log in again.");
   }
 }
