@@ -2626,7 +2626,67 @@ async function loadDataEntryDrafts() {
   }
 }
 
-/* OPEN AND EDIT SAVED DATA-ENTRY DRAFTS */
+
+/* ITEM DETAILS EDITOR */
+
+function renderItemDetails(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return `
+      <div class="card" style="margin-top:20px">
+        <h3>Goods and item details</h3>
+        <p class="small muted">
+          No individual goods were extracted from this document.
+        </p>
+      </div>
+    `;
+  }
+
+  const definitions = [
+    ["description", "Description", ["description", "goods_description", "item_description"]],
+    ["hs_code", "HS code", ["hs_code", "hsCode"]],
+    ["quantity", "Quantity", ["quantity", "qty"]],
+    ["packages", "Packages", ["packages", "package_count", "cartons"]],
+    ["net_weight", "Net weight", ["net_weight", "netWeight"]],
+    ["gross_weight", "Gross weight", ["gross_weight", "grossWeight"]]
+  ];
+
+  return `
+    <div class="card" style="margin-top:20px">
+      <h3>Goods and item details</h3>
+      <p class="small muted">
+        Review and correct each product separately.
+      </p>
+
+      ${items.map((item, index) => `
+        <div class="card" style="margin-top:12px">
+          <h4>Item ${index + 1}</h4>
+
+          <div class="form-grid">
+            ${definitions.map(([field, label, aliases]) => {
+              const existingKey =
+                aliases.find(key =>
+                  Object.prototype.hasOwnProperty.call(item, key)
+                ) || aliases[0];
+
+              const value = item[existingKey] ?? "";
+
+              return `
+                <div class="field">
+                  <label>${escapeHTML(label)}</label>
+                  <input
+                    name="item_${index}_${field}"
+                    value="${escapeHTML(String(value))}">
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+  /* OPEN AND EDIT SAVED DATA-ENTRY DRAFTS */
 
 let activeDataEntryDraft = null;
 
@@ -2693,6 +2753,7 @@ async function openDataEntryDraft(id) {
             </div>
           `).join("")}
         </div>
+                ${renderItemDetails(fields.items || [])}
 
         <button class="btn" type="submit">
           Save corrections
@@ -2721,7 +2782,8 @@ async function openDataEntryDraft(id) {
 }
 
 
-/* SAVE HUMAN CORRECTIONS */
+
+/* SAVE HUMAN CORRECTIONS AND ITEM DETAILS */
 
 async function saveDataEntryDraft(event) {
   event.preventDefault();
@@ -2738,10 +2800,52 @@ async function saveDataEntryDraft(event) {
 
   const edited = { ...original };
 
+  // Save general shipment information
   for (const [key, value] of formData.entries()) {
-    edited[key] = value.trim();
+    if (!key.startsWith("item_")) {
+      edited[key] = value.trim();
+    }
   }
 
+  // Preserve and update individual goods
+  const items = Array.isArray(original.items)
+    ? original.items.map(item => ({ ...item }))
+    : [];
+
+  const itemFields = {
+    description: ["description", "goods_description", "item_description"],
+    hs_code: ["hs_code", "hsCode"],
+    quantity: ["quantity", "qty"],
+    packages: ["packages", "package_count", "cartons"],
+    net_weight: ["net_weight", "netWeight"],
+    gross_weight: ["gross_weight", "grossWeight"]
+  };
+
+  for (const [key, value] of formData.entries()) {
+    const match = key.match(
+      /^item_(\d+)_(description|hs_code|quantity|packages|net_weight|gross_weight)$/
+    );
+
+    if (!match) continue;
+
+    const index = Number(match[1]);
+    const field = match[2];
+
+    if (!items[index]) continue;
+
+    const aliases = itemFields[field];
+
+    const existingKey =
+      aliases.find(alias =>
+        Object.prototype.hasOwnProperty.call(items[index], alias)
+      ) || aliases[0];
+
+    items[index][existingKey] = value.trim();
+  }
+
+  edited.items = items;
+
+  // Save everything to Supabase
   const { error } = await db
     .from("bf_data_entry_drafts")
     .update({
@@ -2756,10 +2860,12 @@ async function saveDataEntryDraft(event) {
     return;
   }
 
-  toast("Corrections saved successfully.");
+  const savedId = activeDataEntryDraft.id;
+
+  toast("Shipment and item corrections saved successfully.");
 
   await loadDataEntryDrafts();
-  await openDataEntryDraft(activeDataEntryDraft.id);
+  await openDataEntryDraft(savedId);
 }
 
 
