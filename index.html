@@ -3441,6 +3441,17 @@ async function loadTracking() {
   }
 
 }
+  /* BORDERFLOW DASHBOARD */
+
+async function loadDashboard() {
+  if (!currentUser) return;
+
+  await Promise.all([
+    loadShipments(),
+    loadDocuments(),
+    loadReports()
+  ]);
+}
 
 
 
