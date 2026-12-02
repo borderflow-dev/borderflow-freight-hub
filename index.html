@@ -1507,6 +1507,7 @@ $("settingsLogout").addEventListener("click",logout);
 const pageTitles = {
   overview: "Overview",
   checker: "AI Document Checker",
+  data-entry: "AI Data Entry Assistant",
   agents: "AI Agents",
   library: "Document Library",
   shipments: "Shipments",
@@ -1521,6 +1522,7 @@ const pageTitles = {
 const pagePermissionSections = {
   overview: "overview",
   checker: "document_checker",
+  "data-entry": "document_checker",
   agents: "ai_agents",
   library: "document_library",
   shipments: "shipments",
@@ -1570,11 +1572,11 @@ function navigate(page) {
 
   $("headerTitle").textContent = pageTitles[page];
   $("sidebar").classList.remove("open");
-
-  if (page === "overview") loadDashboard();
-  if (page === "shipments") loadShipments();
-  if (page === "tracking") loadTracking();
-
+if (page === "overview") loadDashboard();
+if (page === "shipments") loadShipments();
+if (page === "tracking") loadTracking();
+if (page === "data-entry") loadDataEntryDrafts();
+  
   if (page === "library") {
     loadDocuments();
     loadReports();
@@ -2548,6 +2550,71 @@ async function loadDocuments(){
       </div>
     `).join("")
     :"No documents uploaded yet.";
+}
+  /* AI DATA ENTRY ASSISTANT */
+
+async function loadDataEntryDrafts() {
+  if (!currentUser) return;
+
+  const body = $("dataEntryDraftList");
+
+  if (!body) return;
+
+  body.innerHTML =
+    '<tr><td colspan="4" class="empty">Loading drafts...</td></tr>';
+
+  try {
+    const { data, error } = await db
+      .from("bf_data_entry_drafts")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const drafts = data || [];
+
+    $("draftTotal").textContent = drafts.length;
+
+    $("draftReview").textContent = drafts.filter(d =>
+      d.review_status === "needs_review" ||
+      d.review_status === "in_review"
+    ).length;
+
+    $("draftApproved").textContent = drafts.filter(d =>
+      d.review_status === "approved"
+    ).length;
+
+    $("draftExported").textContent = drafts.filter(d =>
+      d.review_status === "exported"
+    ).length;
+
+    if (drafts.length === 0) {
+      body.innerHTML =
+        '<tr><td colspan="4" class="empty">No saved drafts yet. Check a document first.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = drafts.map(draft => `
+      <tr>
+        <td>${escapeHTML(draft.shipment_ref || "—")}</td>
+        <td>${escapeHTML(draft.document_type || "—")}</td>
+        <td>
+          <span class="tag ${statusClass(draft.review_status)}">
+            ${escapeHTML(draft.review_status || "Needs review")}
+          </span>
+        </td>
+        <td>${formatDate(draft.created_at)}</td>
+      </tr>
+    `).join("");
+
+  } catch (error) {
+    console.error("Data entry error:", error);
+
+    body.innerHTML =
+      `<tr><td colspan="4" class="empty">${escapeHTML(error.message)}</td></tr>`;
+
+    toast("Could not load data-entry drafts.");
+  }
 }
 
 /* SAVED AI REPORTS */
