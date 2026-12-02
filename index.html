@@ -2552,17 +2552,17 @@ async function loadDocuments(){
     `).join("")
     :"No documents uploaded yet.";
 }
-  /* AI DATA ENTRY ASSISTANT */
+  
+/* AI DATA ENTRY ASSISTANT */
 
 async function loadDataEntryDrafts() {
   if (!currentUser) return;
 
   const body = $("dataEntryDraftList");
-
   if (!body) return;
 
   body.innerHTML =
-    '<tr><td colspan="4" class="empty">Loading drafts...</td></tr>';
+    '<tr><td colspan="5" class="empty">Loading drafts...</td></tr>';
 
   try {
     const { data, error } = await db
@@ -2591,7 +2591,7 @@ async function loadDataEntryDrafts() {
 
     if (drafts.length === 0) {
       body.innerHTML =
-        '<tr><td colspan="4" class="empty">No saved drafts yet. Check a document first.</td></tr>';
+        '<tr><td colspan="5" class="empty">No saved drafts yet. Check a document first.</td></tr>';
       return;
     }
 
@@ -2605,6 +2605,14 @@ async function loadDataEntryDrafts() {
           </span>
         </td>
         <td>${formatDate(draft.created_at)}</td>
+        <td>
+          <button
+            class="btn"
+            type="button"
+            onclick="openDataEntryDraft('${escapeHTML(draft.id)}')">
+            Open
+          </button>
+        </td>
       </tr>
     `).join("");
 
@@ -2612,12 +2620,11 @@ async function loadDataEntryDrafts() {
     console.error("Data entry error:", error);
 
     body.innerHTML =
-      `<tr><td colspan="4" class="empty">${escapeHTML(error.message)}</td></tr>`;
+      `<tr><td colspan="5" class="empty">${escapeHTML(error.message)}</td></tr>`;
 
     toast("Could not load data-entry drafts.");
   }
 }
-
 
 /* OPEN AND EDIT SAVED DATA-ENTRY DRAFTS */
 
