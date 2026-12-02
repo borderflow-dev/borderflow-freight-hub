@@ -1199,18 +1199,98 @@ pre{
         </div>
       </section>
 
-      <!-- TRACKING -->
+  
+<!-- TRACKING -->
+<section class="page" id="page-tracking">
 
-      <section class="page" id="page-tracking">
-        <h1 class="page-title">Shipment Tracking</h1>
-        <p class="page-subtitle">Review the latest recorded shipment statuses.</p>
-        <div class="card">
-          <div class="section-head"><h3>Recorded shipment progress</h3><button class="btn secondary" onclick="loadShipments()">Refresh</button></div>
-          <div id="trackingList" class="empty">Loading tracking records...</div>
-          <p class="footer-note">This version records manually updated shipment statuses. Live GPS tracking requires a separate driver location integration.</p>
-        </div>
-      </section>
+  <h1 class="page-title">Fleet & Shipment Tracking</h1>
+  <p class="page-subtitle">
+    Monitor company shipments, truck progress and GPS connection status.
+  </p>
 
+  <!-- FLEET STATISTICS -->
+  <div class="stats-grid">
+
+    <div class="card">
+      <p class="small muted">Total shipments</p>
+      <h2 id="trackingTotal">0</h2>
+    </div>
+
+    <div class="card">
+      <p class="small muted">At the border</p>
+      <h2 id="trackingBorder">0</h2>
+    </div>
+
+    <div class="card">
+      <p class="small muted">Completed</p>
+      <h2 id="trackingCompleted">0</h2>
+    </div>
+
+    <div class="card">
+      <p class="small muted">GPS connected</p>
+      <h2 id="trackingGps">0</h2>
+    </div>
+
+  </div>
+
+  <!-- GPS CONNECTION PANEL -->
+  <div class="card" style="margin-top:18px">
+
+    <div class="section-head">
+      <h3>Fleet GPS monitoring</h3>
+      <span class="tag">Integration pending</span>
+    </div>
+
+    <div style="
+      padding:25px;
+      background:#f4f7fc;
+      border:1px solid #dce5f5;
+      border-radius:12px;
+      text-align:center;
+    ">
+
+      <div style="font-size:38px;margin-bottom:10px">📍</div>
+
+      <h3>Connect your fleet GPS trackers</h3>
+
+      <p class="small muted">
+        BorderFlow is ready for compatible GPS provider integrations
+        and authorised driver smartphone location sharing.
+      </p>
+
+      <p class="small muted">
+        No live GPS provider is connected yet. Truck positions will
+        appear here after a secure integration is configured.
+      </p>
+
+    </div>
+
+  </div>
+
+  <!-- SHIPMENT RECORDS -->
+  <div class="card" style="margin-top:18px">
+
+    <div class="section-head">
+      <div>
+        <h3>Company fleet and shipment progress</h3>
+        <p class="small muted">
+          View your company's recorded shipments.
+        </p>
+      </div>
+
+      <button class="btn secondary" onclick="loadTracking()">
+        Refresh
+      </button>
+    </div>
+
+    <div id="trackingList" class="empty">
+      Loading fleet records...
+    </div>
+
+  </div>
+
+</section>
+ 
      
 <!-- AI AGENTS PAGE -->
 
@@ -3072,40 +3152,38 @@ function openSavedReport(id){
 }
 
 
-/* TRACKING AND DASHBOARD */
+
+/* BORDERFLOW ADVANCED FLEET TRACKING */
 
 async function loadTracking() {
+
   const list = $("trackingList");
 
   if (!list) return;
 
   if (!currentUser) {
-    list.textContent = "Please log in to view shipment tracking.";
+    list.textContent = "Please log in to view fleet tracking.";
     return;
   }
 
-  list.textContent = "Loading shipment tracking...";
+  if (!currentCompanyId) {
+    list.textContent = "No active company found.";
+    return;
+  }
+
+  list.textContent = "Loading company fleet...";
 
   try {
+
     const { data, error } = await db
       .from("shipments")
       .select("*")
-      .eq("user_id", currentUser.id)
+      .eq("company_id", currentCompanyId)
       .order("updated_at", { ascending: false });
 
     if (error) throw error;
 
     const shipments = data || [];
-
-    if (!shipments.length) {
-      list.innerHTML = `
-        <div class="empty">
-          No shipment tracking records yet.
-          Create a shipment in Shipment Management to begin tracking.
-        </div>
-      `;
-      return;
-    }
 
     const statuses = [
       "Created",
@@ -3117,47 +3195,130 @@ async function loadTracking() {
       "Delivered"
     ];
 
+    // FLEET STATISTICS
+
+    const total = shipments.length;
+
+    const atBorder = shipments.filter(item =>
+      item.status === "Arrived at Border"
+    ).length;
+
+    const completed = shipments.filter(item =>
+      item.status === "Delivered"
+    ).length;
+
+    // GPS is not connected until a real provider integration exists.
+    const gpsConnected = 0;
+
+    $("trackingTotal").textContent = total;
+    $("trackingBorder").textContent = atBorder;
+    $("trackingCompleted").textContent = completed;
+    $("trackingGps").textContent = gpsConnected;
+
+    if (!shipments.length) {
+
+      list.innerHTML = `
+        <div class="empty">
+          No company shipments found.
+
+          Create a shipment in Shipment Management
+          to begin tracking your fleet.
+        </div>
+      `;
+
+      return;
+    }
+
+    // RENDER SHIPMENT CARDS
+
     list.innerHTML = shipments.map(item => {
+
       const currentStatus = item.status || "Created";
+
       const currentIndex = statuses.indexOf(currentStatus);
 
+      const progressIndex = Math.max(currentIndex, 0);
+
+      const truck = escapeHTML(
+        item.truck_registration || "Not provided"
+      );
+
+      const reference = escapeHTML(
+        item.reference_no || "Shipment"
+      );
+
+      const driver = escapeHTML(
+        item.driver_name || "Not provided"
+      );
+
+      const border = escapeHTML(
+        item.border_post || "Not provided"
+      );
+
+      const corridor = escapeHTML(
+        item.corridor || "Not provided"
+      );
+
+      const cargo = escapeHTML(
+        item.cargo_description || "Not provided"
+      );
+
       return `
-        <div class="card" style="margin-bottom:16px">
+
+        <div class="card" style="margin-bottom:18px">
+
+          <!-- TRUCK HEADER -->
 
           <div style="
             display:flex;
             justify-content:space-between;
             align-items:center;
             flex-wrap:wrap;
-            gap:10px
+            gap:12px
           ">
+
             <div>
-              <h3>${escapeHTML(item.reference_no || "Shipment")}</h3>
+
               <p class="small muted">
-                Truck: ${escapeHTML(item.truck_registration || "Not provided")}
+                SHIPMENT REFERENCE
               </p>
+
+              <h3>${reference}</h3>
+
+              <p class="small muted">
+                Truck registration: <strong>${truck}</strong>
+              </p>
+
             </div>
 
             <span class="tag ${statusClass(currentStatus)}">
               ${escapeHTML(currentStatus)}
             </span>
+
           </div>
 
-          <div class="form-grid" style="margin-top:15px">
+          <!-- TRUCK DETAILS -->
+
+          <div class="form-grid" style="margin-top:18px">
 
             <div>
               <p class="small muted">Driver</p>
-              <strong>${escapeHTML(item.driver_name || "Not provided")}</strong>
+              <strong>${driver}</strong>
             </div>
 
             <div>
               <p class="small muted">Border post</p>
-              <strong>${escapeHTML(item.border_post || "Not provided")}</strong>
+              <strong>${border}</strong>
             </div>
 
             <div>
               <p class="small muted">Transport corridor</p>
-              <strong>${escapeHTML(item.corridor || "Not provided")}</strong>
+              <strong>${corridor}</strong>
+            </div>
+
+            <div>
+              <p class="small muted">Cargo description</p>
+              <strong>${cargo}</strong>
             </div>
 
             <div>
@@ -3165,34 +3326,68 @@ async function loadTracking() {
               <strong>${formatDate(item.updated_at)}</strong>
             </div>
 
+            <div>
+              <p class="small muted">GPS connection</p>
+              <span class="tag">
+                Not connected
+              </span>
+            </div>
+
           </div>
 
-          <div style="margin-top:18px">
-            <p class="small muted"><strong>Shipment progress</strong></p>
+          <!-- SHIPMENT PROGRESS -->
+
+          <div style="margin-top:20px">
+
+            <p class="small muted">
+              <strong>Shipment journey</strong>
+            </p>
 
             <div style="
               display:flex;
               flex-wrap:wrap;
-              gap:6px;
+              gap:7px;
               margin-top:10px
             ">
+
               ${statuses.map((status, index) => `
+
                 <span style="
-                  padding:7px 9px;
+                  padding:8px 10px;
                   border-radius:7px;
                   font-size:11px;
-                  background:${index <= currentIndex ? "#e5edff" : "#f1f3f6"};
-                  color:${index <= currentIndex ? "#2456bd" : "#687386"};
-                  border:1px solid ${index <= currentIndex ? "#c8d8ff" : "#e2e5ea"}
+                  background:${
+                    index <= progressIndex
+                      ? "#e5edff"
+                      : "#f1f3f6"
+                  };
+                  color:${
+                    index <= progressIndex
+                      ? "#2456bd"
+                      : "#687386"
+                  };
+                  border:1px solid ${
+                    index <= progressIndex
+                      ? "#c8d8ff"
+                      : "#e2e5ea"
+                  }
                 ">
-                  ${index < currentIndex ? "✓ " : ""}
+
+                  ${index < progressIndex ? "✓ " : ""}
                   ${escapeHTML(status)}
+
                 </span>
+
               `).join("")}
+
             </div>
+
           </div>
 
-          <div style="margin-top:18px">
+          <!-- STATUS UPDATE -->
+
+          <div style="margin-top:20px">
+
             <label>Update shipment status</label>
 
             <select
@@ -3203,42 +3398,50 @@ async function loadTracking() {
                 padding:11px;
                 border:1px solid var(--border);
                 border-radius:8px;
-                margin-top:6px
+                margin-top:7px
               "
             >
+
               ${statuses.map(status => `
-                <option value="${escapeHTML(status)}"
-                  ${currentStatus === status ? "selected" : ""}>
+
+                <option
+                  value="${escapeHTML(status)}"
+                  ${currentStatus === status ? "selected" : ""}
+                >
                   ${escapeHTML(status)}
                 </option>
+
               `).join("")}
+
             </select>
+
           </div>
 
-          <p class="small muted" style="margin-top:12px">
-            This status is saved to BorderFlow. It is not a live GPS location.
+          <p class="small muted" style="margin-top:15px">
+
+            Shipment status is recorded in BorderFlow.
+            GPS location is not available until a real
+            tracker or authorised driver connection is configured.
+
           </p>
 
         </div>
+
       `;
+
     }).join("");
 
   } catch (error) {
-    console.error("Shipment tracking error:", error);
-    list.textContent = "Could not load tracking: " + error.message;
+
+    console.error("Fleet tracking error:", error);
+
+    list.textContent =
+      "Could not load fleet tracking: " + error.message;
+
   }
+
 }
 
-
-async function loadDashboard() {
-  if (!currentUser) return;
-
-  await Promise.all([
-    loadShipments(),
-    loadDocuments(),
-    loadReports()
-  ]);
-}
 
 
 /* AI AGENTS - LOAD REGISTERED AGENTS */
