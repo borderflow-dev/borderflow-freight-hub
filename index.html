@@ -1910,8 +1910,13 @@ $("shipmentForm").addEventListener("submit",async event=>{
   const button=$("saveShipmentButton");
   setBusy(button,true,"Saving shipment...");
 
+ if(!currentCompanyId){
+  toast("Your account has no active company. Please sign in again.");
+  return;
+}
   const record={
     user_id:currentUser.id,
+    company_id:currentCompanyId,
     reference_no:$("shipmentRef").value.trim(),
     truck_registration:$("truckRegistration").value.trim(),
     driver_name:$("driverName").value.trim(),
