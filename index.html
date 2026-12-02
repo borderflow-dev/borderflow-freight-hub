@@ -1095,10 +1095,11 @@ pre{
             <table>
               <thead>
                 <tr>
-                  <th>Shipment reference</th>
-                  <th>Document type</th>
-                  <th>Review status</th>
-                  <th>Date created</th>
+                 <th>Shipment reference</th>
+<th>Document type</th>
+<th>Review status</th>
+<th>Date created</th>
+<th>Action</th>
                 </tr>
               </thead>
               <tbody id="dataEntryDraftList">
@@ -1507,7 +1508,7 @@ $("settingsLogout").addEventListener("click",logout);
 const pageTitles = {
   overview: "Overview",
   checker: "AI Document Checker",
-  data-entry: "AI Data Entry Assistant",
+  "data-entry": "AI Data Entry Assistant",
   agents: "AI Agents",
   library: "Document Library",
   shipments: "Shipments",
@@ -2617,7 +2618,172 @@ async function loadDataEntryDrafts() {
   }
 }
 
-/* SAVED AI REPORTS */
+
+/* OPEN AND EDIT SAVED DATA-ENTRY DRAFTS */
+
+let activeDataEntryDraft = null;
+
+async function openDataEntryDraft(id) {
+  const editor = $("dataEntryEditor");
+
+  editor.innerHTML = "Loading saved draft...";
+
+  try {
+    const { data, error } = await db
+      .from("bf_data_entry_drafts")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (error) throw error;
+
+    activeDataEntryDraft = data;
+
+    const fields = data.edited_data || data.extracted_data || {};
+
+    const editableFields = [
+      ["shipment_reference", "Shipment reference"],
+      ["exporter", "Exporter"],
+      ["importer", "Importer"],
+      ["invoice_number", "Invoice number"],
+      ["invoice_date", "Invoice date"],
+      ["currency", "Currency"],
+      ["total_amount", "Total amount"],
+      ["customs_value", "Customs value"],
+      ["package_count", "Package count"],
+      ["gross_weight", "Gross weight"],
+      ["net_weight", "Net weight"],
+      ["goods_description", "Goods description"],
+      ["port_of_loading", "Port of loading"],
+      ["port_of_discharge", "Port of discharge"],
+      ["country_of_origin", "Country of origin"]
+    ];
+
+    editor.innerHTML = `
+      <p class="small muted">
+        Shipment: ${escapeHTML(data.shipment_ref || "—")}
+        · ${escapeHTML(data.document_type || "—")}
+      </p>
+
+      <p>
+        <span class="tag orange">
+          ${escapeHTML(data.review_status || "needs_review")}
+        </span>
+      </p>
+
+      <form id="draftEditForm">
+        <div class="form-grid">
+          ${editableFields.map(([key, label]) => `
+            <div class="field">
+              <label>${escapeHTML(label)}</label>
+              <input
+                name="${escapeHTML(key)}"
+                value="${escapeHTML(
+                  typeof fields[key] === "object"
+                    ? fields[key]?.value ?? ""
+                    : fields[key] ?? ""
+                )}">
+            </div>
+          `).join("")}
+        </div>
+
+        <button class="btn" type="submit">
+          Save corrections
+        </button>
+
+        <button class="btn secondary" type="button"
+          id="approveDraftButton">
+          Mark reviewed and approve
+        </button>
+      </form>
+
+      <p class="footer-note">
+        Check every value against the original documents.
+        Approval here means human review within BorderFlow,
+        not official customs approval.
+      </p>
+    `;
+
+    $("draftEditForm").addEventListener("submit", saveDataEntryDraft);
+    $("approveDraftButton").addEventListener("click", approveDataEntryDraft);
+
+  } catch (error) {
+    console.error("Draft opening error:", error);
+    editor.textContent = "Could not open this draft: " + error.message;
+  }
+}
+
+
+/* SAVE HUMAN CORRECTIONS */
+
+async function saveDataEntryDraft(event) {
+  event.preventDefault();
+
+  if (!activeDataEntryDraft) return;
+
+  const form = $("draftEditForm");
+  const formData = new FormData(form);
+
+  const original =
+    activeDataEntryDraft.edited_data ||
+    activeDataEntryDraft.extracted_data ||
+    {};
+
+  const edited = { ...original };
+
+  for (const [key, value] of formData.entries()) {
+    edited[key] = value.trim();
+  }
+
+  const { error } = await db
+    .from("bf_data_entry_drafts")
+    .update({
+      edited_data: edited,
+      review_status: "in_review",
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", activeDataEntryDraft.id);
+
+  if (error) {
+    toast("Could not save corrections: " + error.message);
+    return;
+  }
+
+  toast("Corrections saved successfully.");
+
+  await loadDataEntryDrafts();
+  await openDataEntryDraft(activeDataEntryDraft.id);
+}
+
+
+/* HUMAN REVIEW APPROVAL */
+
+async function approveDataEntryDraft() {
+  if (!activeDataEntryDraft) return;
+
+  const { error } = await db
+    .from("bf_data_entry_drafts")
+    .update({
+      review_status: "approved",
+      human_reviewed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", activeDataEntryDraft.id);
+
+  if (error) {
+    toast("Could not approve draft: " + error.message);
+    return;
+  }
+
+  toast("Draft marked as human-reviewed.");
+
+  const id = activeDataEntryDraft.id;
+
+  await loadDataEntryDrafts();
+  await openDataEntryDraft(id);
+}
+
+  /* SAVED AI REPORTS */
 
 async function loadReports(){
   if(!currentUser)return;
