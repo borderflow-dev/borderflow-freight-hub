@@ -1058,51 +1058,102 @@ pre{
         </div>
       </section>
       
-      <!-- AI DATA ENTRY ASSISTANT -->
-
-      <section class="page" id="page-data-entry">
-        <h1 class="page-title">AI Data Entry Assistant</h1>
-        <p class="page-subtitle">
-          Turn extracted trade-document information into editable shipment records.
-        </p>
-
-        <div class="grid-4">
-          <div class="stat-card">
-            <span class="stat-icon">▣</span>
-            <div class="stat-label">Saved drafts</div>
-            <div class="stat-value" id="draftTotal">0</div>
-            <div class="small muted">Extracted document drafts</div>
-          </div>
-
-          <div class="stat-card">
-            <span class="stat-icon">!</span>
-            <div class="stat-label">Needs review</div>
-            <div class="stat-value" id="draftReview">0</div>
-            <div class="small muted">Awaiting human review</div>
-          </div>
-
-          <div class="stat-card">
-            <span class="stat-icon">✓</span>
-            <div class="stat-label">Approved</div>
-            <div class="stat-value" id="draftApproved">0</div>
-            <div class="small muted">Reviewed drafts</div>
-          </div>
-
-          <div class="stat-card">
-            <span class="stat-icon">⇩</span>
-            <div class="stat-label">Exported</div>
-            <div class="stat-value" id="draftExported">0</div>
-            <div class="small muted">Exported drafts</div>
-          </div>
-        </div>
-
       
+<!-- AI DATA ENTRY ASSISTANT -->
 
-        <p class="footer-note">
-          BorderFlow AI prepares information for review. It does not
-          automatically submit customs declarations or approve shipments.
-        </p>
-      </section>
+<section class="page" id="page-data-entry">
+  <h1 class="page-title">AI Data Entry Assistant</h1>
+  <p class="page-subtitle">
+    Turn extracted trade-document information into editable shipment records.
+  </p>
+
+  <!-- STATISTICS -->
+
+  <div class="grid-4">
+    <div class="stat-card">
+      <span class="stat-icon">▣</span>
+      <div class="stat-label">Saved drafts</div>
+      <div class="stat-value" id="draftTotal">0</div>
+      <div class="small muted">Extracted document drafts</div>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-icon">!</span>
+      <div class="stat-label">Needs review</div>
+      <div class="stat-value" id="draftReview">0</div>
+      <div class="small muted">Awaiting human review</div>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-icon">✓</span>
+      <div class="stat-label">Approved</div>
+      <div class="stat-value" id="draftApproved">0</div>
+      <div class="small muted">Reviewed drafts</div>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-icon">⇩</span>
+      <div class="stat-label">Exported</div>
+      <div class="stat-value" id="draftExported">0</div>
+      <div class="small muted">Exported drafts</div>
+    </div>
+  </div>
+
+  <!-- SAVED DATA ENTRY DRAFTS -->
+
+  <div class="card" style="margin-top:20px">
+    <div class="section-head">
+      <h3>Saved data-entry drafts</h3>
+
+      <button
+        class="btn secondary"
+        type="button"
+        onclick="loadDataEntryDrafts()">
+        Refresh
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Shipment reference</th>
+            <th>Document type</th>
+            <th>Review status</th>
+            <th>Date created</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="dataEntryDraftList">
+          <tr>
+            <td colspan="5" class="empty">
+              Loading drafts...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DRAFT EDITOR -->
+
+  <div class="card" id="dataEntryEditor" style="margin-top:20px">
+    <h3>Draft editor</h3>
+
+    <p class="small muted">
+      Select a saved draft above to review and edit its information.
+    </p>
+  </div>
+
+  <!-- FOOTER -->
+
+  <p class="footer-note">
+    BorderFlow AI prepares information for review. It does not
+    automatically submit customs declarations or approve shipments.
+  </p>
+</section>
+
 
 
       <!-- DOCUMENT LIBRARY -->
