@@ -1039,6 +1039,21 @@ pre{
           <div id="analysisFindings"></div>
           <div id="analysisMissing"></div>
           <div id="analysisConsistency"></div>
+         
+      <div class="card" style="margin-top:20px">
+        <h3>Cross-Document Matching</h3>
+        <p class="small muted">
+          Compare documents belonging to this shipment and identify
+          missing or conflicting information.
+        </p>
+
+        <div id="crossDocumentResults">
+          <p class="small muted">
+            Checking for other documents belonging to this shipment...
+          </p>
+        </div>
+      </div>
+
           <p class="footer-note">AI document review is an assistance tool. A qualified person must verify findings before making customs or financial decisions.</p>
         </div>
       </section>
@@ -1081,49 +1096,7 @@ pre{
           </div>
         </div>
 
-        <div class="card" style="margin-top:20px">
-          <div class="section-head">
-            <div>
-              <h3>Saved data-entry drafts</h3>
-              <p class="small muted">
-                Documents analysed by BorderFlow AI.
-              </p>
-            </div>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                 <th>Shipment reference</th>
-<th>Document type</th>
-<th>Review status</th>
-<th>Date created</th>
-<th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="dataEntryDraftList">
-                <tr>
-                  <td colspan="4" class="empty">
-                    Data-entry drafts will appear here.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card" style="margin-top:20px">
-          <h3>Shipment information editor</h3>
-          <p class="small muted">
-            Select a saved draft to review and correct its extracted information.
-            Human approval is required before export.
-          </p>
-
-          <div id="dataEntryEditor" class="empty">
-            Select a saved draft to view its extracted information.
-          </div>
-        </div>
+      
 
         <p class="footer-note">
           BorderFlow AI prepares information for review. It does not
@@ -2765,6 +2738,21 @@ async function openDataEntryDraft(id) {
         </button>
       </form>
 
+      
+      <div class="card" style="margin-top:20px">
+        <h3>Cross-Document Matching</h3>
+        <p class="small muted">
+          Compare documents belonging to this shipment and identify
+          missing or conflicting information.
+        </p>
+
+        <div id="crossDocumentResults">
+          <p class="small muted">
+            Checking for other documents belonging to this shipment...
+          </p>
+        </div>
+      </div>
+
       <p class="footer-note">
         Check every value against the original documents.
         Approval here means human review within BorderFlow,
@@ -2774,6 +2762,7 @@ async function openDataEntryDraft(id) {
 
     $("draftEditForm").addEventListener("submit", saveDataEntryDraft);
     $("approveDraftButton").addEventListener("click", approveDataEntryDraft);
+    await loadCrossDocumentMatches(data);
 
   } catch (error) {
     console.error("Draft opening error:", error);
@@ -2782,7 +2771,73 @@ async function openDataEntryDraft(id) {
 }
 
 
+/* CROSS-DOCUMENT MATCHING */
 
+async function loadCrossDocumentMatches(draft) {
+  const target = $("crossDocumentResults");
+
+  if (!target) return;
+
+  const shipmentRef = draft.shipment_ref;
+
+  if (!shipmentRef) {
+    target.textContent = "This draft has no shipment reference.";
+    return;
+  }
+
+  target.textContent = "Loading documents for " + shipmentRef + "...";
+
+  try {
+    const { data: documents, error } = await db
+      .from("bf_documents")
+      .select("id, shipment_ref, document_type, file_name, extracted_text, created_at")
+      .eq("user_id", currentUser.id)
+      .eq("shipment_ref", shipmentRef)
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    if (!documents || documents.length < 2) {
+      target.innerHTML = `
+        <p class="small muted">
+          Only one document is currently saved for shipment
+          <strong>${escapeHTML(shipmentRef)}</strong>.
+        </p>
+        <p class="small muted">
+          Upload another document using the same shipment reference
+          to prepare a cross-document comparison.
+        </p>
+      `;
+      return;
+    }
+
+    target.innerHTML = `
+      <p>
+        Found <strong>${documents.length}</strong> documents
+        for shipment <strong>${escapeHTML(shipmentRef)}</strong>.
+      </p>
+
+      <ul>
+        ${documents.map(doc => `
+          <li>
+            ${escapeHTML(doc.document_type || "Other")}
+            — ${escapeHTML(doc.file_name || "Unnamed document")}
+          </li>
+        `).join("")}
+      </ul>
+
+      <p class="small muted">
+        Documents are available for comparison. Run the AI Document
+        Checker on each document to generate review findings.
+        No matching result is assumed until a comparison is completed.
+      </p>
+    `;
+
+  } catch (error) {
+    console.error("Cross-document matching error:", error);
+    target.textContent = "Could not load related documents: " + error.message;
+  }
+}
 /* SAVE HUMAN CORRECTIONS AND ITEM DETAILS */
 
 async function saveDataEntryDraft(event) {
