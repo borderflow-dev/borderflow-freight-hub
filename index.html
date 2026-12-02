@@ -3066,40 +3066,168 @@ function openSavedReport(id){
   displayAnalysis(result);
 }
 
+
 /* TRACKING AND DASHBOARD */
 
-async function loadTracking(){
-  if(!currentUser)return;
+async function loadTracking() {
+  const list = $("trackingList");
 
-  const {data,error}=await db
-    .from("shipments")
-    .select("*")
-    .order("updated_at",{ascending:false});
+  if (!list) return;
 
-  if(error){
-    $("trackingList").textContent=error.message;
+  if (!currentUser) {
+    list.textContent = "Please log in to view shipment tracking.";
     return;
   }
 
-  const rows=data||[];
+  list.textContent = "Loading shipment tracking...";
 
-  $("trackingList").innerHTML=rows.length
-    ?rows.map(item=>`
-      <div style="padding:15px 0;border-bottom:1px solid var(--border)">
-        <div style="display:flex;justify-content:space-between;gap:10px">
-          <strong>${escapeHTML(item.reference_no||"Shipment")}</strong>
-          <span class="tag ${statusClass(item.status)}">${escapeHTML(item.status||"Created")}</span>
+  try {
+    const { data, error } = await db
+      .from("shipments")
+      .select("*")
+      .eq("user_id", currentUser.id)
+      .order("updated_at", { ascending: false });
+
+    if (error) throw error;
+
+    const shipments = data || [];
+
+    if (!shipments.length) {
+      list.innerHTML = `
+        <div class="empty">
+          No shipment tracking records yet.
+          Create a shipment in Shipment Management to begin tracking.
         </div>
-        <p class="small muted">${escapeHTML(item.border_post||"Border not set")} · ${escapeHTML(item.truck_registration||"Truck not set")}</p>
-        <p class="small muted">Last update: ${formatDate(item.updated_at)}</p>
-      </div>
-    `).join("")
-    :'<div class="empty">No shipment tracking records yet.</div>';
+      `;
+      return;
+    }
+
+    const statuses = [
+      "Created",
+      "Dispatched",
+      "Arrived at Border",
+      "Docs Checked",
+      "Duty Paid",
+      "Cleared to Go",
+      "Delivered"
+    ];
+
+    list.innerHTML = shipments.map(item => {
+      const currentStatus = item.status || "Created";
+      const currentIndex = statuses.indexOf(currentStatus);
+
+      return `
+        <div class="card" style="margin-bottom:16px">
+
+          <div style="
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            flex-wrap:wrap;
+            gap:10px
+          ">
+            <div>
+              <h3>${escapeHTML(item.reference_no || "Shipment")}</h3>
+              <p class="small muted">
+                Truck: ${escapeHTML(item.truck_registration || "Not provided")}
+              </p>
+            </div>
+
+            <span class="tag ${statusClass(currentStatus)}">
+              ${escapeHTML(currentStatus)}
+            </span>
+          </div>
+
+          <div class="form-grid" style="margin-top:15px">
+
+            <div>
+              <p class="small muted">Driver</p>
+              <strong>${escapeHTML(item.driver_name || "Not provided")}</strong>
+            </div>
+
+            <div>
+              <p class="small muted">Border post</p>
+              <strong>${escapeHTML(item.border_post || "Not provided")}</strong>
+            </div>
+
+            <div>
+              <p class="small muted">Transport corridor</p>
+              <strong>${escapeHTML(item.corridor || "Not provided")}</strong>
+            </div>
+
+            <div>
+              <p class="small muted">Last status update</p>
+              <strong>${formatDate(item.updated_at)}</strong>
+            </div>
+
+          </div>
+
+          <div style="margin-top:18px">
+            <p class="small muted"><strong>Shipment progress</strong></p>
+
+            <div style="
+              display:flex;
+              flex-wrap:wrap;
+              gap:6px;
+              margin-top:10px
+            ">
+              ${statuses.map((status, index) => `
+                <span style="
+                  padding:7px 9px;
+                  border-radius:7px;
+                  font-size:11px;
+                  background:${index <= currentIndex ? "#e5edff" : "#f1f3f6"};
+                  color:${index <= currentIndex ? "#2456bd" : "#687386"};
+                  border:1px solid ${index <= currentIndex ? "#c8d8ff" : "#e2e5ea"}
+                ">
+                  ${index < currentIndex ? "✓ " : ""}
+                  ${escapeHTML(status)}
+                </span>
+              `).join("")}
+            </div>
+          </div>
+
+          <div style="margin-top:18px">
+            <label>Update shipment status</label>
+
+            <select
+              aria-label="Update shipment status"
+              onchange="updateShipmentStatus('${escapeHTML(item.id)}',this.value)"
+              style="
+                width:100%;
+                padding:11px;
+                border:1px solid var(--border);
+                border-radius:8px;
+                margin-top:6px
+              "
+            >
+              ${statuses.map(status => `
+                <option value="${escapeHTML(status)}"
+                  ${currentStatus === status ? "selected" : ""}>
+                  ${escapeHTML(status)}
+                </option>
+              `).join("")}
+            </select>
+          </div>
+
+          <p class="small muted" style="margin-top:12px">
+            This status is saved to BorderFlow. It is not a live GPS location.
+          </p>
+
+        </div>
+      `;
+    }).join("");
+
+  } catch (error) {
+    console.error("Shipment tracking error:", error);
+    list.textContent = "Could not load tracking: " + error.message;
+  }
 }
 
 
-async function loadDashboard(){
-  if(!currentUser)return;
+async function loadDashboard() {
+  if (!currentUser) return;
+
   await Promise.all([
     loadShipments(),
     loadDocuments(),
@@ -3107,46 +3235,54 @@ async function loadDashboard(){
   ]);
 }
 
+
 /* AI AGENTS - LOAD REGISTERED AGENTS */
 
-async function loadAgents(){
-  const table=$("agentsTable");
+async function loadAgents() {
+  const table = $("agentsTable");
 
-  try{
-    const {data,error}=await db
+  if (!table) return;
+
+  try {
+    const { data, error } = await db
       .from("agent_registry")
       .select("id,name,category,status")
       .order("name");
 
-    if(error)throw error;
+    if (error) throw error;
 
-    const agents=data||[];
+    const agents = data || [];
 
-    $("agentTotal").textContent=agents.length;
-    $("agentConfigured").textContent=
-      agents.filter(a=>a.status==="configured").length;
-    $("agentPlanned").textContent=
-      agents.filter(a=>a.status==="planned").length;
+    $("agentTotal").textContent = agents.length;
 
-    if(!agents.length){
-      table.innerHTML='<tr><td colspan="3">No agents found.</td></tr>';
+    $("agentConfigured").textContent =
+      agents.filter(a => a.status === "configured").length;
+
+    $("agentPlanned").textContent =
+      agents.filter(a => a.status === "planned").length;
+
+    if (!agents.length) {
+      table.innerHTML =
+        '<tr><td colspan="3">No agents found.</td></tr>';
       return;
     }
 
-    table.innerHTML=agents.map(agent=>`
+    table.innerHTML = agents.map(agent => `
       <tr>
-        <td>${agent.name||agent.id}</td>
-        <td>${agent.category||"General"}</td>
-        <td>${agent.status||"Unknown"}</td>
+        <td>${escapeHTML(agent.name || agent.id)}</td>
+        <td>${escapeHTML(agent.category || "General")}</td>
+        <td>${escapeHTML(agent.status || "Unknown")}</td>
       </tr>
     `).join("");
 
-  }catch(error){
-    console.error("Agent loading error:",error);
-    table.innerHTML=
+  } catch (error) {
+    console.error("Agent loading error:", error);
+
+    table.innerHTML =
       '<tr><td colspan="3">Could not load agents. Check Supabase connection.</td></tr>';
   }
 }
+
 
 /* AI AGENTS - LOAD TASK HISTORY */
 
