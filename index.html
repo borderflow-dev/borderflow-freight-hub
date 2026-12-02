@@ -1290,6 +1290,68 @@ pre{
   </div>
 
 </section>
+        <!-- FLEET MANAGEMENT -->
+  <div class="card" style="margin-top:18px">
+
+    <div class="section-head">
+      <div>
+        <h3>Fleet Management</h3>
+        <p class="small muted">
+          Register and manage your company's trucks.
+        </p>
+      </div>
+      <span class="tag">Vehicle management</span>
+    </div>
+
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="fleetRegistration">Truck registration</label>
+        <input
+          id="fleetRegistration"
+          type="text"
+          placeholder="e.g. ABC 1234"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="fleetVehicleType">Vehicle type</label>
+        <select id="fleetVehicleType">
+          <option value="Truck">Truck</option>
+          <option value="Trailer">Trailer</option>
+          <option value="Truck and Trailer">Truck and Trailer</option>
+          <option value="Van">Van</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="fleetMakeModel">Make and model</label>
+        <input
+          id="fleetMakeModel"
+          type="text"
+          placeholder="e.g. Scania R450"
+        >
+      </div>
+
+    </div>
+
+    <button
+      class="btn primary"
+      type="button"
+      onclick="addFleetVehicle()"
+    >
+      + Register vehicle
+    </button>
+
+    <div style="margin-top:22px">
+      <h3>Registered vehicles</h3>
+      <div id="fleetVehicleList" class="empty">
+        Vehicle records will appear here.
+      </div>
+    </div>
+
+  </div>
  
      
 <!-- AI AGENTS PAGE -->
@@ -3214,7 +3276,7 @@ async function loadTracking() {
     $("trackingBorder").textContent = atBorder;
     $("trackingCompleted").textContent = completed;
     $("trackingGps").textContent = gpsConnected;
-
+await loadFleetVehicles();
     if (!shipments.length) {
 
       list.innerHTML = `
@@ -3441,6 +3503,139 @@ async function loadTracking() {
   }
 
 }
+  
+/* BORDERFLOW FLEET VEHICLE MANAGEMENT */
+
+async function loadFleetVehicles() {
+  const list = $("fleetVehicleList");
+
+  if (!list) return;
+
+  if (!currentUser || !currentCompanyId) {
+    list.textContent = "Please sign in to view company vehicles.";
+    return;
+  }
+
+  list.textContent = "Loading registered vehicles...";
+
+  try {
+    const { data, error } = await db.functions.invoke("fleet-gps", {
+      body: {
+        action: "list_vehicles",
+        company_id: currentCompanyId
+      }
+    });
+
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    const vehicles = data?.vehicles || [];
+
+    if (!vehicles.length) {
+      list.innerHTML = `
+        <div class="empty">
+          No vehicles registered yet.
+          Register your first company truck above.
+        </div>
+      `;
+      return;
+    }
+
+    list.innerHTML = vehicles.map(vehicle => `
+      <div class="card" style="margin-bottom:12px">
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          flex-wrap:wrap;
+          gap:10px
+        ">
+          <div>
+            <h3>${escapeHTML(vehicle.registration)}</h3>
+            <p class="small muted">
+              ${escapeHTML(vehicle.vehicle_type || "Truck")}
+              ${vehicle.make_model
+                ? " · " + escapeHTML(vehicle.make_model)
+                : ""}
+            </p>
+          </div>
+
+          <span class="tag">
+            ${vehicle.active ? "Active" : "Inactive"}
+          </span>
+        </div>
+      </div>
+    `).join("");
+
+  } catch (error) {
+    console.error("Vehicle loading error:", error);
+    list.textContent =
+      "Could not load vehicles: " + error.message;
+  }
+}
+
+async function addFleetVehicle() {
+  const registrationInput = $("fleetRegistration");
+  const typeInput = $("fleetVehicleType");
+  const modelInput = $("fleetMakeModel");
+
+  if (!currentUser || !currentCompanyId) {
+    toast("Please sign in to your company account.");
+    return;
+  }
+
+  const registration = registrationInput.value.trim();
+  const vehicleType = typeInput.value;
+  const makeModel = modelInput.value.trim();
+
+  if (!registration) {
+    toast("Enter the truck registration.");
+    registrationInput.focus();
+    return;
+  }
+
+  const button = document.querySelector(
+    'button[onclick="addFleetVehicle()"]'
+  );
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Registering...";
+  }
+
+  try {
+    const { data, error } = await db.functions.invoke("fleet-gps", {
+      body: {
+        action: "add_vehicle",
+        company_id: currentCompanyId,
+        registration,
+        vehicle_type: vehicleType,
+        make_model: makeModel
+      }
+    });
+
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    registrationInput.value = "";
+    modelInput.value = "";
+
+    toast("Vehicle registered successfully.");
+
+    await loadFleetVehicles();
+
+  } catch (error) {
+    console.error("Vehicle registration error:", error);
+    toast("Vehicle registration failed: " + error.message);
+
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "+ Register vehicle";
+    }
+  }
+}
+
   /* BORDERFLOW DASHBOARD */
 
 async function loadDashboard() {
