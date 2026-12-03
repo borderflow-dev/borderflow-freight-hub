@@ -3750,6 +3750,7 @@ async function loadAgentTasks(){
 }
 
 
+
 /* BORDERFLOW AI TASK SUBMISSION */
 
 $("agentTaskForm").addEventListener("submit",async function(event){
@@ -3757,6 +3758,7 @@ $("agentTaskForm").addEventListener("submit",async function(event){
 
   const title=$("agentTaskTitle").value.trim();
   const description=$("agentTaskDescription").value.trim();
+  const shipmentRef=$("agentTaskShipmentRef").value.trim();
   const button=$("agentTaskButton");
   const message=$("agentTaskMessage");
 
@@ -3767,7 +3769,9 @@ $("agentTaskForm").addEventListener("submit",async function(event){
 
   button.disabled=true;
   button.textContent="Sending task...";
-  message.textContent="BorderFlow is sending your task to the AI coordinator...";
+  message.textContent=shipmentRef
+    ? "BorderFlow is finding documents for shipment "+shipmentRef+"..."
+    : "BorderFlow is sending your general task to the AI coordinator...";
 
   try{
     const {data,error}=await db.functions.invoke(
@@ -3775,7 +3779,8 @@ $("agentTaskForm").addEventListener("submit",async function(event){
       {
         body:{
           task_title:title,
-          task_description:description
+          task_description:description,
+          shipment_ref:shipmentRef||null
         }
       }
     );
@@ -3783,7 +3788,7 @@ $("agentTaskForm").addEventListener("submit",async function(event){
     if(error)throw error;
     if(data&&data.error)throw new Error(data.error);
 
-    message.textContent="Task submitted successfully! Check your AI task history.";
+    message.textContent="Task submitted. Check AI task history for the coordinator's report.";
 
     $("agentTaskForm").reset();
 
