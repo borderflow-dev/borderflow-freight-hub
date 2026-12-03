@@ -1383,21 +1383,35 @@ pre{
     <h3>Give BorderFlow AI a task</h3>
     <p class="small muted">Describe the work you want the coordinator to review.</p>
 
-    <form id="agentTaskForm">
-      <div class="field">
-        <label>Task title</label>
-        <input id="agentTaskTitle" required maxlength="150"
-          placeholder="Example: Review shipment documents">
-      </div>
-      <div class="field">
-        <label>Task description</label>
-        <textarea id="agentTaskDescription" required rows="4"
-          placeholder="Describe what BorderFlow should review..."></textarea>
-      </div>
-      <button class="btn" id="agentTaskButton" type="submit">
-        Submit AI task
-      </button>
-    </form>
+  
+<form id="agentTaskForm">
+  <div class="field">
+    <label>Task title</label>
+    <input id="agentTaskTitle" required maxlength="150"
+      placeholder="Example: Review shipment documents">
+  </div>
+
+  <div class="field">
+    <label>Shipment reference (optional)</label>
+    <input id="agentTaskShipmentRef" maxlength="100"
+      placeholder="Example: BF001">
+    <small class="muted">
+      Enter a shipment reference to let BorderFlow retrieve its uploaded documents automatically.
+      Leave blank for a general AI task.
+    </small>
+  </div>
+
+  <div class="field">
+    <label>Task description</label>
+    <textarea id="agentTaskDescription" required rows="4"
+      placeholder="Describe what BorderFlow should review..."></textarea>
+  </div>
+
+  <button class="btn" id="agentTaskButton" type="submit">
+    Submit AI task
+  </button>
+</form>
+
     <p id="agentTaskMessage" class="small muted"></p>
   </div>
 
