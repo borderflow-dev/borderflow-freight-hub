@@ -3928,15 +3928,60 @@ initialise();
     get("bf-voice-open").hidden = false;
   };
 
-  function submitQuestion() {
-    const question = input.value.trim();
-    if (!question) return;
+ 
+const conversationHistory = [];
 
-    addMessage("You: " + question);
-    input.value = "";
-    status.textContent =
-      "Question received. AI connection will be added next.";
+async function submitQuestion() {
+  const question = input.value.trim();
+  if (!question) return;
+
+  addMessage("You: " + question);
+  input.value = "";
+  status.textContent = "BorderFlow is thinking...";
+  get("bf-voice-send").disabled = true;
+
+  try {
+    const { data, error } = await db.functions.invoke(
+      "borderflow-assistant",
+      {
+        body: {
+          message: question,
+          history: conversationHistory
+        }
+      }
+    );
+
+    if (error) throw error;
+    if (!data || !data.answer) {
+      throw new Error("No AI answer received.");
+    }
+
+    const answer = data.answer;
+
+    conversationHistory.push(
+      { role: "user", content: question },
+      { role: "assistant", content: answer }
+    );
+
+    addMessage("BorderFlow: " + answer);
+    status.textContent = "Ready";
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const speech = new SpeechSynthesisUtterance(answer);
+      speech.lang = "en-US";
+      window.speechSynthesis.speak(speech);
+    }
+
+  } catch (error) {
+    console.error("BorderFlow Assistant:", error);
+    addMessage("Sorry, I couldn't answer. Please try again.");
+    status.textContent = "Connection error";
+  } finally {
+    get("bf-voice-send").disabled = false;
   }
+}
+
 
   get("bf-voice-send").onclick = submitQuestion;
 
