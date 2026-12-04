@@ -3817,6 +3817,168 @@ document.querySelectorAll(".photo-card img").forEach(img=>{
 });
 
 initialise();
+
+/* BORDERFLOW VOICE ASSISTANT */
+(function () {
+  if (document.getElementById("bf-voice-assistant")) return;
+
+  const panel = document.createElement("div");
+  panel.id = "bf-voice-assistant";
+
+  panel.innerHTML = `
+    <button id="bf-voice-open" type="button">
+      🎙️ Ask BorderFlow
+    </button>
+
+    <div id="bf-voice-window" hidden>
+      <div class="bf-voice-header">
+        <strong>BorderFlow Assistant</strong>
+        <button id="bf-voice-close" type="button">×</button>
+      </div>
+
+      <p>Ask me about documents, shipments and border operations.</p>
+
+      <div id="bf-voice-messages">
+        <div class="bf-voice-message">
+          Hello! I'm your BorderFlow assistant. What would you like to know?
+        </div>
+      </div>
+
+      <input id="bf-voice-input" type="text"
+        placeholder="Type your question..." />
+
+      <div class="bf-voice-actions">
+        <button id="bf-voice-mic" type="button">🎙️ Speak</button>
+        <button id="bf-voice-send" type="button">Send</button>
+      </div>
+
+      <small id="bf-voice-status">Ready</small>
+    </div>
+  `;
+
+  document.body.appendChild(panel);
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #bf-voice-assistant {
+      position:fixed; right:22px; bottom:22px; z-index:99999;
+      font-family:Arial,sans-serif;
+    }
+    #bf-voice-open {
+      background:#2864e8;color:white;border:0;border-radius:30px;
+      padding:15px 21px;font-weight:bold;cursor:pointer;
+      box-shadow:0 5px 20px #0003;
+    }
+    #bf-voice-window {
+      width:330px;max-width:calc(100vw - 32px);
+      background:white;color:#17243b;border-radius:16px;
+      padding:16px;box-shadow:0 8px 35px #0004;
+      margin-bottom:12px;border:1px solid #dce4f2;
+    }
+    .bf-voice-header,.bf-voice-actions {
+      display:flex;justify-content:space-between;
+      align-items:center;gap:8px;
+    }
+    .bf-voice-header button {
+      border:0;background:transparent;font-size:23px;cursor:pointer;
+    }
+    #bf-voice-messages {
+      height:190px;overflow:auto;background:#f4f7fc;
+      padding:10px;border-radius:10px;margin:12px 0;
+    }
+    .bf-voice-message {
+      background:white;padding:10px;border-radius:9px;
+      margin-bottom:8px;font-size:13px;line-height:1.5;
+      overflow-wrap:anywhere;
+    }
+    #bf-voice-input {
+      box-sizing:border-box;width:100%;padding:12px;
+      border:1px solid #ccd5e4;border-radius:8px;margin-bottom:9px;
+    }
+    .bf-voice-actions button {
+      flex:1;padding:10px;border:0;border-radius:8px;
+      background:#2864e8;color:white;cursor:pointer;
+    }
+    #bf-voice-status {
+      display:block;margin-top:10px;color:#64748b;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const get = id => document.getElementById(id);
+  const messages = get("bf-voice-messages");
+  const input = get("bf-voice-input");
+  const status = get("bf-voice-status");
+
+  function addMessage(text) {
+    const item = document.createElement("div");
+    item.className = "bf-voice-message";
+    item.textContent = text;
+    messages.appendChild(item);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  get("bf-voice-open").onclick = () => {
+    get("bf-voice-window").hidden = false;
+    get("bf-voice-open").hidden = true;
+  };
+
+  get("bf-voice-close").onclick = () => {
+    get("bf-voice-window").hidden = true;
+    get("bf-voice-open").hidden = false;
+  };
+
+  function submitQuestion() {
+    const question = input.value.trim();
+    if (!question) return;
+
+    addMessage("You: " + question);
+    input.value = "";
+    status.textContent =
+      "Question received. AI connection will be added next.";
+  }
+
+  get("bf-voice-send").onclick = submitQuestion;
+
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter") submitQuestion();
+  });
+
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  get("bf-voice-mic").onclick = () => {
+    if (!SpeechRecognition) {
+      status.textContent =
+        "Voice input is not supported by this browser. Please type instead.";
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+
+    status.textContent = "Listening...";
+
+    recognition.onresult = event => {
+      input.value = event.results[0][0].transcript;
+      status.textContent = "Question captured. Press Send.";
+    };
+
+    recognition.onerror = () => {
+      status.textContent = "Microphone problem. Check browser permission.";
+    };
+
+    recognition.onend = () => {
+      if (status.textContent === "Listening...") {
+        status.textContent = "Ready";
+      }
+    };
+
+    recognition.start();
+  };
+})();
+
 </script>
 </body>
 </html>
