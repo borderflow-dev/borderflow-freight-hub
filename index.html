@@ -3929,7 +3929,13 @@ initialise();
   };
 
  
+
 const conversationHistory = [];
+
+function isBorderFlowTask(question) {
+  return /\b(analy[sz]e|check|review|inspect|verify|compare|match|process|prepare|assign|run|execute)\b/i.test(question) &&
+    /\b(shipment|documents?|invoice|packing list|bill of lading|customs declaration|certificate of origin|borderflow agents?|specialist agents?)\b/i.test(question);
+}
 
 async function submitQuestion() {
   const question = input.value.trim();
@@ -3941,33 +3947,95 @@ async function submitQuestion() {
   get("bf-voice-send").disabled = true;
 
   try {
-    const { data, error } = await db.functions.invoke(
-      "borderflow-assistant",
-      {
-        body: {
-          message: question,
-          history: conversationHistory
+    let answer = "";
+
+    if (isBorderFlowTask(question)) {
+      status.textContent = "Assigning BorderFlow specialists...";
+
+      const shipmentMatch = question.match(
+        /\b(?:shipment|reference|ref)\s*(?:number|no\.?|:|#)?\s*([A-Z0-9_-]{3,30})\b/i
+      );
+
+      const shipmentRef = shipmentMatch
+        ? shipmentMatch[1]
+        : "";
+
+      const { data, error } = await db.functions.invoke(
+        "clever-task",
+        {
+          body: {
+            task_title: "Voice Assistant Task",
+            task_description: question,
+            shipment_ref: shipmentRef
+          }
         }
+      );
+
+      if (error) throw error;
+      if (!data || !data.success) {
+        throw new Error(
+          data?.message || "The specialist coordinator could not complete the task."
+        );
       }
-    );
 
-    if (error) throw error;
-    if (!data || !data.answer) {
-      throw new Error("No AI answer received.");
+      const report = data.report || {};
+
+      answer = [
+        data.message || "The BorderFlow task has been processed.",
+        report.summary || "",
+        report.selected_agents?.length
+          ? "Specialists selected: " +
+            report.selected_agents.map(agent => agent.name).join(", ")
+          : "",
+        report.specialist_reports?.length
+          ? "Specialist reports: " +
+            report.specialist_reports.map(item =>
+              item.agent_name + ": " +
+              (item.result?.summary || item.status)
+            ).join(" | ")
+          : "",
+        report.message || "",
+        "Task reference: " + (data.task_id || "Not available"),
+        "Human review is required before acting on these results."
+      ].filter(Boolean).join("\n\n");
+
+    } else {
+      const { data, error } = await db.functions.invoke(
+        "borderflow-assistant",
+        {
+          body: {
+            message: question,
+            history: conversationHistory
+          }
+        }
+      );
+
+      if (error) throw error;
+      if (!data || !data.answer) {
+        throw new Error("No AI answer received.");
+      }
+
+      answer = data.answer;
     }
-
-    const answer = data.answer;
 
     conversationHistory.push(
       { role: "user", content: question },
       { role: "assistant", content: answer }
     );
 
+    if (conversationHistory.length > 20) {
+      conversationHistory.splice(
+        0,
+        conversationHistory.length - 20
+      );
+    }
+
     addMessage("BorderFlow: " + answer);
     status.textContent = "Ready";
 
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
+
       const speech = new SpeechSynthesisUtterance(answer);
       speech.lang = "en-US";
       window.speechSynthesis.speak(speech);
@@ -3975,55 +4043,56 @@ async function submitQuestion() {
 
   } catch (error) {
     console.error("BorderFlow Assistant:", error);
-    addMessage("Sorry, I couldn't answer. Please try again.");
+    addMessage(
+      "BorderFlow couldn't complete that request: " +
+      (error.message || "Please try again.")
+    );
     status.textContent = "Connection error";
   } finally {
     get("bf-voice-send").disabled = false;
   }
 }
 
+get("bf-voice-send").onclick = submitQuestion;
 
-  get("bf-voice-send").onclick = submitQuestion;
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") submitQuestion();
+});
 
-  input.addEventListener("keydown", event => {
-    if (event.key === "Enter") submitQuestion();
-  });
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  const SpeechRecognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
+get("bf-voice-mic").onclick = () => {
+  if (!SpeechRecognition) {
+    status.textContent =
+      "Voice input is not supported by this browser. Please type instead.";
+    return;
+  }
 
-  get("bf-voice-mic").onclick = () => {
-    if (!SpeechRecognition) {
-      status.textContent =
-        "Voice input is not supported by this browser. Please type instead.";
-      return;
-    }
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.interimResults = false;
 
-    const recognition = new SpeechRecognition();
-    recognition.lang = "en-US";
-    recognition.interimResults = false;
+  status.textContent = "Listening...";
 
-    status.textContent = "Listening...";
-
-    recognition.onresult = event => {
-      input.value = event.results[0][0].transcript;
-      status.textContent = "Question captured. Press Send.";
-    };
-
-    recognition.onerror = () => {
-      status.textContent = "Microphone problem. Check browser permission.";
-    };
-
-    recognition.onend = () => {
-      if (status.textContent === "Listening...") {
-        status.textContent = "Ready";
-      }
-    };
-
-    recognition.start();
+  recognition.onresult = event => {
+    input.value = event.results[0][0].transcript;
+    status.textContent = "Question captured. Press Send.";
   };
-})();
 
+  recognition.onerror = () => {
+    status.textContent =
+      "Microphone problem. Check browser permission.";
+  };
+
+  recognition.onend = () => {
+    if (status.textContent === "Listening...") {
+      status.textContent = "Ready";
+    }
+  };
+
+  recognition.start();
+};
 </script>
 </body>
 </html>
