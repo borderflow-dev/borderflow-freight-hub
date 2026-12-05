@@ -3818,9 +3818,52 @@ document.querySelectorAll(".photo-card img").forEach(img=>{
 
 initialise();
 
-/* BORDERFLOW VOICE ASSISTANT */
+
+/* BORDERFLOW VOICE ASSISTANT — MULTILINGUAL */
 (function () {
   if (document.getElementById("bf-voice-assistant")) return;
+
+  const LANG_KEY = "borderflow_preferred_language";
+
+  const languages = {
+    en: {
+      name: "English",
+      speech: "en-US",
+      greeting: "Hello! I'm your BorderFlow assistant. How can I help?",
+      placeholder: "Type your question...",
+      send: "Send",
+      speak: "Speak",
+      thinking: "BorderFlow is thinking...",
+      ready: "Ready",
+      intro: "Ask me about documents, shipments and border operations."
+    },
+    sn: {
+      name: "Shona",
+      speech: "sn-ZW",
+      greeting: "Mhoro! Ndiri mubatsiri weBorderFlow. Ndingakubatsirei sei?",
+      placeholder: "Nyora mubvunzo wako...",
+      send: "Tumira",
+      speak: "Taura",
+      thinking: "BorderFlow iri kufunga...",
+      ready: "Yagadzirira",
+      intro: "Ndibvunze nezvemagwaro, zvinhu zviri kutakurwa uye mabasa emuganhu."
+    },
+    nd: {
+      name: "Ndebele",
+      speech: "nd-ZW",
+      greeting: "Salibonani! Ngilumsizi weBorderFlow. Ngingalinceda ngani?",
+      placeholder: "Bhala umbuzo wakho...",
+      send: "Thumela",
+      speak: "Khuluma",
+      thinking: "IBorderFlow iyacabanga...",
+      ready: "Ilungile",
+      intro: "Ngibuze ngamadokhumenti, izimpahla kanye lemisebenzi yemngcele."
+    }
+  };
+
+  let preferredLanguage = localStorage.getItem(LANG_KEY) || "en";
+
+  if (!languages[preferredLanguage]) preferredLanguage = "en";
 
   const panel = document.createElement("div");
   panel.id = "bf-voice-assistant";
@@ -3836,11 +3879,18 @@ initialise();
         <button id="bf-voice-close" type="button">×</button>
       </div>
 
-      <p>Ask me about documents, shipments and border operations.</p>
+      <label for="bf-voice-language">Preferred language</label>
+      <select id="bf-voice-language">
+        <option value="en">English</option>
+        <option value="sn">Shona</option>
+        <option value="nd">Ndebele</option>
+      </select>
+
+      <p id="bf-voice-intro"></p>
 
       <div id="bf-voice-messages">
         <div class="bf-voice-message">
-          Hello! I'm your BorderFlow assistant. What would you like to know?
+          Hello! I'm your BorderFlow assistant. How can I help?
         </div>
       </div>
 
@@ -3861,61 +3911,266 @@ initialise();
   const style = document.createElement("style");
   style.textContent = `
     #bf-voice-assistant {
-      position:fixed; right:22px; bottom:22px; z-index:99999;
+      position:fixed;
+      right:22px;
+      bottom:22px;
+      z-index:99999;
       font-family:Arial,sans-serif;
     }
+
     #bf-voice-open {
-      background:#2864e8;color:white;border:0;border-radius:30px;
-      padding:15px 21px;font-weight:bold;cursor:pointer;
+      background:#2864e8;
+      color:white;
+      border:0;
+      border-radius:30px;
+      padding:15px 21px;
+      font-weight:bold;
+      cursor:pointer;
       box-shadow:0 5px 20px #0003;
     }
+
     #bf-voice-window {
-      width:330px;max-width:calc(100vw - 32px);
-      background:white;color:#17243b;border-radius:16px;
-      padding:16px;box-shadow:0 8px 35px #0004;
-      margin-bottom:12px;border:1px solid #dce4f2;
+      width:350px;
+      max-width:calc(100vw - 32px);
+      background:white;
+      color:#17243b;
+      border-radius:16px;
+      padding:16px;
+      box-shadow:0 8px 35px #0004;
+      margin-bottom:12px;
+      border:1px solid #dce4f2;
     }
-    .bf-voice-header,.bf-voice-actions {
-      display:flex;justify-content:space-between;
-      align-items:center;gap:8px;
+
+    .bf-voice-header,
+    .bf-voice-actions {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
     }
+
     .bf-voice-header button {
-      border:0;background:transparent;font-size:23px;cursor:pointer;
+      border:0;
+      background:transparent;
+      font-size:23px;
+      cursor:pointer;
     }
+
+    #bf-voice-language {
+      box-sizing:border-box;
+      width:100%;
+      padding:10px;
+      margin-top:6px;
+      border:1px solid #ccd5e4;
+      border-radius:8px;
+      background:white;
+    }
+
+    #bf-voice-window label {
+      display:block;
+      margin-top:12px;
+      font-size:12px;
+      font-weight:bold;
+    }
+
+    #bf-voice-intro {
+      font-size:12px;
+      color:#64748b;
+    }
+
     #bf-voice-messages {
-      height:190px;overflow:auto;background:#f4f7fc;
-      padding:10px;border-radius:10px;margin:12px 0;
+      height:230px;
+      overflow:auto;
+      background:#f4f7fc;
+      padding:10px;
+      border-radius:10px;
+      margin:12px 0;
     }
+
     .bf-voice-message {
-      background:white;padding:10px;border-radius:9px;
-      margin-bottom:8px;font-size:13px;line-height:1.5;
+      background:white;
+      padding:11px;
+      border-radius:9px;
+      margin-bottom:9px;
+      font-size:13px;
+      line-height:1.6;
       overflow-wrap:anywhere;
+      white-space:pre-wrap;
     }
+
+    .bf-voice-message strong {
+      color:#17243b;
+    }
+
     #bf-voice-input {
-      box-sizing:border-box;width:100%;padding:12px;
-      border:1px solid #ccd5e4;border-radius:8px;margin-bottom:9px;
+      box-sizing:border-box;
+      width:100%;
+      padding:12px;
+      border:1px solid #ccd5e4;
+      border-radius:8px;
+      margin-bottom:9px;
     }
+
     .bf-voice-actions button {
-      flex:1;padding:10px;border:0;border-radius:8px;
-      background:#2864e8;color:white;cursor:pointer;
+      flex:1;
+      padding:10px;
+      border:0;
+      border-radius:8px;
+      background:#2864e8;
+      color:white;
+      cursor:pointer;
     }
+
+    .bf-voice-actions button:disabled {
+      opacity:.5;
+      cursor:not-allowed;
+    }
+
     #bf-voice-status {
-      display:block;margin-top:10px;color:#64748b;
+      display:block;
+      margin-top:10px;
+      color:#64748b;
     }
   `;
+
   document.head.appendChild(style);
 
   const get = id => document.getElementById(id);
   const messages = get("bf-voice-messages");
   const input = get("bf-voice-input");
   const status = get("bf-voice-status");
+  const languageSelect = get("bf-voice-language");
 
-  function addMessage(text) {
+  const conversationHistory = [];
+
+  function currentLanguage() {
+    return languages[preferredLanguage] || languages.en;
+  }
+
+  function updateLanguage(language) {
+    if (!languages[language]) return;
+
+    preferredLanguage = language;
+    localStorage.setItem(LANG_KEY, language);
+
+    const selected = currentLanguage();
+
+    languageSelect.value = language;
+    input.placeholder = selected.placeholder;
+    get("bf-voice-send").textContent = selected.send;
+    get("bf-voice-mic").textContent = "🎙️ " + selected.speak;
+    get("bf-voice-intro").textContent = selected.intro;
+    status.textContent = selected.ready;
+
+    // Allows the Settings page to stay synchronized.
+    window.dispatchEvent(new CustomEvent(
+      "borderflow-language-changed",
+      { detail: { language } }
+    ));
+  }
+
+  languageSelect.value = preferredLanguage;
+  languageSelect.addEventListener("change", event => {
+    updateLanguage(event.target.value);
+  });
+
+  // Listen for language changes made in Settings.
+  window.addEventListener("borderflow-language-changed", event => {
+    if (event.detail?.language) {
+      updateLanguage(event.detail.language);
+    }
+  });
+
+  function addMessage(label, text) {
     const item = document.createElement("div");
     item.className = "bf-voice-message";
-    item.textContent = text;
+
+    const heading = document.createElement("strong");
+    heading.textContent = label;
+
+    const content = document.createElement("div");
+    content.textContent = cleanAssistantText(text);
+
+    item.appendChild(heading);
+    item.appendChild(content);
     messages.appendChild(item);
+
     messages.scrollTop = messages.scrollHeight;
+  }
+
+  // Remove code-style Markdown formatting from AI replies.
+  function cleanAssistantText(value) {
+    if (typeof value !== "string") {
+      value = JSON.stringify(value, null, 2);
+    }
+
+    return value
+      .replace(/```[a-z]*\n?/gi, "")
+      .replace(/```/g, "")
+      .replace(/^#{1,6}\s*/gm, "")
+      .replace(/\*\*(.*?)\*\*/g, "$1")
+      .replace(/\*(.*?)\*/g, "$1")
+      .replace(/^\s*[-*]\s+/gm, "• ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  function isBorderFlowTask(question) {
+    return /\b(analy[sz]e|check|review|inspect|verify|compare|match|process|prepare|assign|run|execute)\b/i.test(question) &&
+      /\b(shipment|documents?|invoice|packing list|bill of lading|customs declaration|certificate of origin|borderflow agents?|specialist agents?)\b/i.test(question);
+  }
+
+  function formatTaskReport(data) {
+    const report = data.report || {};
+    const sections = [];
+
+    sections.push(
+      "Task completed. Please review the findings before taking action."
+    );
+
+    if (report.summary) {
+      sections.push("SUMMARY\n" + report.summary);
+    }
+
+    if (report.selected_agents?.length) {
+      const names = report.selected_agents.map(agent =>
+        typeof agent === "string" ? agent : agent.name
+      ).filter(Boolean);
+
+      if (names.length) {
+        sections.push("SPECIALISTS INVOLVED\n" + names.join("\n"));
+      }
+    }
+
+    if (report.specialist_reports?.length) {
+      const specialistSections = report.specialist_reports.map(item => {
+        const name = item.agent_name || "Specialist";
+        const result = item.result || {};
+
+        const details =
+          result.summary ||
+          result.message ||
+          (typeof result === "string" ? result : "") ||
+          item.message ||
+          item.status ||
+          "No detailed report was returned.";
+
+        return name + "\n" + details;
+      });
+
+      sections.push("SPECIALIST FINDINGS\n" +
+        specialistSections.join("\n\n"));
+    }
+
+    if (report.message) {
+      sections.push("ADDITIONAL INFORMATION\n" + report.message);
+    }
+
+    sections.push(
+      "IMPORTANT: Human review is required before acting on these results."
+    );
+
+    return sections.join("\n\n");
   }
 
   get("bf-voice-open").onclick = () => {
@@ -3928,172 +4183,162 @@ initialise();
     get("bf-voice-open").hidden = false;
   };
 
- 
+  async function submitQuestion() {
+    const question = input.value.trim();
+    if (!question) return;
 
-const conversationHistory = [];
+    const selectedLanguage = preferredLanguage;
 
-function isBorderFlowTask(question) {
-  return /\b(analy[sz]e|check|review|inspect|verify|compare|match|process|prepare|assign|run|execute)\b/i.test(question) &&
-    /\b(shipment|documents?|invoice|packing list|bill of lading|customs declaration|certificate of origin|borderflow agents?|specialist agents?)\b/i.test(question);
-}
+    addMessage("You", question);
+    input.value = "";
 
-async function submitQuestion() {
-  const question = input.value.trim();
-  if (!question) return;
+    status.textContent = currentLanguage().thinking;
+    get("bf-voice-send").disabled = true;
 
-  addMessage("You: " + question);
-  input.value = "";
-  status.textContent = "BorderFlow is thinking...";
-  get("bf-voice-send").disabled = true;
+    try {
+      let answer = "";
 
-  try {
-    let answer = "";
+      if (isBorderFlowTask(question)) {
+        status.textContent = "Assigning BorderFlow specialists...";
 
-    if (isBorderFlowTask(question)) {
-      status.textContent = "Assigning BorderFlow specialists...";
+        const shipmentMatch = question.match(
+          /\b(?:shipment|reference|ref)\s*(?:number|no\.?|:|#)?\s*([A-Z0-9_-]{3,30})\b/i
+        );
 
-      const shipmentMatch = question.match(
-        /\b(?:shipment|reference|ref)\s*(?:number|no\.?|:|#)?\s*([A-Z0-9_-]{3,30})\b/i
-      );
+        const shipmentRef = shipmentMatch
+          ? shipmentMatch[1]
+          : "";
 
-      const shipmentRef = shipmentMatch
-        ? shipmentMatch[1]
-        : "";
-
-      const { data, error } = await db.functions.invoke(
-        "clever-task",
-        {
-          body: {
-            task_title: "Voice Assistant Task",
-            task_description: question,
-            shipment_ref: shipmentRef
+        const { data, error } = await db.functions.invoke(
+          "clever-task",
+          {
+            body: {
+              task_title: "Voice Assistant Task",
+              task_description: question,
+              shipment_ref: shipmentRef,
+              language: selectedLanguage
+            }
           }
+        );
+
+        if (error) throw error;
+
+        if (!data || !data.success) {
+          throw new Error(
+            data?.message ||
+            "The specialist coordinator could not complete the task."
+          );
         }
+
+        answer = formatTaskReport(data);
+
+      } else {
+        const { data, error } = await db.functions.invoke(
+          "borderflow-assistant",
+          {
+            body: {
+              message: question,
+              history: conversationHistory,
+              language: selectedLanguage
+            }
+          }
+        );
+
+        if (error) throw error;
+
+        if (!data || !data.answer) {
+          throw new Error("No AI answer received.");
+        }
+
+        answer = data.answer;
+      }
+
+      conversationHistory.push(
+        { role: "user", content: question },
+        { role: "assistant", content: answer }
       );
 
-      if (error) throw error;
-      if (!data || !data.success) {
-        throw new Error(
-          data?.message || "The specialist coordinator could not complete the task."
+      if (conversationHistory.length > 20) {
+        conversationHistory.splice(
+          0,
+          conversationHistory.length - 20
         );
       }
 
-      const report = data.report || {};
+      addMessage("BorderFlow", answer);
+      status.textContent = currentLanguage().ready;
 
-      answer = [
-        data.message || "The BorderFlow task has been processed.",
-        report.summary || "",
-        report.selected_agents?.length
-          ? "Specialists selected: " +
-            report.selected_agents.map(agent => agent.name).join(", ")
-          : "",
-        report.specialist_reports?.length
-          ? "Specialist reports: " +
-            report.specialist_reports.map(item =>
-              item.agent_name + ": " +
-              (item.result?.summary || item.status)
-            ).join(" | ")
-          : "",
-        report.message || "",
-        "Task reference: " + (data.task_id || "Not available"),
-        "Human review is required before acting on these results."
-      ].filter(Boolean).join("\n\n");
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
 
-    } else {
-      const { data, error } = await db.functions.invoke(
-        "borderflow-assistant",
-        {
-          body: {
-            message: question,
-            history: conversationHistory
-          }
-        }
-      );
+        const speech = new SpeechSynthesisUtterance(
+          cleanAssistantText(answer)
+        );
 
-      if (error) throw error;
-      if (!data || !data.answer) {
-        throw new Error("No AI answer received.");
+        speech.lang = currentLanguage().speech;
+        window.speechSynthesis.speak(speech);
       }
 
-      answer = data.answer;
-    }
+    } catch (error) {
+      console.error("BorderFlow Assistant:", error);
 
-    conversationHistory.push(
-      { role: "user", content: question },
-      { role: "assistant", content: answer }
-    );
-
-    if (conversationHistory.length > 20) {
-      conversationHistory.splice(
-        0,
-        conversationHistory.length - 20
+      addMessage(
+        "BorderFlow",
+        "I couldn't complete that request. Please try again. " +
+        (error.message || "")
       );
+
+      status.textContent = "Connection error";
+
+    } finally {
+      get("bf-voice-send").disabled = false;
     }
-
-    addMessage("BorderFlow: " + answer);
-    status.textContent = "Ready";
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-
-      const speech = new SpeechSynthesisUtterance(answer);
-      speech.lang = "en-US";
-      window.speechSynthesis.speak(speech);
-    }
-
-  } catch (error) {
-    console.error("BorderFlow Assistant:", error);
-    addMessage(
-      "BorderFlow couldn't complete that request: " +
-      (error.message || "Please try again.")
-    );
-    status.textContent = "Connection error";
-  } finally {
-    get("bf-voice-send").disabled = false;
-  }
-}
-
-get("bf-voice-send").onclick = submitQuestion;
-
-input.addEventListener("keydown", event => {
-  if (event.key === "Enter") submitQuestion();
-});
-
-const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
-
-get("bf-voice-mic").onclick = () => {
-  if (!SpeechRecognition) {
-    status.textContent =
-      "Voice input is not supported by this browser. Please type instead.";
-    return;
   }
 
-  const recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.interimResults = false;
+  get("bf-voice-send").onclick = submitQuestion;
 
-  status.textContent = "Listening...";
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter") submitQuestion();
+  });
 
-  recognition.onresult = event => {
-    input.value = event.results[0][0].transcript;
-    status.textContent = "Question captured. Press Send.";
-  };
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
-  recognition.onerror = () => {
-    status.textContent =
-      "Microphone problem. Check browser permission.";
-  };
-
-  recognition.onend = () => {
-    if (status.textContent === "Listening...") {
-      status.textContent = "Ready";
+  get("bf-voice-mic").onclick = () => {
+    if (!SpeechRecognition) {
+      status.textContent =
+        "Voice input is not supported by this browser. Please type instead.";
+      return;
     }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = currentLanguage().speech;
+    recognition.interimResults = false;
+
+    status.textContent = "Listening...";
+
+    recognition.onresult = event => {
+      input.value = event.results[0][0].transcript;
+      status.textContent = "Question captured. Press Send.";
+    };
+
+    recognition.onerror = () => {
+      status.textContent =
+        "Microphone problem. Check browser permission and language support.";
+    };
+
+    recognition.onend = () => {
+      if (status.textContent === "Listening...") {
+        status.textContent = currentLanguage().ready;
+      }
+    };
+
+    recognition.start();
   };
 
-  recognition.start();
-};
-  })();
+  updateLanguage(preferredLanguage);
+})();
+
 </script>
 </body>
 </html>
