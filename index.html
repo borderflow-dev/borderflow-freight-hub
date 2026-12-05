@@ -1658,6 +1658,79 @@ pre{
     <p id="customerListMessage" class="small muted"></p>
 
   </div>
+  
+  <!-- CUSTOMER PROFILE -->
+  <div id="customerProfile" class="card" style="display:none;margin-top:20px">
+
+    <div class="section-head">
+      <div>
+        <h3 id="customerProfileName">Customer profile</h3>
+        <p id="customerProfileDetails" class="small muted"></p>
+      </div>
+      <button class="btn secondary" type="button" id="customerProfileClose">
+        Close profile
+      </button>
+    </div>
+
+    <hr>
+
+    <h3>Linked shipments</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Shipment reference</th>
+            <th>Route</th>
+            <th>Truck</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="customerProfileShipments">
+          <tr><td colspan="4" class="empty">Loading shipments...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr>
+
+    <h3>Shipment documents</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Shipment</th>
+            <th>Document type</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="customerProfileDocuments">
+          <tr><td colspan="4" class="empty">Documents will appear here.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr>
+
+    <h3>Linked invoices</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Invoice number</th>
+            <th>Total</th>
+            <th>Due date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="customerProfileInvoices">
+          <tr><td colspan="4" class="empty">Invoices will appear here.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
 
   <p class="footer-note">
     Customer information is stored in your BorderFlow database.
@@ -2475,6 +2548,12 @@ function renderCustomers() {
               data-customer-edit="${id}">
               Edit
             </button>
+            <button
+  type="button"
+  class="btn secondary"
+  data-customer-profile="${id}">
+  View Profile
+</button>
 
             <button
               type="button"
@@ -2685,6 +2764,12 @@ if ($("customersTable")) {
   $("customersTable").addEventListener("click", event => {
     const editButton = event.target.closest("[data-customer-edit]");
     const deleteButton = event.target.closest("[data-customer-delete]");
+    const profileButton = event.target.closest("[data-customer-profile]");
+
+    if (profileButton) {
+      openCustomerProfile(profileButton.dataset.customerProfile);
+      return;
+    }
 
     if (editButton) {
       editCustomer(editButton.dataset.customerEdit);
@@ -2694,6 +2779,168 @@ if ($("customersTable")) {
       deleteCustomer(deleteButton.dataset.customerDelete);
     }
   });
+}
+    if (editButton) {
+      editCustomer(editButton.dataset.customerEdit);
+    }
+
+    if (deleteButton) {
+      deleteCustomer(deleteButton.dataset.customerDelete);
+    }
+  });
+}
+  
+
+/* ==========================================
+   BORDERFLOW CUSTOMER PROFILE
+========================================== */
+
+function customerProfileCell(value) {
+  const td = document.createElement("td");
+  td.textContent = value == null || value === "" ? "—" : String(value);
+  return td;
+}
+
+function customerProfileRow(tableId, values, emptyMessage, colspan) {
+  const table = $(tableId);
+  if (!table) return;
+
+  table.replaceChildren();
+
+  if (!values.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = colspan;
+    td.className = "empty";
+    td.textContent = emptyMessage;
+    tr.appendChild(td);
+    table.appendChild(tr);
+    return;
+  }
+
+  values.forEach(value => {
+    const tr = document.createElement("tr");
+    value.forEach(cell => tr.appendChild(customerProfileCell(cell)));
+    table.appendChild(tr);
+  });
+}
+
+async function openCustomerProfile(customerId) {
+  const customer = customersCache.find(item => item.id === customerId);
+
+  if (!customer || !currentUser) {
+    toast("Customer profile could not be opened.");
+    return;
+  }
+
+  const profile = $("customerProfile");
+  if (!profile) return;
+
+  profile.style.display = "block";
+  $("customerProfileName").textContent = customer.company_name || "Customer";
+  $("customerProfileDetails").textContent =
+    `${customer.contact_name || "No contact"} • ${customer.email || "No email"} • ${customer.phone || "No phone"}`;
+
+  customerProfileRow(
+    "customerProfileShipments", [], "Loading shipments...", 4
+  );
+  customerProfileRow(
+    "customerProfileDocuments", [], "Loading documents...", 4
+  );
+  customerProfileRow(
+    "customerProfileInvoices", [], "Loading invoices...", 4
+  );
+
+  profile.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  try {
+    // Load only this customer's shipments.
+    const { data: shipments, error: shipmentError } = await db
+      .from("bf_shipments")
+      .select("shipment_ref, truck_registration, origin_city, destination_city, status")
+      .eq("user_id", currentUser.id)
+      .eq("customer_id", customer.id);
+
+    if (shipmentError) throw shipmentError;
+
+    const shipmentRows = (shipments || []).map(item => [
+      item.shipment_ref,
+      `${item.origin_city || "—"} → ${item.destination_city || "—"}`,
+      item.truck_registration,
+      item.status
+    ]);
+
+    customerProfileRow(
+      "customerProfileShipments",
+      shipmentRows,
+      "No shipments linked to this customer yet.",
+      4
+    );
+
+    // Documents are linked through the shipment reference.
+    const shipmentRefs = [...new Set(
+      (shipments || []).map(item => item.shipment_ref).filter(Boolean)
+    )];
+
+    let documents = [];
+
+    if (shipmentRefs.length) {
+      const { data, error } = await db
+        .from("bf_documents")
+        .select("file_name, shipment_ref, document_type, status")
+        .eq("user_id", currentUser.id)
+        .in("shipment_ref", shipmentRefs);
+
+      if (error) throw error;
+      documents = data || [];
+    }
+
+    customerProfileRow(
+      "customerProfileDocuments",
+      documents.map(item => [
+        item.file_name,
+        item.shipment_ref,
+        item.document_type,
+        item.status
+      ]),
+      "No documents found for this customer's shipments.",
+      4
+    );
+
+    // Load only invoices assigned to this customer.
+    const { data: invoices, error: invoiceError } = await db
+      .from("bf_invoices")
+      .select("invoice_number, total, due_date, status")
+      .eq("user_id", currentUser.id)
+      .eq("customer_id", customer.id);
+
+    if (invoiceError) throw invoiceError;
+
+    customerProfileRow(
+      "customerProfileInvoices",
+      (invoices || []).map(item => [
+        item.invoice_number,
+        item.total == null ? "—" : String(item.total),
+        item.due_date,
+        item.status
+      ]),
+      "No invoices linked to this customer yet.",
+      4
+    );
+
+  } catch (error) {
+    console.error("Customer profile error:", error);
+    toast(error.message || "Could not load customer profile.");
+  }
+}
+
+function closeCustomerProfile() {
+  const profile = $("customerProfile");
+  if (profile) profile.style.display = "none";
+}
+
+if ($("customerProfileClose")) {
+  $("customerProfileClose").addEventListener("click", closeCustomerProfile);
 }
 
 
