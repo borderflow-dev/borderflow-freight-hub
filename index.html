@@ -1744,6 +1744,7 @@ function showAuth(mode="login"){
   $("authView").classList.remove("hidden");
   updateAuthMode();
 }
+      window.showAuth = showAuth;
 
 function backToLanding(){
   $("authView").classList.add("hidden");
