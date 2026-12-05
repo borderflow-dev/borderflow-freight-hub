@@ -1465,35 +1465,58 @@ pre{
       </section>
 
      
-<!-- CUSTOMERS -->
+
 <section class="page" id="page-customers">
 
-  <h1 class="page-title">Customers</h1>
-  <p class="page-subtitle">
-    Manage your clearing agents, transport companies and business customers.
-  </p>
+  <div class="section-head">
+    <div>
+      <h2>Customer Operations Hub</h2>
+      <p class="small muted">
+        Manage business relationships, contacts and customer records.
+      </p>
+    </div>
+    <button class="btn secondary" type="button" id="customerRefresh">
+      Refresh
+    </button>
+  </div>
 
   <!-- CUSTOMER STATISTICS -->
   <div class="grid-4">
     <div class="stat-card">
       <div class="stat-label">Total customers</div>
       <div class="stat-value" id="customerTotal">0</div>
-      <div class="small muted">Saved customer records</div>
+      <div class="small muted">Saved businesses</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Business customers</div>
+      <div class="stat-value" id="customerBusinessTotal">0</div>
+      <div class="small muted">Business accounts</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Email contacts</div>
+      <div class="stat-value" id="customerEmailTotal">0</div>
+      <div class="small muted">Customers with email</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Phone contacts</div>
+      <div class="stat-value" id="customerPhoneTotal">0</div>
+      <div class="small muted">Customers with phone</div>
     </div>
   </div>
 
-  <!-- ADD CUSTOMER -->
-  <div class="card" style="margin-top:20px">
-
+  <!-- ADD / EDIT CUSTOMER -->
+  <div class="card">
     <div class="section-head">
-      <h3 id="customerFormTitle">Add a customer</h3>
-      <button
-        class="btn secondary"
-        type="button"
-        id="customerCancelEdit"
-        style="display:none">
-        Cancel editing
-      </button>
+      <div>
+        <h3 id="customerFormTitle">Add a customer</h3>
+        <p class="small muted">
+          Create a business profile for a clearing agent, transporter or customer.
+        </p>
+      </div>
+      <span class="badge">Customer profile</span>
     </div>
 
     <form id="customerForm">
@@ -1501,17 +1524,17 @@ pre{
       <div class="form-grid">
 
         <div class="field">
-          <label for="customerCompany">Company name</label>
+          <label for="customerCompany">Company name *</label>
           <input
             id="customerCompany"
             type="text"
             required
-            maxlength="150"
+            maxlength="200"
             placeholder="Example: Beitbridge Transport">
         </div>
 
         <div class="field">
-          <label for="customerContact">Contact person</label>
+          <label for="customerContact">Contact person *</label>
           <input
             id="customerContact"
             type="text"
@@ -1520,14 +1543,70 @@ pre{
             placeholder="Example: John Moyo">
         </div>
 
+        <div class="field">
+          <label for="customerPhone">Phone number</label>
+          <input
+            id="customerPhone"
+            type="tel"
+            maxlength="40"
+            placeholder="Example: +263 77 000 0000">
+        </div>
+
+        <div class="field">
+          <label for="customerEmail">Email address</label>
+          <input
+            id="customerEmail"
+            type="email"
+            maxlength="200"
+            placeholder="business@example.com">
+        </div>
+
+        <div class="field">
+          <label for="customerType">Customer type</label>
+          <select id="customerType">
+            <option value="Business">Business customer</option>
+            <option value="Clearing Agent">Clearing agent</option>
+            <option value="Transport Company">Transport company</option>
+            <option value="Freight Operator">Freight operator</option>
+            <option value="Importer">Importer</option>
+            <option value="Exporter">Exporter</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="customerAddress">Business address</label>
+          <input
+            id="customerAddress"
+            type="text"
+            maxlength="300"
+            placeholder="Town, city or business address">
+        </div>
+
       </div>
 
-      <button
-        class="btn"
-        id="customerSaveButton"
-        type="submit">
-        Save customer
-      </button>
+      <div class="field">
+        <label for="customerNotes">Business notes</label>
+        <textarea
+          id="customerNotes"
+          rows="3"
+          maxlength="2000"
+          placeholder="Record useful business information, preferences or instructions..."></textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="btn" id="customerSaveButton" type="submit">
+          Save customer
+        </button>
+
+        <button
+          class="btn secondary"
+          id="customerCancelEdit"
+          type="button"
+          style="display:none">
+          Cancel editing
+        </button>
+      </div>
 
       <p id="customerFormMessage" class="small muted"></p>
 
@@ -1541,16 +1620,9 @@ pre{
       <div>
         <h3>Customer directory</h3>
         <p class="small muted">
-          Your saved business customers.
+          Search and manage your saved business relationships.
         </p>
       </div>
-
-      <button
-        class="btn secondary"
-        type="button"
-        id="customerRefresh">
-        Refresh
-      </button>
     </div>
 
     <div class="field">
@@ -1558,22 +1630,24 @@ pre{
       <input
         id="customerSearch"
         type="search"
-        placeholder="Search company or contact person...">
+        placeholder="Search company, contact, email or phone...">
     </div>
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Company name</th>
+            <th>Company</th>
             <th>Contact person</th>
+            <th>Contact details</th>
+            <th>Customer type</th>
             <th>Actions</th>
           </tr>
         </thead>
 
         <tbody id="customersTable">
           <tr>
-            <td colspan="3" class="empty">
+            <td colspan="5" class="empty">
               Your customers will appear here.
             </td>
           </tr>
@@ -1586,8 +1660,8 @@ pre{
   </div>
 
   <p class="footer-note">
-    Customer records are stored in your existing BorderFlow database.
-    Only authorised users should access customer information.
+    Customer information is stored in your BorderFlow database.
+    Access should be restricted to authorised company users.
   </p>
 
 </section>
@@ -2191,115 +2265,228 @@ async function initialise() {
 }
 
 
-/* BORDERFLOW CUSTOMER MANAGEMENT */
+
+/* ==========================================
+   BORDERFLOW CUSTOMER OPERATIONS HUB
+========================================== */
 
 let customersCache = [];
 let editingCustomerId = null;
 
+function customerMessage(message, isError = false) {
+  const element = $("customerFormMessage");
+  if (!element) return;
+
+  element.textContent = message;
+  element.style.color = isError ? "var(--red)" : "var(--muted)";
+}
+
+function customerListMessage(message, isError = false) {
+  const element = $("customerListMessage");
+  if (!element) return;
+
+  element.textContent = message;
+  element.style.color = isError ? "var(--red)" : "var(--muted)";
+}
+
+function resetCustomerForm() {
+  const form = $("customerForm");
+  if (form) form.reset();
+
+  editingCustomerId = null;
+
+  if ($("customerFormTitle")) {
+    $("customerFormTitle").textContent = "Add a customer";
+  }
+
+  if ($("customerSaveButton")) {
+    $("customerSaveButton").textContent = "Save customer";
+  }
+
+  if ($("customerCancelEdit")) {
+    $("customerCancelEdit").style.display = "none";
+  }
+
+  customerMessage("");
+}
+
+function updateCustomerStatistics() {
+  const total = customersCache.length;
+
+  const businessTotal = customersCache.filter(customer =>
+    String(customer.customer_type || "Business") === "Business"
+  ).length;
+
+  const emailTotal = customersCache.filter(customer =>
+    Boolean(customer.email && customer.email.trim())
+  ).length;
+
+  const phoneTotal = customersCache.filter(customer =>
+    Boolean(customer.phone && customer.phone.trim())
+  ).length;
+
+  if ($("customerTotal")) {
+    $("customerTotal").textContent = total;
+  }
+
+  if ($("customerBusinessTotal")) {
+    $("customerBusinessTotal").textContent = businessTotal;
+  }
+
+  if ($("customerEmailTotal")) {
+    $("customerEmailTotal").textContent = emailTotal;
+  }
+
+  if ($("customerPhoneTotal")) {
+    $("customerPhoneTotal").textContent = phoneTotal;
+  }
+}
+
 async function loadCustomers() {
-  if (!currentUser) return;
+  if (!currentUser) {
+    customerListMessage("Please log in to view customers.", true);
+    return;
+  }
 
-  const table = $("customersTable");
-  const message = $("customerListMessage");
-
-  table.innerHTML = `
-    <tr>
-      <td colspan="3" class="empty">Loading customers...</td>
-    </tr>
-  `;
-
-  message.textContent = "";
+  customerListMessage("Loading customers...");
 
   try {
     const { data, error } = await db
       .from("bf_customers")
-      .select("id,user_id,company_name,contact_name")
+      .select(`
+        id,
+        user_id,
+        company_name,
+        contact_name,
+        email,
+        phone,
+        address,
+        customer_type,
+        notes,
+        created_at,
+        updated_at
+      `)
       .eq("user_id", currentUser.id)
-      .order("company_name");
+      .order("company_name", { ascending: true });
 
     if (error) throw error;
 
     customersCache = data || [];
 
-    $("customerTotal").textContent = customersCache.length;
-
+    updateCustomerStatistics();
     renderCustomers();
+
+    customerListMessage(
+      customersCache.length === 1
+        ? "1 customer record loaded."
+        : `${customersCache.length} customer records loaded.`
+    );
 
   } catch (error) {
     console.error("Customer loading error:", error);
 
-    table.innerHTML = `
-      <tr>
-        <td colspan="3" class="empty">
-          Could not load customers.
-        </td>
-      </tr>
-    `;
+    customersCache = [];
+    updateCustomerStatistics();
+    renderCustomers();
 
-    message.textContent = error.message;
+    customerListMessage(
+      error.message || "Could not load customers.",
+      true
+    );
   }
 }
 
 function renderCustomers() {
   const table = $("customersTable");
-  const search = $("customerSearch").value
+  if (!table) return;
+
+  const search = ($("customerSearch")?.value || "")
     .trim()
     .toLowerCase();
 
   const filtered = customersCache.filter(customer => {
-    const company = String(customer.company_name || "").toLowerCase();
-    const contact = String(customer.contact_name || "").toLowerCase();
+    const searchable = [
+      customer.company_name,
+      customer.contact_name,
+      customer.email,
+      customer.phone,
+      customer.customer_type,
+      customer.address
+    ].join(" ").toLowerCase();
 
-    return company.includes(search) || contact.includes(search);
+    return searchable.includes(search);
   });
 
   if (!filtered.length) {
     table.innerHTML = `
       <tr>
-        <td colspan="3" class="empty">
-          No matching customers found.
+        <td colspan="5" class="empty">
+          ${
+            search
+              ? "No customers match your search."
+              : "No customer records yet. Add your first customer above."
+          }
         </td>
       </tr>
     `;
     return;
   }
 
-  table.innerHTML = filtered.map(customer => `
-    <tr>
-      <td>
-        <strong>${escapeHTML(customer.company_name)}</strong>
-      </td>
+  table.innerHTML = filtered.map(customer => {
+    const id = escapeHTML(customer.id);
+    const company = escapeHTML(customer.company_name || "Unnamed company");
+    const contact = escapeHTML(customer.contact_name || "Not provided");
+    const phone = escapeHTML(customer.phone || "");
+    const email = escapeHTML(customer.email || "");
+    const type = escapeHTML(customer.customer_type || "Business");
 
-      <td>${escapeHTML(customer.contact_name)}</td>
+    const contactDetails = [
+      phone ? `<div>${phone}</div>` : "",
+      email ? `<div>${email}</div>` : ""
+    ].filter(Boolean).join("");
 
-      <td>
-        <button
-          class="btn secondary"
-          type="button"
-          data-customer-edit="${escapeHTML(customer.id)}">
-          Edit
-        </button>
+    return `
+      <tr>
+        <td>
+          <strong>${company}</strong>
+          ${
+            customer.address
+              ? `<div class="small muted">${escapeHTML(customer.address)}</div>`
+              : ""
+          }
+        </td>
 
-        <button
-          class="btn danger"
-          type="button"
-          data-customer-delete="${escapeHTML(customer.id)}">
-          Delete
-        </button>
-      </td>
-    </tr>
-  `).join("");
-}
+        <td>${contact}</td>
 
-function resetCustomerForm() {
-  editingCustomerId = null;
+        <td>
+          ${
+            contactDetails ||
+            '<span class="small muted">No contact details</span>'
+          }
+        </td>
 
-  $("customerForm").reset();
+        <td>${type}</td>
 
-  $("customerFormTitle").textContent = "Add a customer";
-  $("customerSaveButton").textContent = "Save customer";
-  $("customerCancelEdit").style.display = "none";
-  $("customerFormMessage").textContent = "";
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button
+              type="button"
+              class="btn secondary"
+              data-customer-edit="${id}">
+              Edit
+            </button>
+
+            <button
+              type="button"
+              class="btn secondary"
+              data-customer-delete="${id}">
+              Delete
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
 }
 
 function editCustomer(customerId) {
@@ -2313,13 +2500,17 @@ function editCustomer(customerId) {
 
   $("customerCompany").value = customer.company_name || "";
   $("customerContact").value = customer.contact_name || "";
+  $("customerPhone").value = customer.phone || "";
+  $("customerEmail").value = customer.email || "";
+  $("customerType").value = customer.customer_type || "Business";
+  $("customerAddress").value = customer.address || "";
+  $("customerNotes").value = customer.notes || "";
 
   $("customerFormTitle").textContent = "Edit customer";
   $("customerSaveButton").textContent = "Update customer";
   $("customerCancelEdit").style.display = "inline-block";
 
-  $("customerFormMessage").textContent =
-    "You are editing an existing customer.";
+  customerMessage("You are editing an existing customer.");
 
   $("customerCompany").focus();
 }
@@ -2328,33 +2519,55 @@ async function saveCustomer(event) {
   event.preventDefault();
 
   if (!currentUser) {
-    $("customerFormMessage").textContent =
-      "Please log in before saving customers.";
+    customerMessage("Please log in before saving customers.", true);
     return;
   }
 
   const companyName = $("customerCompany").value.trim();
   const contactName = $("customerContact").value.trim();
+  const phone = $("customerPhone").value.trim();
+  const email = $("customerEmail").value.trim();
+  const customerType = $("customerType").value;
+  const address = $("customerAddress").value.trim();
+  const notes = $("customerNotes").value.trim();
+
   const button = $("customerSaveButton");
 
   if (!companyName || !contactName) {
-    $("customerFormMessage").textContent =
-      "Please enter both the company and contact name.";
+    customerMessage(
+      "Please enter both the company name and contact person.",
+      true
+    );
+    return;
+  }
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    customerMessage("Please enter a valid email address.", true);
     return;
   }
 
   setBusy(button, true, "Saving...");
 
+  customerMessage("Saving customer information...");
+
   try {
+    const customerData = {
+      company_name: companyName,
+      contact_name: contactName,
+      phone: phone || null,
+      email: email || null,
+      customer_type: customerType,
+      address: address || null,
+      notes: notes || null,
+      updated_at: new Date().toISOString()
+    };
+
     let result;
 
     if (editingCustomerId) {
       result = await db
         .from("bf_customers")
-        .update({
-          company_name: companyName,
-          contact_name: contactName
-        })
+        .update(customerData)
         .eq("id", editingCustomerId)
         .eq("user_id", currentUser.id)
         .select("id")
@@ -2364,9 +2577,8 @@ async function saveCustomer(event) {
       result = await db
         .from("bf_customers")
         .insert({
-          user_id: currentUser.id,
-          company_name: companyName,
-          contact_name: contactName
+          ...customerData,
+          user_id: currentUser.id
         })
         .select("id")
         .single();
@@ -2374,27 +2586,31 @@ async function saveCustomer(event) {
 
     if (result.error) throw result.error;
 
-    if (editingCustomerId && !result.data) {
+    if (!result.data) {
       throw new Error(
-        "Customer was not updated. Check your database permissions."
+        "No customer record was changed. Check your database permissions."
       );
     }
 
-    toast(
-      editingCustomerId
-        ? "Customer updated successfully."
-        : "Customer saved successfully."
-    );
+    const wasEditing = Boolean(editingCustomerId);
 
     resetCustomerForm();
 
     await loadCustomers();
 
+    toast(
+      wasEditing
+        ? "Customer updated successfully."
+        : "Customer saved successfully."
+    );
+
   } catch (error) {
     console.error("Customer saving error:", error);
 
-    $("customerFormMessage").textContent =
-      error.message || "Could not save customer.";
+    customerMessage(
+      error.message || "Could not save customer.",
+      true
+    );
 
   } finally {
     setBusy(button, false);
@@ -2409,7 +2625,7 @@ async function deleteCustomer(customerId) {
   if (!customer || !currentUser) return;
 
   const confirmed = window.confirm(
-    `Delete ${customer.company_name}? This action cannot be undone.`
+    `Delete ${customer.company_name}? This cannot be undone.`
   );
 
   if (!confirmed) return;
@@ -2434,9 +2650,9 @@ async function deleteCustomer(customerId) {
       resetCustomerForm();
     }
 
-    toast("Customer deleted successfully.");
-
     await loadCustomers();
+
+    toast("Customer deleted successfully.");
 
   } catch (error) {
     console.error("Customer deletion error:", error);
@@ -2446,29 +2662,40 @@ async function deleteCustomer(customerId) {
 
 /* CUSTOMER EVENT LISTENERS */
 
-$("customerForm").addEventListener("submit", saveCustomer);
+if ($("customerForm")) {
+  $("customerForm").addEventListener("submit", saveCustomer);
+}
 
-$("customerRefresh").addEventListener("click", loadCustomers);
+if ($("customerRefresh")) {
+  $("customerRefresh").addEventListener("click", loadCustomers);
+}
 
-$("customerSearch").addEventListener("input", renderCustomers);
+if ($("customerSearch")) {
+  $("customerSearch").addEventListener("input", renderCustomers);
+}
 
-$("customerCancelEdit").addEventListener(
-  "click",
-  resetCustomerForm
-);
+if ($("customerCancelEdit")) {
+  $("customerCancelEdit").addEventListener(
+    "click",
+    resetCustomerForm
+  );
+}
 
-$("customersTable").addEventListener("click", event => {
-  const editButton = event.target.closest("[data-customer-edit]");
-  const deleteButton = event.target.closest("[data-customer-delete]");
+if ($("customersTable")) {
+  $("customersTable").addEventListener("click", event => {
+    const editButton = event.target.closest("[data-customer-edit]");
+    const deleteButton = event.target.closest("[data-customer-delete]");
 
-  if (editButton) {
-    editCustomer(editButton.dataset.customerEdit);
-  }
+    if (editButton) {
+      editCustomer(editButton.dataset.customerEdit);
+    }
 
-  if (deleteButton) {
-    deleteCustomer(deleteButton.dataset.customerDelete);
-  }
-});
+    if (deleteButton) {
+      deleteCustomer(deleteButton.dataset.customerDelete);
+    }
+  });
+}
+
 
 /* BORDERFLOW AI AGENT REGISTRY */
 
