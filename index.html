@@ -1739,16 +1739,239 @@ pre{
 
 </section>
 
-      <!-- INVOICES -->
+     
+<!-- BORDERFLOW INVOICES AND PAYMENTS -->
 
-      <section class="page" id="page-invoices">
-        <h1 class="page-title">Invoices & Payments</h1>
-        <p class="page-subtitle">Financial operations workspace.</p>
-        <div class="card">
-          <h3>Invoice management</h3>
-          <p class="muted">The invoice interface will be connected after the existing invoice-table columns and payment provider configuration are confirmed. No payments are collected by this version.</p>
+<section class="page" id="page-invoices">
+
+  <h1 class="page-title">Invoices & Payments</h1>
+  <p class="page-subtitle">
+    Create invoices, manage customer billing and monitor payment statuses.
+  </p>
+
+  <!-- FINANCIAL OVERVIEW -->
+
+  <div class="grid-4">
+
+    <div class="stat-card">
+      <div class="stat-label">Total invoices</div>
+      <div class="stat-value" id="invoiceTotalCount">0</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Paid invoices</div>
+      <div class="stat-value" id="invoicePaidCount">0</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Unpaid invoices</div>
+      <div class="stat-value" id="invoiceUnpaidCount">0</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Overdue invoices</div>
+      <div class="stat-value" id="invoiceOverdueCount">0</div>
+    </div>
+
+  </div>
+
+  <!-- CREATE INVOICE -->
+
+  <div class="card">
+
+    <h3 id="invoiceFormTitle">Create an invoice</h3>
+
+    <p class="small muted">
+      Create a billing record for a customer or business.
+    </p>
+
+    <form id="invoiceForm">
+
+      <div class="form-grid">
+
+        <div class="field">
+          <label for="invoiceNumber">Invoice number *</label>
+          <input
+            id="invoiceNumber"
+            type="text"
+            placeholder="Example: BF-INV-001"
+            required
+          >
         </div>
-      </section>
+
+        <div class="field">
+          <label for="invoiceCustomerSelect">Select saved customer</label>
+          <select id="invoiceCustomerSelect">
+            <option value="">Choose a customer (optional)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="invoiceCustomerName">Customer or business name *</label>
+          <input
+            id="invoiceCustomerName"
+            type="text"
+            placeholder="Customer name"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="invoiceTotal">Invoice total *</label>
+          <input
+            id="invoiceTotal"
+            type="number"
+            min="0.01"
+            step="0.01"
+            placeholder="Enter amount"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="invoiceDueDate">Payment due date</label>
+          <input
+            id="invoiceDueDate"
+            type="date"
+          >
+        </div>
+
+        <div class="field">
+          <label for="invoiceStatus">Invoice status</label>
+          <select id="invoiceStatus">
+            <option value="Draft">Draft</option>
+            <option value="Sent">Sent</option>
+            <option value="Paid">Paid</option>
+            <option value="Overdue">Overdue</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:15px">
+
+        <button
+          type="submit"
+          class="btn primary"
+          id="invoiceSaveButton"
+        >
+          Save invoice
+        </button>
+
+        <button
+          type="button"
+          class="btn secondary"
+          id="invoiceCancelEdit"
+          style="display:none"
+        >
+          Cancel editing
+        </button>
+
+      </div>
+
+      <p id="invoiceFormMessage" class="small muted"></p>
+
+    </form>
+
+  </div>
+
+  <!-- INVOICE DIRECTORY -->
+
+  <div class="card">
+
+    <div class="section-head">
+      <div>
+        <h3>Invoice directory</h3>
+        <p class="small muted">
+          Search, edit and manage your business invoices.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="btn secondary"
+        id="invoiceRefresh"
+      >
+        Refresh
+      </button>
+    </div>
+
+    <div class="form-grid">
+
+      <div class="field">
+        <label for="invoiceSearch">Search invoices</label>
+        <input
+          id="invoiceSearch"
+          type="search"
+          placeholder="Search invoice or customer"
+        >
+      </div>
+
+      <div class="field">
+        <label for="invoiceStatusFilter">Filter by status</label>
+        <select id="invoiceStatusFilter">
+          <option value="">All statuses</option>
+          <option value="Draft">Draft</option>
+          <option value="Sent">Sent</option>
+          <option value="Paid">Paid</option>
+          <option value="Overdue">Overdue</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="table-wrap">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Invoice number</th>
+            <th>Customer</th>
+            <th>Total</th>
+            <th>Due date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody id="invoiceTable">
+          <tr>
+            <td colspan="6" class="empty">
+              Your invoices will appear here.
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <p id="invoiceListMessage" class="small muted">
+      Invoice records will load when you open this section.
+    </p>
+
+  </div>
+
+  <div class="card">
+    <h3>Payment management information</h3>
+
+    <p class="small muted">
+      BorderFlow currently records invoice information and manually
+      updated payment statuses. Online payment collection, payment
+      verification and payment history are not yet connected.
+    </p>
+
+    <p class="small muted">
+      Invoice totals currently have no currency field. Confirm the
+      currency before using these records for real business billing.
+    </p>
+  </div>
+
+</section>
+
 
       <!-- REPORTS -->
 
@@ -2164,6 +2387,7 @@ if (page === "shipments") loadShipments();
 if (page === "tracking") loadTracking();
 if (page === "data-entry") loadDataEntryDrafts();
   if (page === "customers") loadCustomers();
+  if (page === "invoices") loadInvoices();
   
   if (page === "library") {
     loadDocuments();
@@ -2935,6 +3159,571 @@ if ($("customerProfileClose")) {
   $("customerProfileClose").addEventListener("click", closeCustomerProfile);
 }
 
+
+/* ==========================================
+   BORDERFLOW INVOICES AND PAYMENTS
+========================================== */
+
+let invoicesCache = [];
+let invoiceCustomersCache = [];
+let editingInvoiceId = null;
+
+
+/* MESSAGES */
+
+function invoiceMessage(message, isError = false) {
+  const element = $("invoiceFormMessage");
+  if (!element) return;
+
+  element.textContent = message;
+  element.style.color = isError ? "var(--red)" : "var(--muted)";
+}
+
+function invoiceListMessage(message, isError = false) {
+  const element = $("invoiceListMessage");
+  if (!element) return;
+
+  element.textContent = message;
+  element.style.color = isError ? "var(--red)" : "var(--muted)";
+}
+
+
+/* CUSTOMER DROPDOWN */
+
+async function loadInvoiceCustomers() {
+  if (!currentUser) return;
+
+  const { data, error } = await db
+    .from("bf_customers")
+    .select("id, company_name")
+    .eq("user_id", currentUser.id)
+    .order("company_name", { ascending: true });
+
+  if (error) throw error;
+
+  invoiceCustomersCache = data || [];
+
+  const select = $("invoiceCustomerSelect");
+  if (!select) return;
+
+  select.replaceChildren();
+
+  const defaultOption = document.createElement("option");
+  defaultOption.value = "";
+  defaultOption.textContent = "Choose a customer (optional)";
+  select.appendChild(defaultOption);
+
+  invoiceCustomersCache.forEach(customer => {
+    const option = document.createElement("option");
+    option.value = customer.id;
+    option.textContent = customer.company_name;
+    select.appendChild(option);
+  });
+}
+
+
+/* RESET FORM */
+
+function resetInvoiceForm() {
+  const form = $("invoiceForm");
+  if (form) form.reset();
+
+  editingInvoiceId = null;
+
+  if ($("invoiceFormTitle")) {
+    $("invoiceFormTitle").textContent = "Create an invoice";
+  }
+
+  if ($("invoiceSaveButton")) {
+    $("invoiceSaveButton").textContent = "Save invoice";
+  }
+
+  if ($("invoiceCancelEdit")) {
+    $("invoiceCancelEdit").style.display = "none";
+  }
+
+  invoiceMessage("");
+}
+
+
+/* STATISTICS */
+
+function updateInvoiceStatistics() {
+  const total = invoicesCache.length;
+
+  const paid = invoicesCache.filter(invoice =>
+    String(invoice.status || "").toLowerCase() === "paid"
+  ).length;
+
+  const unpaid = invoicesCache.filter(invoice =>
+    ["draft", "sent", "overdue"].includes(
+      String(invoice.status || "").toLowerCase()
+    )
+  ).length;
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const overdue = invoicesCache.filter(invoice => {
+    const status = String(invoice.status || "").toLowerCase();
+
+    return (
+      status !== "paid" &&
+      status !== "cancelled" &&
+      Boolean(invoice.due_date) &&
+      invoice.due_date < today
+    );
+  }).length;
+
+  if ($("invoiceTotalCount")) {
+    $("invoiceTotalCount").textContent = total;
+  }
+
+  if ($("invoicePaidCount")) {
+    $("invoicePaidCount").textContent = paid;
+  }
+
+  if ($("invoiceUnpaidCount")) {
+    $("invoiceUnpaidCount").textContent = unpaid;
+  }
+
+  if ($("invoiceOverdueCount")) {
+    $("invoiceOverdueCount").textContent = overdue;
+  }
+}
+
+
+/* LOAD INVOICES */
+
+async function loadInvoices() {
+  if (!currentUser) {
+    invoiceListMessage("Please log in to view invoices.", true);
+    return;
+  }
+
+  invoiceListMessage("Loading invoices...");
+
+  try {
+    await loadInvoiceCustomers();
+
+    const { data, error } = await db
+      .from("bf_invoices")
+      .select(`
+        id,
+        user_id,
+        invoice_number,
+        customer_name,
+        customer_id,
+        total,
+        due_date,
+        status,
+        created_at
+      `)
+      .eq("user_id", currentUser.id)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    invoicesCache = data || [];
+
+    updateInvoiceStatistics();
+    renderInvoices();
+
+    invoiceListMessage(
+      invoicesCache.length === 1
+        ? "1 invoice loaded."
+        : `${invoicesCache.length} invoices loaded.`
+    );
+
+  } catch (error) {
+    console.error("Invoice loading error:", error);
+
+    invoiceListMessage(
+      error.message || "Could not load invoices.",
+      true
+    );
+  }
+}
+
+
+/* DISPLAY INVOICES */
+
+function renderInvoices() {
+  const table = $("invoiceTable");
+  if (!table) return;
+
+  const search = ($("invoiceSearch")?.value || "")
+    .trim()
+    .toLowerCase();
+
+  const selectedStatus = (
+    $("invoiceStatusFilter")?.value || ""
+  ).toLowerCase();
+
+  const filtered = invoicesCache.filter(invoice => {
+    const searchable = [
+      invoice.invoice_number,
+      invoice.customer_name,
+      invoice.status
+    ].join(" ").toLowerCase();
+
+    const matchesSearch = searchable.includes(search);
+
+    const matchesStatus = !selectedStatus ||
+      String(invoice.status || "").toLowerCase() === selectedStatus;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  if (!filtered.length) {
+    table.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty">
+          ${
+            search || selectedStatus
+              ? "No matching invoices found."
+              : "No invoices yet. Create your first invoice above."
+          }
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  table.innerHTML = filtered.map(invoice => {
+    const id = escapeHTML(invoice.id);
+    const number = escapeHTML(invoice.invoice_number || "Unnamed");
+    const customer = escapeHTML(invoice.customer_name || "Unknown customer");
+    const amount = Number(invoice.total || 0).toLocaleString(
+      undefined,
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+    );
+    const dueDate = escapeHTML(invoice.due_date || "—");
+    const status = escapeHTML(invoice.status || "Draft");
+
+    const statusLower = String(invoice.status || "").toLowerCase();
+
+    const overdue =
+      invoice.due_date &&
+      invoice.due_date < new Date().toISOString().slice(0, 10) &&
+      statusLower !== "paid" &&
+      statusLower !== "cancelled";
+
+    return `
+      <tr>
+        <td><strong>${number}</strong></td>
+        <td>${customer}</td>
+        <td>${amount}</td>
+        <td>${dueDate}</td>
+        <td>
+          ${overdue ? "Overdue (due date passed)" : status}
+        </td>
+        <td>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+
+            <button
+              type="button"
+              class="btn secondary"
+              data-invoice-edit="${id}">
+              Edit
+            </button>
+
+            ${
+              statusLower !== "paid" && statusLower !== "cancelled"
+                ? `
+                  <button
+                    type="button"
+                    class="btn secondary"
+                    data-invoice-paid="${id}">
+                    Mark paid
+                  </button>
+                `
+                : ""
+            }
+
+            <button
+              type="button"
+              class="btn secondary"
+              data-invoice-delete="${id}">
+              Delete
+            </button>
+
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+
+/* EDIT INVOICE */
+
+function editInvoice(invoiceId) {
+  const invoice = invoicesCache.find(
+    item => String(item.id) === String(invoiceId)
+  );
+
+  if (!invoice) return;
+
+  editingInvoiceId = invoice.id;
+
+  $("invoiceNumber").value = invoice.invoice_number || "";
+  $("invoiceCustomerName").value = invoice.customer_name || "";
+  $("invoiceTotal").value = invoice.total ?? "";
+  $("invoiceDueDate").value = invoice.due_date || "";
+  $("invoiceStatus").value = invoice.status || "Draft";
+
+  $("invoiceCustomerSelect").value = invoice.customer_id || "";
+
+  $("invoiceFormTitle").textContent = "Edit invoice";
+  $("invoiceSaveButton").textContent = "Update invoice";
+  $("invoiceCancelEdit").style.display = "inline-block";
+
+  invoiceMessage("You are editing an existing invoice.");
+
+  $("invoiceNumber").focus();
+}
+
+
+/* SAVE INVOICE */
+
+async function saveInvoice(event) {
+  event.preventDefault();
+
+  if (!currentUser) {
+    invoiceMessage("Please log in before saving invoices.", true);
+    return;
+  }
+
+  const invoiceNumber = $("invoiceNumber").value.trim();
+  const customerName = $("invoiceCustomerName").value.trim();
+  const customerId = $("invoiceCustomerSelect").value || null;
+  const total = Number($("invoiceTotal").value);
+  const dueDate = $("invoiceDueDate").value || null;
+  const status = $("invoiceStatus").value;
+
+  const button = $("invoiceSaveButton");
+
+  if (!invoiceNumber || !customerName) {
+    invoiceMessage(
+      "Please enter an invoice number and customer name.",
+      true
+    );
+    return;
+  }
+
+  if (!Number.isFinite(total) || total <= 0) {
+    invoiceMessage("Enter a valid invoice amount greater than zero.", true);
+    return;
+  }
+
+  setBusy(button, true, "Saving...");
+
+  invoiceMessage("Saving invoice information...");
+
+  try {
+    const invoiceData = {
+      invoice_number: invoiceNumber,
+      customer_name: customerName,
+      customer_id: customerId,
+      total,
+      due_date: dueDate,
+      status
+    };
+
+    let result;
+
+    if (editingInvoiceId) {
+      result = await db
+        .from("bf_invoices")
+        .update(invoiceData)
+        .eq("id", editingInvoiceId)
+        .eq("user_id", currentUser.id)
+        .select("id")
+        .maybeSingle();
+
+    } else {
+      result = await db
+        .from("bf_invoices")
+        .insert({
+          ...invoiceData,
+          user_id: currentUser.id
+        })
+        .select("id")
+        .single();
+    }
+
+    if (result.error) throw result.error;
+
+    if (!result.data) {
+      throw new Error(
+        "No invoice was saved. Check your database permissions."
+      );
+    }
+
+    const wasEditing = Boolean(editingInvoiceId);
+
+    resetInvoiceForm();
+
+    await loadInvoices();
+
+    toast(
+      wasEditing
+        ? "Invoice updated successfully."
+        : "Invoice saved successfully."
+    );
+
+  } catch (error) {
+    console.error("Invoice saving error:", error);
+
+    invoiceMessage(
+      error.message || "Could not save invoice.",
+      true
+    );
+
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+
+/* MARK INVOICE AS PAID */
+
+async function markInvoicePaid(invoiceId) {
+  if (!currentUser) return;
+
+  const confirmed = window.confirm(
+    "Have you verified that this invoice has actually been paid?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { data, error } = await db
+      .from("bf_invoices")
+      .update({ status: "Paid" })
+      .eq("id", invoiceId)
+      .eq("user_id", currentUser.id)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error("Invoice status was not updated.");
+    }
+
+    await loadInvoices();
+
+    toast("Invoice marked as paid.");
+
+  } catch (error) {
+    console.error("Invoice payment status error:", error);
+    toast(error.message || "Could not update payment status.");
+  }
+}
+
+
+/* DELETE INVOICE */
+
+async function deleteInvoice(invoiceId) {
+  if (!currentUser) return;
+
+  const invoice = invoicesCache.find(
+    item => String(item.id) === String(invoiceId)
+  );
+
+  if (!invoice) return;
+
+  const confirmed = window.confirm(
+    `Delete invoice ${invoice.invoice_number}? This cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { data, error } = await db
+      .from("bf_invoices")
+      .delete()
+      .eq("id", invoiceId)
+      .eq("user_id", currentUser.id)
+      .select("id");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      throw new Error("Invoice was not deleted.");
+    }
+
+    if (String(editingInvoiceId) === String(invoiceId)) {
+      resetInvoiceForm();
+    }
+
+    await loadInvoices();
+
+    toast("Invoice deleted successfully.");
+
+  } catch (error) {
+    console.error("Invoice deletion error:", error);
+    toast(error.message || "Could not delete invoice.");
+  }
+}
+
+
+/* INVOICE EVENT LISTENERS */
+
+if ($("invoiceForm")) {
+  $("invoiceForm").addEventListener("submit", saveInvoice);
+}
+
+if ($("invoiceRefresh")) {
+  $("invoiceRefresh").addEventListener("click", loadInvoices);
+}
+
+if ($("invoiceSearch")) {
+  $("invoiceSearch").addEventListener("input", renderInvoices);
+}
+
+if ($("invoiceStatusFilter")) {
+  $("invoiceStatusFilter").addEventListener("change", renderInvoices);
+}
+
+if ($("invoiceCancelEdit")) {
+  $("invoiceCancelEdit").addEventListener("click", resetInvoiceForm);
+}
+
+if ($("invoiceCustomerSelect")) {
+  $("invoiceCustomerSelect").addEventListener("change", event => {
+    const customer = invoiceCustomersCache.find(
+      item => String(item.id) === String(event.target.value)
+    );
+
+    if (customer) {
+      $("invoiceCustomerName").value = customer.company_name || "";
+    }
+  });
+}
+
+if ($("invoiceTable")) {
+  $("invoiceTable").addEventListener("click", event => {
+    const editButton = event.target.closest("[data-invoice-edit]");
+    const paidButton = event.target.closest("[data-invoice-paid]");
+    const deleteButton = event.target.closest("[data-invoice-delete]");
+
+    if (editButton) {
+      editInvoice(editButton.dataset.invoiceEdit);
+      return;
+    }
+
+    if (paidButton) {
+      markInvoicePaid(paidButton.dataset.invoicePaid);
+      return;
+    }
+
+    if (deleteButton) {
+      deleteInvoice(deleteButton.dataset.invoiceDelete);
+    }
+  });
+}
 
 /* BORDERFLOW AI AGENT REGISTRY */
 
