@@ -623,7 +623,404 @@ pre{
   margin-bottom: 15px;
 }
 
-  </style>
+ 
+/* ==========================================
+   BORDERFLOW PROFESSIONAL REPORTS ANALYTICS
+========================================== */
+
+#page-reports {
+  color: #17243b;
+  padding-bottom: 35px;
+}
+
+#page-reports .reports-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+#page-reports .reports-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#page-reports .reports-live-label {
+  background: #e7f8ef;
+  color: #16804b;
+  border-radius: 20px;
+  padding: 8px 12px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+
+#page-reports .reports-filter-card {
+  padding: 18px;
+  margin-bottom: 22px;
+  border: 1px solid #e8edf5;
+  border-radius: 14px;
+}
+
+#page-reports .reports-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(130px, 1fr)) auto;
+  align-items: end;
+  gap: 14px;
+}
+
+#page-reports .reports-filters label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #66748b;
+  margin-bottom: 7px;
+}
+
+#page-reports .reports-filters select {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #dfe6f0;
+  border-radius: 9px;
+  background: #fff;
+  padding: 9px 11px;
+  color: #17243b;
+}
+
+#page-reports .reports-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+#page-reports .reports-kpi {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 15px;
+  min-height: 190px;
+  box-shadow: 0 5px 18px rgba(20, 38, 70, .06);
+}
+
+#page-reports .revenue-kpi {
+  background: linear-gradient(135deg, #e7f8ef, #f6fffa);
+  border: 1px solid #d5f0df;
+}
+
+#page-reports .shipment-kpi {
+  background: linear-gradient(135deg, #e9f0ff, #f7f9ff);
+  border: 1px solid #dce6ff;
+}
+
+#page-reports .document-kpi {
+  background: linear-gradient(135deg, #fff2df, #fffaf2);
+  border: 1px solid #f5e4c8;
+}
+
+#page-reports .review-kpi {
+  background: linear-gradient(135deg, #f2eaff, #fbf8ff);
+  border: 1px solid #e9dcff;
+}
+
+#page-reports .reports-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #53627a;
+}
+
+#page-reports .reports-kpi-icon {
+  font-size: 22px;
+}
+
+#page-reports .reports-kpi-number {
+  margin-top: 13px;
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: #142642;
+  overflow-wrap: anywhere;
+}
+
+#page-reports .revenue-kpi .reports-kpi-number {
+  color: #16804b;
+}
+
+#page-reports .shipment-kpi .reports-kpi-number {
+  color: #2864e8;
+}
+
+#page-reports .document-kpi .reports-kpi-number {
+  color: #b56b12;
+}
+
+#page-reports .review-kpi .reports-kpi-number {
+  color: #7945c6;
+}
+
+#page-reports .reports-kpi small {
+  display: block;
+  color: #718096;
+  font-size: 11px;
+  margin-top: 8px;
+}
+
+#page-reports .reports-sparkline {
+  height: 34px;
+  margin-top: 7px;
+}
+
+#page-reports .reports-sparkline canvas {
+  width: 100% !important;
+  height: 34px !important;
+}
+
+#page-reports .reports-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 29px 0 16px;
+}
+
+#page-reports .reports-section-heading h2 {
+  font-size: 19px;
+  color: #17243b;
+  margin: 0 0 5px;
+}
+
+#page-reports .reports-section-heading p {
+  font-size: 12px;
+  color: #78869a;
+  margin: 0;
+}
+
+#page-reports .reports-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+#page-reports .reports-chart-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e9edf4;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(20, 38, 70, .045);
+}
+
+#page-reports .reports-chart-wide {
+  grid-column: span 2;
+}
+
+#page-reports .reports-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+#page-reports .reports-card-heading h3 {
+  font-size: 14px;
+  color: #1d2c45;
+  margin: 0 0 5px;
+}
+
+#page-reports .reports-card-heading p {
+  color: #8290a3;
+  font-size: 11px;
+  margin: 0;
+}
+
+#page-reports .reports-chart-tag {
+  background: #edf3ff;
+  color: #2864e8;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 6px 9px;
+  border-radius: 20px;
+}
+
+#page-reports .reports-chart-area {
+  position: relative;
+  height: 270px;
+  width: 100%;
+}
+
+#page-reports .reports-donut-area {
+  max-width: 330px;
+  margin: auto;
+}
+
+#page-reports .reports-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 13px;
+  font-size: 11px;
+  color: #68778d;
+}
+
+#page-reports .reports-insights-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 21px;
+  border: 1px solid #e1eaff;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #f0f5ff, #fff);
+}
+
+#page-reports .reports-insights-icon {
+  flex: 0 0 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #2864e8;
+  color: white;
+  font-size: 22px;
+}
+
+#page-reports .reports-insights-card h3 {
+  margin: 0 0 9px;
+  font-size: 14px;
+  color: #1c3154;
+}
+
+#page-reports #reportInsights {
+  color: #65748a;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+#page-reports .reports-table-card {
+  padding: 18px;
+  border: 1px solid #e8edf4;
+  border-radius: 14px;
+}
+
+#page-reports .reports-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+#page-reports .reports-table-heading h3 {
+  font-size: 14px;
+  margin: 0;
+}
+
+#page-reports #reportSearch {
+  max-width: 240px;
+  min-height: 38px;
+  border: 1px solid #dfe6f0;
+  border-radius: 8px;
+  padding: 8px 11px;
+}
+
+#page-reports .reports-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+#page-reports .reports-table th {
+  text-align: left;
+  color: #68778d;
+  background: #f6f8fc;
+  padding: 13px;
+  font-weight: 700;
+}
+
+#page-reports .reports-table td {
+  padding: 13px;
+  border-bottom: 1px solid #edf0f5;
+  color: #34445d;
+}
+
+#page-reports .reports-message {
+  margin-top: 15px;
+  color: #53647b;
+  font-size: 12px;
+}
+
+#page-reports .reports-disclaimer {
+  margin-top: 20px;
+  color: #8793a4;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+@media(max-width:900px) {
+  #page-reports .reports-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #page-reports .reports-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media(max-width:600px) {
+  #page-reports .reports-chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #page-reports .reports-chart-wide {
+    grid-column: span 1;
+  }
+
+  #page-reports .reports-kpi-grid {
+    gap: 10px;
+  }
+
+  #page-reports .reports-kpi {
+    padding: 14px;
+    min-height: 165px;
+  }
+
+  #page-reports .reports-chart-card {
+    padding: 14px;
+  }
+
+  #page-reports .reports-chart-area {
+    height: 230px;
+  }
+
+  #page-reports .reports-filters {
+    grid-template-columns: 1fr;
+  }
+
+  #page-reports .reports-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  #page-reports #reportSearch {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  #page-reports .reports-table {
+    min-width: 560px;
+  }
+}
+
+</style>
   
 </head>
 
@@ -2095,19 +2492,289 @@ pre{
 
 </section>
 
-      <!-- REPORTS -->
+      
+<!-- BORDERFLOW PROFESSIONAL REPORTS & ANALYTICS -->
 
-      <section class="page" id="page-reports">
-        <h1 class="page-title">Reports & Analytics</h1>
-        <p class="page-subtitle">A summary of your saved BorderFlow activity.</p>
-        <div class="grid-4">
-          <div class="stat-card"><div class="stat-label">Shipments</div><div class="stat-value" id="reportShipments">0</div></div>
-          <div class="stat-card"><div class="stat-label">Documents</div><div class="stat-value" id="reportDocuments">0</div></div>
-          <div class="stat-card"><div class="stat-label">AI checks</div><div class="stat-value" id="reportChecks">0</div></div>
-          <div class="stat-card"><div class="stat-label">Needs review</div><div class="stat-value" id="reportReview">0</div></div>
+<section class="page" id="page-reports">
+
+  <div class="reports-header">
+    <div>
+      <h1 class="page-title">Reports & Analytics</h1>
+      <p class="page-subtitle">
+        Business intelligence, freight performance and operational insights.
+      </p>
+    </div>
+    <div class="reports-header-actions">
+      <span class="reports-live-label">LIVE DATA</span>
+      <button class="btn btn-secondary" id="reportRefresh">Refresh</button>
+    </div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="card reports-filter-card">
+    <div class="reports-filters">
+      <div>
+        <label for="reportPeriod">Reporting period</label>
+        <select id="reportPeriod">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="365">Last 12 months</option>
+          <option value="all">All available records</option>
+        </select>
+      </div>
+      <div>
+        <label for="reportCountry">Country</label>
+        <select id="reportCountry">
+          <option value="all">All available countries</option>
+        </select>
+      </div>
+      <div>
+        <label for="reportCurrency">Financial currency</label>
+        <select id="reportCurrency">
+          <option value="USD">USD</option>
+          <option value="ZAR">ZAR</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="reportApply">Apply filters</button>
+    </div>
+  </div>
+
+  <!-- KPI VISUAL CARDS -->
+  <div class="reports-kpi-grid">
+
+    <div class="reports-kpi revenue-kpi">
+      <div class="reports-kpi-top">
+        <span>Revenue</span>
+        <span class="reports-kpi-icon">↗</span>
+      </div>
+      <div class="reports-kpi-number" id="reportRevenue">$0.00</div>
+      <div class="reports-sparkline">
+        <canvas id="reportRevenueSpark"></canvas>
+      </div>
+      <small>Recorded payments · Selected period</small>
+    </div>
+
+    <div class="reports-kpi shipment-kpi">
+      <div class="reports-kpi-top">
+        <span>Shipments</span>
+        <span class="reports-kpi-icon">🚚</span>
+      </div>
+      <div class="reports-kpi-number" id="reportShipments">0</div>
+      <div class="reports-sparkline">
+        <canvas id="reportShipmentSpark"></canvas>
+      </div>
+      <small>Saved shipment records</small>
+    </div>
+
+    <div class="reports-kpi document-kpi">
+      <div class="reports-kpi-top">
+        <span>Documents checked</span>
+        <span class="reports-kpi-icon">▤</span>
+      </div>
+      <div class="reports-kpi-number" id="reportDocuments">0</div>
+      <div class="reports-sparkline">
+        <canvas id="reportDocumentSpark"></canvas>
+      </div>
+      <small>Available document records</small>
+    </div>
+
+    <div class="reports-kpi review-kpi">
+      <div class="reports-kpi-top">
+        <span>Needs review</span>
+        <span class="reports-kpi-icon">⚑</span>
+      </div>
+      <div class="reports-kpi-number" id="reportReview">0</div>
+      <div class="reports-sparkline">
+        <canvas id="reportReviewSpark"></canvas>
+      </div>
+      <small>Documents requiring attention</small>
+    </div>
+
+  </div>
+
+  <!-- BUSINESS PERFORMANCE -->
+  <div class="reports-section-heading">
+    <div>
+      <h2>Business performance</h2>
+      <p>Financial activity and shipment trends</p>
+    </div>
+  </div>
+
+  <div class="reports-chart-grid">
+
+    <div class="card reports-chart-card reports-chart-wide">
+      <div class="reports-card-heading">
+        <div>
+          <h3>Revenue performance</h3>
+          <p>Recorded payments over time</p>
         </div>
-        <div class="card"><p class="muted small">These figures are based on records accessible to your logged-in account.</p></div>
-      </section>
+        <span class="reports-chart-tag">FINANCE</span>
+      </div>
+      <div class="reports-chart-area">
+        <canvas id="reportRevenueChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card reports-chart-card">
+      <div class="reports-card-heading">
+        <div>
+          <h3>Shipment status</h3>
+          <p>Distribution of saved shipments</p>
+        </div>
+      </div>
+      <div class="reports-chart-area reports-donut-area">
+        <canvas id="reportShipmentChart"></canvas>
+      </div>
+      <div id="reportShipmentLegend" class="reports-legend"></div>
+    </div>
+
+    <div class="card reports-chart-card">
+      <div class="reports-card-heading">
+        <div>
+          <h3>Document review</h3>
+          <p>Document checking outcomes</p>
+        </div>
+      </div>
+      <div class="reports-chart-area">
+        <canvas id="reportDocumentChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card reports-chart-card">
+      <div class="reports-card-heading">
+        <div>
+          <h3>Operational activity</h3>
+          <p>AI agent task performance</p>
+        </div>
+      </div>
+      <div class="reports-chart-area">
+        <canvas id="reportAgentChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card reports-chart-card">
+      <div class="reports-card-heading">
+        <div>
+          <h3>Business expenses</h3>
+          <p>Recorded expense categories</p>
+        </div>
+      </div>
+      <div class="reports-chart-area">
+        <canvas id="reportExpenseChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FREIGHT ANALYTICS -->
+  <div class="reports-section-heading">
+    <div>
+      <h2>Freight & customer intelligence</h2>
+      <p>Understand shipment activity and customer relationships</p>
+    </div>
+  </div>
+
+  <div class="reports-chart-grid">
+
+    <div class="card reports-chart-card">
+      <div class="reports-card-heading">
+        <div>
+          <h3>Customer activity</h3>
+          <p>Customers with the most saved shipments</p>
+        </div>
+      </div>
+      <div class="reports-chart-area">
+        <canvas id="reportCustomerChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card reports-chart-card">
+      <div class="reports-card-heading">
+        <div>
+          <h3>Shipment trends</h3>
+          <p>Shipments created over the reporting period</p>
+        </div>
+      </div>
+      <div class="reports-chart-area">
+        <canvas id="reportShipmentTrendChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="reports-section-heading">
+    <div>
+      <h2>Business insights</h2>
+      <p>Observations based on available records</p>
+    </div>
+  </div>
+
+  <div class="card reports-insights-card">
+    <div class="reports-insights-icon">✦</div>
+    <div>
+      <h3>BorderFlow operational insights</h3>
+      <div id="reportInsights">
+        Load your reports to see insights from your saved business records.
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAILED REPORTS -->
+  <div class="reports-section-heading">
+    <div>
+      <h2>Detailed records</h2>
+      <p>Search and review the information behind your charts</p>
+    </div>
+    <button class="btn btn-primary" id="reportExportCSV">
+      Export CSV
+    </button>
+  </div>
+
+  <div class="card reports-table-card">
+    <div class="reports-table-heading">
+      <h3>Shipment activity</h3>
+      <input
+        type="search"
+        id="reportSearch"
+        placeholder="Search shipments..."
+      >
+    </div>
+
+    <div class="table-responsive">
+      <table class="reports-table">
+        <thead>
+          <tr>
+            <th>Shipment reference</th>
+            <th>Customer</th>
+            <th>Status</th>
+            <th>Date created</th>
+          </tr>
+        </thead>
+        <tbody id="reportShipmentTable">
+          <tr>
+            <td colspan="4">Loading shipment records...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="reportMessage" class="reports-message" role="status"></div>
+
+  <p class="reports-disclaimer">
+    Reports use records accessible to your logged-in company account.
+    Missing or incomplete data is not estimated. Financial figures show
+    recorded activity and do not represent verified bank balances.
+    Border comparisons and clearance-time metrics require reliable
+    border and timestamp data.
+  </p>
+
+</section>
+
+<!-- END BORDERFLOW PROFESSIONAL REPORTS -->
+
 
      
 <!-- BORDERFLOW SETTINGS -->
@@ -2510,6 +3177,7 @@ if (page === "tracking") loadTracking();
 if (page === "data-entry") loadDataEntryDrafts();
   if (page === "customers") loadCustomers();
   if (page === "invoices") loadFintechDashboard();
+  if (page === "reports") loadAnalyticsDashboard();
   
   if (page === "library") {
     loadDocuments();
@@ -5462,6 +6130,502 @@ function openSavedReport(id){
   displayAnalysis(result);
 }
 
+  // BORDERFLOW ANALYTICS START
+
+  
+/* BORDERFLOW ANALYTICS DASHBOARD */
+
+let borderFlowCharts = {};
+let analyticsData = {
+  shipments: [],
+  documents: [],
+  checks: [],
+  payments: [],
+  expenses: [],
+  customers: [],
+  tasks: [],
+  agents: []
+};
+
+let analyticsEventsAttached = false;
+
+function analyticsMoney(value, currency) {
+  const amount = Number(value || 0);
+  return currency === "ZAR"
+    ? "R" + amount.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : "$" + amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function analyticsDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString();
+}
+
+function analyticsEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function analyticsPeriodStart() {
+  const period = $("reportPeriod")?.value || "30";
+  if (period === "all") return null;
+
+  const days = Number(period);
+  const start = new Date();
+  start.setDate(start.getDate() - days);
+  start.setHours(0, 0, 0, 0);
+  return start;
+}
+
+function analyticsWithinPeriod(record) {
+  const start = analyticsPeriodStart();
+  if (!start) return true;
+
+  const date = new Date(record.created_at);
+  return !Number.isNaN(date.getTime()) && date >= start;
+}
+
+function analyticsCurrency() {
+  return $("reportCurrency")?.value || "USD";
+}
+
+function analyticsIsSuccessfulPayment(payment) {
+  const status = String(payment.status || "").toLowerCase();
+  return ["paid", "success", "successful", "completed", "complete", "received"].includes(status);
+}
+
+function analyticsDestroyCharts() {
+  Object.values(borderFlowCharts).forEach(chart => {
+    if (chart && typeof chart.destroy === "function") chart.destroy();
+  });
+  borderFlowCharts = {};
+}
+
+async function analyticsLoadChartLibrary() {
+  if (window.Chart) return true;
+
+  if (window.borderFlowChartLoading) {
+    await window.borderFlowChartLoading;
+    return Boolean(window.Chart);
+  }
+
+  window.borderFlowChartLoading = new Promise(resolve => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/chart.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.head.appendChild(script);
+  });
+
+  await window.borderFlowChartLoading;
+  return Boolean(window.Chart);
+}
+
+async function loadAnalyticsDashboard() {
+  if (!currentUser) return;
+
+  const message = $("reportMessage");
+  if (message) message.textContent = "Loading your latest records...";
+
+  try {
+    const userId = currentUser.id;
+
+    const results = await Promise.all([
+      db.from("bf_shipments").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      db.from("bf_documents").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      db.from("bf_document_checks").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      db.from("bf_financial_payments").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      db.from("bf_financial_expenses").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      db.from("bf_customers").select("*").eq("user_id", userId),
+      db.from("agent_tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      db.from("agent_registry").select("*")
+    ]);
+
+    const tableNames = [
+      "shipments",
+      "documents",
+      "checks",
+      "payments",
+      "expenses",
+      "customers",
+      "tasks",
+      "agents"
+    ];
+
+    for (let i = 0; i < results.length; i++) {
+      if (results[i].error) {
+        throw new Error(tableNames[i] + ": " + results[i].error.message);
+      }
+    }
+
+    analyticsData = {
+      shipments: results[0].data || [],
+      documents: results[1].data || [],
+      checks: results[2].data || [],
+      payments: results[3].data || [],
+      expenses: results[4].data || [],
+      customers: results[5].data || [],
+      tasks: results[6].data || [],
+      agents: results[7].data || []
+    };
+
+    attachAnalyticsEvents();
+    renderAnalyticsDashboard();
+
+    if (message) {
+      message.textContent = "Your analytics have been updated.";
+    }
+  } catch (error) {
+    console.error("BorderFlow analytics error:", error);
+    if (message) {
+      message.textContent = "Analytics could not load: " + error.message;
+    }
+  }
+}
+
+function attachAnalyticsEvents() {
+  if (analyticsEventsAttached) return;
+  analyticsEventsAttached = true;
+
+  $("reportApply")?.addEventListener("click", renderAnalyticsDashboard);
+  $("reportRefresh")?.addEventListener("click", loadAnalyticsDashboard);
+  $("reportPeriod")?.addEventListener("change", renderAnalyticsDashboard);
+  $("reportCurrency")?.addEventListener("change", renderAnalyticsDashboard);
+  $("reportSearch")?.addEventListener("input", renderAnalyticsTable);
+  $("reportExportCSV")?.addEventListener("click", exportAnalyticsCSV);
+}
+
+function renderAnalyticsDashboard() {
+  const currency = analyticsCurrency();
+
+  const shipments = analyticsData.shipments.filter(analyticsWithinPeriod);
+  const documents = analyticsData.documents.filter(analyticsWithinPeriod);
+  const checks = analyticsData.checks.filter(analyticsWithinPeriod);
+  const payments = analyticsData.payments.filter(analyticsWithinPeriod);
+  const expenses = analyticsData.expenses.filter(analyticsWithinPeriod);
+  const tasks = analyticsData.tasks.filter(analyticsWithinPeriod);
+
+  const successfulPayments = payments.filter(payment =>
+    analyticsIsSuccessfulPayment(payment) &&
+    String(payment.currency || "USD").toUpperCase() === currency
+  );
+
+  const selectedExpenses = expenses.filter(expense =>
+    String(expense.currency || "USD").toUpperCase() === currency
+  );
+
+  const revenue = successfulPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const expenseTotal = selectedExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+
+  const reviewCount = checks.filter(check =>
+    String(check.overall_status || "").toLowerCase() !== "passed"
+  ).length;
+
+  const values = {
+    reportRevenue: analyticsMoney(revenue, currency),
+    reportShipments: shipments.length,
+    reportDocuments: documents.length,
+    reportReview: reviewCount
+  };
+
+  Object.entries(values).forEach(([id, value]) => {
+    const element = $(id);
+    if (element) element.textContent = value;
+  });
+
+  const expenseElement = $("reportExpenseTotal");
+  if (expenseElement) expenseElement.textContent = analyticsMoney(expenseTotal, currency);
+
+  const agentElement = $("reportAgentTotal");
+  if (agentElement) agentElement.textContent = tasks.length;
+
+  const customerElement = $("reportCustomerTotal");
+  if (customerElement) customerElement.textContent = analyticsData.customers.length;
+
+  const chartReady = analyticsLoadChartLibrary();
+
+  chartReady.then(ready => {
+    if (ready) renderAnalyticsCharts({
+      shipments,
+      documents,
+      checks,
+      successfulPayments,
+      selectedExpenses,
+      tasks,
+      currency
+    });
+  });
+
+  renderAnalyticsTable();
+  renderAnalyticsInsights({
+    shipments,
+    documents,
+    checks,
+    successfulPayments,
+    selectedExpenses,
+    tasks,
+    currency
+  });
+}
+
+function analyticsGroupByDate(records) {
+  const groups = {};
+
+  records.forEach(record => {
+    if (!record.created_at) return;
+    const date = new Date(record.created_at);
+    if (Number.isNaN(date.getTime())) return;
+
+    const key = date.toISOString().slice(0, 10);
+    groups[key] = (groups[key] || 0) + 1;
+  });
+
+  const keys = Object.keys(groups).sort();
+  return {
+    labels: keys,
+    values: keys.map(key => groups[key])
+  };
+}
+
+function analyticsRevenueByDate(records) {
+  const groups = {};
+
+  records.forEach(record => {
+    if (!record.created_at) return;
+    const date = new Date(record.created_at);
+    if (Number.isNaN(date.getTime())) return;
+
+    const key = date.toISOString().slice(0, 10);
+    groups[key] = (groups[key] || 0) + Number(record.amount || 0);
+  });
+
+  const keys = Object.keys(groups).sort();
+  return {
+    labels: keys,
+    values: keys.map(key => groups[key])
+  };
+}
+
+function analyticsCreateChart(id, type, labels, datasets, options = {}) {
+  const canvas = $(id);
+  if (!canvas || !window.Chart) return;
+
+  const context = canvas.getContext("2d");
+  if (!context) return;
+
+  borderFlowCharts[id] = new Chart(context, {
+    type,
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: type === "doughnut" || type === "pie" },
+        tooltip: { enabled: true }
+      },
+      ...options
+    }
+  });
+}
+
+function renderAnalyticsCharts(data) {
+  analyticsDestroyCharts();
+
+  const revenue = analyticsRevenueByDate(data.successfulPayments);
+  const shipmentCounts = analyticsGroupByDate(data.shipments);
+  const documentCounts = analyticsGroupByDate(data.documents);
+  const expenseCounts = analyticsRevenueByDate(data.selectedExpenses);
+
+  analyticsCreateChart(
+    "reportRevenueChart",
+    "line",
+    revenue.labels,
+    [{
+      label: "Recorded revenue (" + data.currency + ")",
+      data: revenue.values,
+      fill: true,
+      tension: 0.3
+    }]
+  );
+
+  analyticsCreateChart(
+    "reportShipmentChart",
+    "bar",
+    shipmentCounts.labels,
+    [{
+      label: "Shipments created",
+      data: shipmentCounts.values
+    }]
+  );
+
+  const passed = data.checks.filter(item =>
+    String(item.overall_status || "").toLowerCase() === "passed"
+  ).length;
+
+  const needsReview = data.checks.length - passed;
+
+  analyticsCreateChart(
+    "reportDocumentChart",
+    "doughnut",
+    ["Passed checks", "Needs review"],
+    [{
+      label: "AI document checks",
+      data: [passed, needsReview]
+    }]
+  );
+
+  const taskStatuses = {};
+  data.tasks.forEach(task => {
+    const status = task.status || "Unspecified";
+    taskStatuses[status] = (taskStatuses[status] || 0) + 1;
+  });
+
+  analyticsCreateChart(
+    "reportAgentChart",
+    "doughnut",
+    Object.keys(taskStatuses),
+    [{
+      label: "Agent tasks",
+      data: Object.values(taskStatuses)
+    }]
+  );
+
+  analyticsCreateChart(
+    "reportExpenseChart",
+    "bar",
+    expenseCounts.labels,
+    [{
+      label: "Recorded expenses (" + data.currency + ")",
+      data: expenseCounts.values
+    }]
+  );
+
+  const customerNames = {};
+  const customerLookup = {};
+
+  analyticsData.customers.forEach(customer => {
+    customerLookup[customer.id] = customer.company_name || "Unnamed customer";
+  });
+
+  data.shipments.forEach(shipment => {
+    const name = customerLookup[shipment.customer_id] || "Unlinked customer";
+    customerNames[name] = (customerNames[name] || 0) + 1;
+  });
+
+  analyticsCreateChart(
+    "reportCustomerChart",
+    "bar",
+    Object.keys(customerNames),
+    [{
+      label: "Shipments by customer",
+      data: Object.values(customerNames)
+    }],
+    { indexAxis: "y" }
+  );
+
+  analyticsCreateChart(
+    "reportShipmentTrendChart",
+    "line",
+    shipmentCounts.labels,
+    [{
+      label: "Shipment activity",
+      data: shipmentCounts.values,
+      tension: 0.3
+    }]
+  );
+
+  const legend = $("reportShipmentLegend");
+  if (legend) {
+    legend.textContent = data.shipments.length
+      ? "Shipment activity based on saved shipment records."
+      : "No shipment records are available for this period.";
+  }
+}
+
+function renderAnalyticsInsights(data) {
+  const container = $("reportInsights");
+  if (!container) return;
+
+  const successfulCount = data.successfulPayments.length;
+  const reviewCount = data.checks.filter(check =>
+    String(check.overall_status || "").toLowerCase() !== "passed"
+  ).length;
+
+  const currency = data.currency;
+  const revenue = data.successfulPayments.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const expenseTotal = data.selectedExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  container.innerHTML = `
+    <div class="reports-insight">
+      <strong>Recorded payments</strong>
+      <p>${successfulCount} successful payment record(s) in ${currency}.</p>
+    </div>
+    <div class="reports-insight">
+      <strong>Recorded expenses</strong>
+      <p>${analyticsMoney(expenseTotal, currency)} in ${currency} expenses.</p>
+    </div>
+    <div class="reports-insight">
+      <strong>AI checks needing review</strong>
+      <p>${reviewCount} saved check(s) are not marked as Passed.</p>
+    </div>
+    <div class="reports-insight">
+      <strong>Financial difference</strong>
+      <p>${analyticsMoney(revenue - expenseTotal, currency)} recorded payments minus recorded expenses. This is not verified profit.</p>
+    </div>
+  `;
+}
+
+
+function renderAnalyticsTable() {
+  const container = $("reportShipmentTable");
+  if (!container) return;
+
+  const search = ($("reportSearch")?.value || "").toLowerCase().trim();
+
+  const customerLookup = {};
+  analyticsData.customers.forEach(customer => {
+    customerLookup[customer.id] = customer.company_name || "Unnamed customer";
+  });
+
+  const shipments = analyticsData.shipments
+    .filter(analyticsWithinPeriod)
+    .filter(shipment => {
+      const customer = customerLookup[shipment.customer_id] || "";
+      const searchable = [
+        shipment.shipment_ref,
+        customer,
+        shipment.status
+      ].join(" ").toLowerCase();
+
+      return searchable.includes(search);
+    });
+
+  if (!shipments.length) {
+    container.innerHTML = `
+      <tr><td colspan="4" class="empty">No matching shipment records found.</td></tr>
+    `;
+    return;
+  }
+
+  container.innerHTML = shipments.map(shipment => {
+    const customer = customerLookup[shipment.customer_id] || "Unlinked customer";
+
+    return `
+      <tr>
+        <td>${analyticsEscape(shipment.shipment_ref || "—")}</td>
+        <td>${analyticsEscape(customer)}</td>
+        <td>${analyticsEscape(shipment.status || "Unspecified")}</td>
+        <td>${analyticsDate(shipment.created_at)}</td>
+      </tr>
+    `;
+  }).join("");
+}
 
 
 /* BORDERFLOW ADVANCED FLEET TRACKING */
