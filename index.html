@@ -1497,33 +1497,170 @@ pre{
         <div class="card"><p class="muted small">These figures are based on records accessible to your logged-in account.</p></div>
       </section>
 
-      <!-- SETTINGS -->
+     
+<!-- BORDERFLOW SETTINGS -->
 
-      <section class="page" id="page-settings">
-        <h1 class="page-title">Settings</h1>
-        <p class="page-subtitle">Your BorderFlow account information.</p>
-        <div class="card">
-          <h3>Account</h3>
-          <div class="field"><label>Email address</label><input id="settingsEmail" readonly></div>
-          <div class="field"><label>User ID</label><input id="settingsUserId" readonly></div>
-          <button class="btn danger" id="settingsLogout">Log out</button>
-          <hr>
-          <h3>Platform services</h3>
-          <p class="small muted">Database and authentication: Supabase</p>
-          <p class="small muted">Document analysis: Groq AI through a protected Supabase Edge Function</p>
-          <p class="small muted">File storage: private Supabase Storage bucket</p>
-        </div>
-      </section>
+<section class="page" id="page-settings">
 
-    </main>
+  <h1 class="page-title">Settings</h1>
+  <p class="page-subtitle">
+    Manage your BorderFlow account, language and assistant preferences.
+  </p>
+
+  <!-- ACCOUNT -->
+  <div class="card">
+    <h3>Account information</h3>
+    <p class="small muted">
+      Your registered BorderFlow account details.
+    </p>
+
+    <div class="field">
+      <label>Email address</label>
+      <input id="settingsEmail" readonly>
+    </div>
+
+    <div class="field">
+      <label>User ID</label>
+      <input id="settingsUserId" readonly>
+    </div>
+
+    <button class="btn danger" id="settingsLogout">
+      Log out
+    </button>
   </div>
+
+  <!-- LANGUAGE -->
+  <div class="card">
+    <h3>Language preferences</h3>
+    <p class="small muted">
+      Choose the language you prefer when using BorderFlow.
+    </p>
+
+    <div class="field">
+      <label for="bf-settings-language">
+        Preferred language
+      </label>
+
+      <select id="bf-settings-language">
+        <option value="en">English</option>
+        <option value="sn">Shona</option>
+        <option value="nd">Ndebele</option>
+      </select>
+    </div>
+
+    <p class="small muted" id="bf-language-status">
+      Your language preference is saved in this browser.
+    </p>
+  </div>
+
+  <!-- AI PREFERENCES -->
+  <div class="card">
+    <h3>AI Assistant preferences</h3>
+    <p class="small muted">
+      Choose how BorderFlow should communicate with you.
+    </p>
+
+    <div class="field">
+      <label for="bf-response-style">
+        Response style
+      </label>
+
+      <select id="bf-response-style">
+        <option value="simple">Simple and easy to understand</option>
+        <option value="professional">Professional and detailed</option>
+        <option value="brief">Short and direct</option>
+      </select>
+    </div>
+
+    <p class="small muted">
+      The selected response style is saved locally. AI response
+      formatting will be connected to the assistant separately.
+    </p>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div class="card">
+    <h3>Notifications</h3>
+    <p class="small muted">
+      Notification preferences for future BorderFlow updates.
+    </p>
+
+    <label class="field">
+      <input type="checkbox" id="bf-notify-shipment">
+      Shipment status updates
+    </label>
+
+    <label class="field">
+      <input type="checkbox" id="bf-notify-document">
+      Document review alerts
+    </label>
+
+    <label class="field">
+      <input type="checkbox" id="bf-notify-system">
+      Important system announcements
+    </label>
+
+    <p class="small muted">
+      These preferences are stored in this browser. Actual
+      notification delivery has not yet been connected.
+    </p>
+  </div>
+
+  <!-- PRIVACY -->
+  <div class="card">
+    <h3>Privacy and security</h3>
+
+    <p>
+      <strong>Authentication</strong><br>
+      <span class="small muted">
+        BorderFlow uses Supabase authentication.
+      </span>
+    </p>
+
+    <p>
+      <strong>Document storage</strong><br>
+      <span class="small muted">
+        Documents are stored using the configured private
+        Supabase Storage bucket.
+      </span>
+    </p>
+
+    <p>
+      <strong>AI processing</strong><br>
+      <span class="small muted">
+        AI document analysis is performed through protected
+        Supabase Edge Functions.
+      </span>
+    </p>
+
+    <p class="small muted">
+      Never share your password, API keys or private account
+      credentials with other users.
+    </p>
+  </div>
+
+  <!-- PLATFORM -->
+  <div class="card">
+    <h3>Platform services</h3>
+
+    <p class="small muted">
+      Database and authentication: Supabase
+    </p>
+
+    <p class="small muted">
+      AI processing: Groq through Supabase Edge Functions
+    </p>
+
+    <p class="small muted">
+      File storage: Supabase Storage
+    </p>
+
+    <p class="small muted">
+      Application: BorderFlow Freight Operations Platform
+    </p>
+  </div>
+
 </section>
-
-<div id="toast" class="toast hidden"></div>
-
-<script>
-"use strict";
-
 /* BORDERFLOW CONFIGURATION */
 
 const SUPABASE_URL = "https://ngkmbpbdaachqymnfffe.supabase.co";
@@ -4339,6 +4476,105 @@ initialise();
   updateLanguage(preferredLanguage);
 })();
 
+/* BORDERFLOW SETTINGS PREFERENCES */
+
+(function () {
+  const languageSelect =
+    document.getElementById("bf-settings-language");
+
+  const languageStatus =
+    document.getElementById("bf-language-status");
+
+  const responseStyle =
+    document.getElementById("bf-response-style");
+
+  if (!languageSelect) return;
+
+  const LANGUAGE_KEY = "borderflow_preferred_language";
+
+  const validLanguages = ["en", "sn", "nd"];
+
+  function applySettingsLanguage(language) {
+    if (!validLanguages.includes(language)) {
+      language = "en";
+    }
+
+    languageSelect.value = language;
+
+    localStorage.setItem(LANGUAGE_KEY, language);
+
+    if (languageStatus) {
+      languageStatus.textContent =
+        "Language preference saved: " +
+        languageSelect.options[
+          languageSelect.selectedIndex
+        ].text;
+    }
+  }
+
+  // Load the saved language.
+  applySettingsLanguage(
+    localStorage.getItem(LANGUAGE_KEY) || "en"
+  );
+
+  // Update the voice assistant when Settings changes.
+  languageSelect.addEventListener("change", function () {
+    const language = languageSelect.value;
+
+    applySettingsLanguage(language);
+
+    window.dispatchEvent(
+      new CustomEvent("borderflow-language-changed", {
+        detail: { language: language }
+      })
+    );
+  });
+
+  // Synchronise if the voice assistant changes language.
+  window.addEventListener(
+    "borderflow-language-changed",
+    function (event) {
+      if (event.detail && event.detail.language) {
+        applySettingsLanguage(event.detail.language);
+      }
+    }
+  );
+
+  // Save response style.
+  if (responseStyle) {
+    responseStyle.value =
+      localStorage.getItem("borderflow_response_style") ||
+      "simple";
+
+    responseStyle.addEventListener("change", function () {
+      localStorage.setItem(
+        "borderflow_response_style",
+        responseStyle.value
+      );
+    });
+  }
+
+  // Save notification preferences.
+  [
+    "bf-notify-shipment",
+    "bf-notify-document",
+    "bf-notify-system"
+  ].forEach(function (id) {
+    const control = document.getElementById(id);
+    if (!control) return;
+
+    control.checked =
+      localStorage.getItem(id) === "true";
+
+    control.addEventListener("change", function () {
+      localStorage.setItem(
+        id,
+        String(control.checked)
+      );
+    });
+  });
+
+})();
 </script>
 </body>
 </html>
