@@ -6627,6 +6627,60 @@ function renderAnalyticsTable() {
   }).join("");
 }
 
+  
+function exportAnalyticsCSV() {
+  const shipments = analyticsData.shipments.filter(analyticsWithinPeriod);
+
+  if (!shipments.length) {
+    if (typeof toast === "function") {
+      toast("There are no shipment records to export.");
+    }
+    return;
+  }
+
+  const headers = [
+    "Shipment reference",
+    "Truck registration",
+    "Driver",
+    "Origin",
+    "Destination",
+    "Border post",
+    "Status",
+    "Created"
+  ];
+
+  const rows = shipments.map(shipment => [
+    shipment.shipment_ref,
+    shipment.truck_registration,
+    shipment.driver_name,
+    shipment.origin_city,
+    shipment.destination_city,
+    shipment.border_post,
+    shipment.status,
+    shipment.created_at
+  ]);
+
+  const csv = [headers, ...rows]
+    .map(row => row.map(value =>
+      '"' + String(value ?? "").replace(/"/g, '""') + '"'
+    ).join(","))
+    .join("\r\n");
+
+  const blob = new Blob([csv], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "borderflow-shipment-report.csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 
 /* BORDERFLOW ADVANCED FLEET TRACKING */
 
