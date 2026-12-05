@@ -1462,16 +1462,133 @@ pre{
         </div>
       </section>
 
-      <!-- CUSTOMERS -->
+     
+<!-- CUSTOMERS -->
+<section class="page" id="page-customers">
 
-      <section class="page" id="page-customers">
-        <h1 class="page-title">Customers</h1>
-        <p class="page-subtitle">Customer management workspace.</p>
-        <div class="card">
-          <h3>Customer records</h3>
-          <p class="muted">This section is ready for connection to your confirmed customer-table structure. Your existing customer records will not be changed by this website replacement.</p>
+  <h1 class="page-title">Customers</h1>
+  <p class="page-subtitle">
+    Manage your clearing agents, transport companies and business customers.
+  </p>
+
+  <!-- CUSTOMER STATISTICS -->
+  <div class="grid-4">
+    <div class="stat-card">
+      <div class="stat-label">Total customers</div>
+      <div class="stat-value" id="customerTotal">0</div>
+      <div class="small muted">Saved customer records</div>
+    </div>
+  </div>
+
+  <!-- ADD CUSTOMER -->
+  <div class="card" style="margin-top:20px">
+
+    <div class="section-head">
+      <h3 id="customerFormTitle">Add a customer</h3>
+      <button
+        class="btn secondary"
+        type="button"
+        id="customerCancelEdit"
+        style="display:none">
+        Cancel editing
+      </button>
+    </div>
+
+    <form id="customerForm">
+
+      <div class="form-grid">
+
+        <div class="field">
+          <label for="customerCompany">Company name</label>
+          <input
+            id="customerCompany"
+            type="text"
+            required
+            maxlength="150"
+            placeholder="Example: Beitbridge Transport">
         </div>
-      </section>
+
+        <div class="field">
+          <label for="customerContact">Contact person</label>
+          <input
+            id="customerContact"
+            type="text"
+            required
+            maxlength="150"
+            placeholder="Example: John Moyo">
+        </div>
+
+      </div>
+
+      <button
+        class="btn"
+        id="customerSaveButton"
+        type="submit">
+        Save customer
+      </button>
+
+      <p id="customerFormMessage" class="small muted"></p>
+
+    </form>
+  </div>
+
+  <!-- CUSTOMER DIRECTORY -->
+  <div class="card" style="margin-top:20px">
+
+    <div class="section-head">
+      <div>
+        <h3>Customer directory</h3>
+        <p class="small muted">
+          Your saved business customers.
+        </p>
+      </div>
+
+      <button
+        class="btn secondary"
+        type="button"
+        id="customerRefresh">
+        Refresh
+      </button>
+    </div>
+
+    <div class="field">
+      <label for="customerSearch">Search customers</label>
+      <input
+        id="customerSearch"
+        type="search"
+        placeholder="Search company or contact person...">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Company name</th>
+            <th>Contact person</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody id="customersTable">
+          <tr>
+            <td colspan="3" class="empty">
+              Your customers will appear here.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p id="customerListMessage" class="small muted"></p>
+
+  </div>
+
+  <p class="footer-note">
+    Customer records are stored in your existing BorderFlow database.
+    Only authorised users should access customer information.
+  </p>
+
+</section>
 
       <!-- INVOICES -->
 
@@ -1897,6 +2014,7 @@ if (page === "overview") loadDashboard();
 if (page === "shipments") loadShipments();
 if (page === "tracking") loadTracking();
 if (page === "data-entry") loadDataEntryDrafts();
+  if (page === "customers") loadCustomers();
   
   if (page === "library") {
     loadDocuments();
@@ -2070,6 +2188,285 @@ async function initialise() {
   }
 }
 
+
+/* BORDERFLOW CUSTOMER MANAGEMENT */
+
+let customersCache = [];
+let editingCustomerId = null;
+
+async function loadCustomers() {
+  if (!currentUser) return;
+
+  const table = $("customersTable");
+  const message = $("customerListMessage");
+
+  table.innerHTML = `
+    <tr>
+      <td colspan="3" class="empty">Loading customers...</td>
+    </tr>
+  `;
+
+  message.textContent = "";
+
+  try {
+    const { data, error } = await db
+      .from("bf_customers")
+      .select("id,user_id,company_name,contact_name")
+      .eq("user_id", currentUser.id)
+      .order("company_name");
+
+    if (error) throw error;
+
+    customersCache = data || [];
+
+    $("customerTotal").textContent = customersCache.length;
+
+    renderCustomers();
+
+  } catch (error) {
+    console.error("Customer loading error:", error);
+
+    table.innerHTML = `
+      <tr>
+        <td colspan="3" class="empty">
+          Could not load customers.
+        </td>
+      </tr>
+    `;
+
+    message.textContent = error.message;
+  }
+}
+
+function renderCustomers() {
+  const table = $("customersTable");
+  const search = $("customerSearch").value
+    .trim()
+    .toLowerCase();
+
+  const filtered = customersCache.filter(customer => {
+    const company = String(customer.company_name || "").toLowerCase();
+    const contact = String(customer.contact_name || "").toLowerCase();
+
+    return company.includes(search) || contact.includes(search);
+  });
+
+  if (!filtered.length) {
+    table.innerHTML = `
+      <tr>
+        <td colspan="3" class="empty">
+          No matching customers found.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  table.innerHTML = filtered.map(customer => `
+    <tr>
+      <td>
+        <strong>${escapeHTML(customer.company_name)}</strong>
+      </td>
+
+      <td>${escapeHTML(customer.contact_name)}</td>
+
+      <td>
+        <button
+          class="btn secondary"
+          type="button"
+          data-customer-edit="${escapeHTML(customer.id)}">
+          Edit
+        </button>
+
+        <button
+          class="btn danger"
+          type="button"
+          data-customer-delete="${escapeHTML(customer.id)}">
+          Delete
+        </button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function resetCustomerForm() {
+  editingCustomerId = null;
+
+  $("customerForm").reset();
+
+  $("customerFormTitle").textContent = "Add a customer";
+  $("customerSaveButton").textContent = "Save customer";
+  $("customerCancelEdit").style.display = "none";
+  $("customerFormMessage").textContent = "";
+}
+
+function editCustomer(customerId) {
+  const customer = customersCache.find(
+    item => String(item.id) === String(customerId)
+  );
+
+  if (!customer) return;
+
+  editingCustomerId = customer.id;
+
+  $("customerCompany").value = customer.company_name || "";
+  $("customerContact").value = customer.contact_name || "";
+
+  $("customerFormTitle").textContent = "Edit customer";
+  $("customerSaveButton").textContent = "Update customer";
+  $("customerCancelEdit").style.display = "inline-block";
+
+  $("customerFormMessage").textContent =
+    "You are editing an existing customer.";
+
+  $("customerCompany").focus();
+}
+
+async function saveCustomer(event) {
+  event.preventDefault();
+
+  if (!currentUser) {
+    $("customerFormMessage").textContent =
+      "Please log in before saving customers.";
+    return;
+  }
+
+  const companyName = $("customerCompany").value.trim();
+  const contactName = $("customerContact").value.trim();
+  const button = $("customerSaveButton");
+
+  if (!companyName || !contactName) {
+    $("customerFormMessage").textContent =
+      "Please enter both the company and contact name.";
+    return;
+  }
+
+  setBusy(button, true, "Saving...");
+
+  try {
+    let result;
+
+    if (editingCustomerId) {
+      result = await db
+        .from("bf_customers")
+        .update({
+          company_name: companyName,
+          contact_name: contactName
+        })
+        .eq("id", editingCustomerId)
+        .eq("user_id", currentUser.id)
+        .select("id")
+        .maybeSingle();
+
+    } else {
+      result = await db
+        .from("bf_customers")
+        .insert({
+          user_id: currentUser.id,
+          company_name: companyName,
+          contact_name: contactName
+        })
+        .select("id")
+        .single();
+    }
+
+    if (result.error) throw result.error;
+
+    if (editingCustomerId && !result.data) {
+      throw new Error(
+        "Customer was not updated. Check your database permissions."
+      );
+    }
+
+    toast(
+      editingCustomerId
+        ? "Customer updated successfully."
+        : "Customer saved successfully."
+    );
+
+    resetCustomerForm();
+
+    await loadCustomers();
+
+  } catch (error) {
+    console.error("Customer saving error:", error);
+
+    $("customerFormMessage").textContent =
+      error.message || "Could not save customer.";
+
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+async function deleteCustomer(customerId) {
+  const customer = customersCache.find(
+    item => String(item.id) === String(customerId)
+  );
+
+  if (!customer || !currentUser) return;
+
+  const confirmed = window.confirm(
+    `Delete ${customer.company_name}? This action cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { data, error } = await db
+      .from("bf_customers")
+      .delete()
+      .eq("id", customerId)
+      .eq("user_id", currentUser.id)
+      .select("id");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      throw new Error(
+        "Customer was not deleted. Check your database permissions."
+      );
+    }
+
+    if (String(editingCustomerId) === String(customerId)) {
+      resetCustomerForm();
+    }
+
+    toast("Customer deleted successfully.");
+
+    await loadCustomers();
+
+  } catch (error) {
+    console.error("Customer deletion error:", error);
+    toast(error.message || "Could not delete customer.");
+  }
+}
+
+/* CUSTOMER EVENT LISTENERS */
+
+$("customerForm").addEventListener("submit", saveCustomer);
+
+$("customerRefresh").addEventListener("click", loadCustomers);
+
+$("customerSearch").addEventListener("input", renderCustomers);
+
+$("customerCancelEdit").addEventListener(
+  "click",
+  resetCustomerForm
+);
+
+$("customersTable").addEventListener("click", event => {
+  const editButton = event.target.closest("[data-customer-edit]");
+  const deleteButton = event.target.closest("[data-customer-delete]");
+
+  if (editButton) {
+    editCustomer(editButton.dataset.customerEdit);
+  }
+
+  if (deleteButton) {
+    deleteCustomer(deleteButton.dataset.customerDelete);
+  }
+});
 
 /* BORDERFLOW AI AGENT REGISTRY */
 
