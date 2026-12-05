@@ -4211,12 +4211,19 @@ initialise();
     updateLanguage(event.target.value);
   });
 
-  // Listen for language changes made in Settings.
   window.addEventListener("borderflow-language-changed", event => {
-    if (event.detail?.language) {
-      updateLanguage(event.detail.language);
-    }
-  });
+  const language = event.detail?.language;
+
+  if (!languages[language]) return;
+
+  preferredLanguage = language;
+  languageSelect.value = language;
+  input.placeholder = currentLanguage().placeholder;
+  get("bf-voice-send").textContent = currentLanguage().send;
+  get("bf-voice-mic").textContent = "🎙️ " + currentLanguage().speak;
+  get("bf-voice-intro").textContent = currentLanguage().intro;
+  status.textContent = currentLanguage().ready;
+});
 
   function addMessage(label, text) {
     const item = document.createElement("div");
