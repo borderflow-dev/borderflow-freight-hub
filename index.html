@@ -577,7 +577,54 @@ pre{
 @media(prefers-reduced-motion:reduce){
   *{scroll-behavior:auto!important;transition:none!important}
 }
-</style>
+  
+/* BORDERFLOW FINTECH */
+.fin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 15px;
+}
+.fin-panel {
+  display: block;
+}
+.fin-panel[hidden] {
+  display: none !important;
+}
+.provider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border, #e5eaf2);
+}
+.provider-row span {
+  color: var(--muted, #64748b);
+  font-size: 13px;
+}
+.status-badge {
+  display: inline-block;
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #fff3d6;
+  color: #805500;
+  font-size: 11px;
+  font-weight: 700;
+}
+.fin-nav button {
+  cursor: pointer;
+}
+.fin-panel .card {
+  margin-bottom: 18px;
+}
+#finInvoiceSearch {
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+  </style>
+  
 </head>
 
 <body>
@@ -1740,238 +1787,313 @@ pre{
 </section>
 
      
-<!-- BORDERFLOW INVOICES AND PAYMENTS -->
 
+<!-- BORDERFLOW FINTECH DASHBOARD -->
 <section class="page" id="page-invoices">
 
-  <h1 class="page-title">Invoices & Payments</h1>
-  <p class="page-subtitle">
-    Create invoices, manage customer billing and monitor payment statuses.
-  </p>
+  <div class="section-head">
+    <div>
+      <h1 class="page-title">BorderFlow FinTech</h1>
+      <p class="page-subtitle">Business finances, invoices, payments and wallet management.</p>
+    </div>
+    <span class="status-badge">TEST MODE</span>
+  </div>
 
   <!-- FINANCIAL OVERVIEW -->
-
   <div class="grid-4">
-
     <div class="stat-card">
-      <div class="stat-label">Total invoices</div>
-      <div class="stat-value" id="invoiceTotalCount">0</div>
+      <div class="stat-label">Wallet balance</div>
+      <div class="stat-value" id="finWalletBalance">$0.00</div>
     </div>
-
     <div class="stat-card">
-      <div class="stat-label">Paid invoices</div>
-      <div class="stat-value" id="invoicePaidCount">0</div>
+      <div class="stat-label">Outstanding invoices</div>
+      <div class="stat-value" id="finOutstanding">$0.00</div>
     </div>
-
     <div class="stat-card">
-      <div class="stat-label">Unpaid invoices</div>
-      <div class="stat-value" id="invoiceUnpaidCount">0</div>
+      <div class="stat-label">Payments received</div>
+      <div class="stat-value" id="finReceived">$0.00</div>
     </div>
-
     <div class="stat-card">
-      <div class="stat-label">Overdue invoices</div>
-      <div class="stat-value" id="invoiceOverdueCount">0</div>
+      <div class="stat-label">Business expenses</div>
+      <div class="stat-value" id="finExpenses">$0.00</div>
     </div>
-
   </div>
 
-  <!-- CREATE INVOICE -->
-
+  <!-- FINTECH NAVIGATION -->
   <div class="card">
-
-    <h3 id="invoiceFormTitle">Create an invoice</h3>
-
-    <p class="small muted">
-      Create a billing record for a customer or business.
-    </p>
-
-    <form id="invoiceForm">
-
-      <div class="form-grid">
-
-        <div class="field">
-          <label for="invoiceNumber">Invoice number *</label>
-          <input
-            id="invoiceNumber"
-            type="text"
-            placeholder="Example: BF-INV-001"
-            required
-          >
-        </div>
-
-        <div class="field">
-          <label for="invoiceCustomerSelect">Select saved customer</label>
-          <select id="invoiceCustomerSelect">
-            <option value="">Choose a customer (optional)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="invoiceCustomerName">Customer or business name *</label>
-          <input
-            id="invoiceCustomerName"
-            type="text"
-            placeholder="Customer name"
-            required
-          >
-        </div>
-
-        <div class="field">
-          <label for="invoiceTotal">Invoice total *</label>
-          <input
-            id="invoiceTotal"
-            type="number"
-            min="0.01"
-            step="0.01"
-            placeholder="Enter amount"
-            required
-          >
-        </div>
-
-        <div class="field">
-          <label for="invoiceDueDate">Payment due date</label>
-          <input
-            id="invoiceDueDate"
-            type="date"
-          >
-        </div>
-
-        <div class="field">
-          <label for="invoiceStatus">Invoice status</label>
-          <select id="invoiceStatus">
-            <option value="Draft">Draft</option>
-            <option value="Sent">Sent</option>
-            <option value="Paid">Paid</option>
-            <option value="Overdue">Overdue</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
-        </div>
-
-      </div>
-
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:15px">
-
-        <button
-          type="submit"
-          class="btn primary"
-          id="invoiceSaveButton"
-        >
-          Save invoice
-        </button>
-
-        <button
-          type="button"
-          class="btn secondary"
-          id="invoiceCancelEdit"
-          style="display:none"
-        >
-          Cancel editing
-        </button>
-
-      </div>
-
-      <p id="invoiceFormMessage" class="small muted"></p>
-
-    </form>
-
+    <h3>Financial workspace</h3>
+    <div class="fin-nav">
+      <button type="button" class="btn primary fin-tab" data-fin-tab="overview">Overview</button>
+      <button type="button" class="btn secondary fin-tab" data-fin-tab="wallet">Wallet</button>
+      <button type="button" class="btn secondary fin-tab" data-fin-tab="invoices">Invoices</button>
+      <button type="button" class="btn secondary fin-tab" data-fin-tab="payments">Payments</button>
+      <button type="button" class="btn secondary fin-tab" data-fin-tab="expenses">Expenses</button>
+      <button type="button" class="btn secondary fin-tab" data-fin-tab="transactions">Transactions</button>
+      <button type="button" class="btn secondary fin-tab" data-fin-tab="reports">Reports</button>
+      <button type="button" class="btn secondary fin-tab" data-fin-tab="settings">Settings</button>
+    </div>
   </div>
 
-  <!-- INVOICE DIRECTORY -->
-
-  <div class="card">
-
-    <div class="section-head">
-      <div>
-        <h3>Invoice directory</h3>
-        <p class="small muted">
-          Search, edit and manage your business invoices.
-        </p>
+  <!-- OVERVIEW -->
+  <div class="fin-panel" id="fin-overview">
+    <div class="card">
+      <h3>Financial overview</h3>
+      <p class="muted small">Your business financial activity in one place.</p>
+      <div class="grid-3">
+        <div class="stat-card">
+          <div class="stat-label">Total invoices</div>
+          <div class="stat-value" id="finInvoiceCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Recorded payments</div>
+          <div class="stat-value" id="finPaymentCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Recorded expenses</div>
+          <div class="stat-value" id="finExpenseCount">0</div>
+        </div>
       </div>
-
-      <button
-        type="button"
-        class="btn secondary"
-        id="invoiceRefresh"
-      >
-        Refresh
-      </button>
+      <h3>Recent activity</h3>
+      <div id="finRecentActivity" class="empty">No financial activity yet.</div>
     </div>
-
-    <div class="form-grid">
-
-      <div class="field">
-        <label for="invoiceSearch">Search invoices</label>
-        <input
-          id="invoiceSearch"
-          type="search"
-          placeholder="Search invoice or customer"
-        >
-      </div>
-
-      <div class="field">
-        <label for="invoiceStatusFilter">Filter by status</label>
-        <select id="invoiceStatusFilter">
-          <option value="">All statuses</option>
-          <option value="Draft">Draft</option>
-          <option value="Sent">Sent</option>
-          <option value="Paid">Paid</option>
-          <option value="Overdue">Overdue</option>
-          <option value="Cancelled">Cancelled</option>
-        </select>
-      </div>
-
-    </div>
-
-    <div class="table-wrap">
-
-      <table>
-
-        <thead>
-          <tr>
-            <th>Invoice number</th>
-            <th>Customer</th>
-            <th>Total</th>
-            <th>Due date</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-
-        <tbody id="invoiceTable">
-          <tr>
-            <td colspan="6" class="empty">
-              Your invoices will appear here.
-            </td>
-          </tr>
-        </tbody>
-
-      </table>
-
-    </div>
-
-    <p id="invoiceListMessage" class="small muted">
-      Invoice records will load when you open this section.
-    </p>
-
   </div>
 
-  <div class="card">
-    <h3>Payment management information</h3>
+  <!-- WALLET -->
+  <div class="fin-panel" id="fin-wallet" hidden>
+    <div class="card">
+      <h3>Business wallet</h3>
+      <p class="muted small">Simulated test ledger. This is not a bank account or a real-money wallet.</p>
+      <div class="grid-3">
+        <div class="stat-card">
+          <div class="stat-label">USD balance</div>
+          <div class="stat-value" id="finWalletUSD">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">ZAR balance</div>
+          <div class="stat-value" id="finWalletZAR">R0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Other currency</div>
+          <div class="stat-value">Not configured</div>
+        </div>
+      </div>
+      <h3>Wallet activity</h3>
+      <p class="small muted">Balances are calculated from manually recorded test transactions.</p>
+      <div id="finWalletActivity" class="empty">No wallet activity yet.</div>
+    </div>
+  </div>
 
-    <p class="small muted">
-      BorderFlow currently records invoice information and manually
-      updated payment statuses. Online payment collection, payment
-      verification and payment history are not yet connected.
-    </p>
+  <!-- INVOICES -->
+  <div class="fin-panel" id="fin-invoices" hidden>
+    <div class="card">
+      <h3 id="finInvoiceFormTitle">Create invoice</h3>
+      <form id="finInvoiceForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="finInvoiceNumber">Invoice number *</label>
+            <input id="finInvoiceNumber" required placeholder="BF-INV-001">
+          </div>
+          <div class="field">
+            <label for="finInvoiceCustomer">Saved customer</label>
+            <select id="finInvoiceCustomer">
+              <option value="">Choose customer (optional)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="finInvoiceName">Customer name *</label>
+            <input id="finInvoiceName" required placeholder="Business name">
+          </div>
+          <div class="field">
+            <label for="finInvoiceAmount">Amount *</label>
+            <input id="finInvoiceAmount" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div class="field">
+            <label for="finInvoiceCurrency">Currency *</label>
+            <select id="finInvoiceCurrency">
+              <option value="USD">USD</option>
+              <option value="ZAR">ZAR</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="finInvoiceDue">Due date</label>
+            <input id="finInvoiceDue" type="date">
+          </div>
+          <div class="field">
+            <label for="finInvoiceStatus">Status</label>
+            <select id="finInvoiceStatus">
+              <option value="Draft">Draft</option>
+              <option value="Sent">Sent</option>
+              <option value="Paid">Paid</option>
+              <option value="Overdue">Overdue</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn primary" type="submit" id="finInvoiceSave">Save invoice</button>
+        <button class="btn secondary" type="button" id="finInvoiceCancel" hidden>Cancel editing</button>
+        <p id="finInvoiceMessage" class="small muted"></p>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Invoice directory</h3>
+      <input id="finInvoiceSearch" type="search" placeholder="Search invoices or customers">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Due</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="finInvoiceTable">
+            <tr><td colspan="6" class="empty">No invoices loaded.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
-    <p class="small muted">
-      Invoice totals currently have no currency field. Confirm the
-      currency before using these records for real business billing.
-    </p>
+  <!-- PAYMENTS -->
+  <div class="fin-panel" id="fin-payments" hidden>
+    <div class="card">
+      <h3>Record a payment</h3>
+      <p class="muted small">Record a payment that has already been independently confirmed. This does not collect money.</p>
+      <form id="finPaymentForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="finPaymentInvoice">Invoice</label>
+            <select id="finPaymentInvoice">
+              <option value="">Select invoice (optional)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="finPaymentAmount">Amount *</label>
+            <input id="finPaymentAmount" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div class="field">
+            <label for="finPaymentCurrency">Currency *</label>
+            <select id="finPaymentCurrency">
+              <option value="USD">USD</option>
+              <option value="ZAR">ZAR</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="finPaymentMethod">Payment method</label>
+            <select id="finPaymentMethod">
+              <option value="Cash">Cash</option>
+              <option value="Bank transfer - recorded externally">Bank transfer - recorded externally</option>
+              <option value="Paynow - future integration">Paynow - future integration</option>
+              <option value="EcoCash - future integration">EcoCash - future integration</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="finPaymentReference">Payment reference</label>
+            <input id="finPaymentReference" placeholder="Receipt or transaction reference">
+          </div>
+        </div>
+        <button class="btn primary" type="submit">Record confirmed payment</button>
+        <p id="finPaymentMessage" class="small muted"></p>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Payment records</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Reference</th><th>Method</th><th>Amount</th></tr></thead>
+          <tbody id="finPaymentTable"><tr><td colspan="4" class="empty">No payments yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPENSES -->
+  <div class="fin-panel" id="fin-expenses" hidden>
+    <div class="card">
+      <h3>Record business expense</h3>
+      <form id="finExpenseForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="finExpenseDescription">Description *</label>
+            <input id="finExpenseDescription" required placeholder="Transport, fuel, administration...">
+          </div>
+          <div class="field">
+            <label for="finExpenseAmount">Amount *</label>
+            <input id="finExpenseAmount" type="number" min="0.01" step="0.01" required>
+          </div>
+          <div class="field">
+            <label for="finExpenseCurrency">Currency</label>
+            <select id="finExpenseCurrency">
+              <option value="USD">USD</option>
+              <option value="ZAR">ZAR</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="finExpenseCategory">Category</label>
+            <select id="finExpenseCategory">
+              <option>Transport</option>
+              <option>Fuel</option>
+              <option>Customs administration</option>
+              <option>Staff</option>
+              <option>Office</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn primary" type="submit">Save expense</button>
+        <p id="finExpenseMessage" class="small muted"></p>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Expense history</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr></thead>
+          <tbody id="finExpenseTable"><tr><td colspan="4" class="empty">No expenses yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS -->
+  <div class="fin-panel" id="fin-transactions" hidden>
+    <div class="card">
+      <h3>Transaction history</h3>
+      <p class="small muted">Recorded payments and expenses.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th><th>Currency</th></tr></thead>
+          <tbody id="finTransactionTable"><tr><td colspan="5" class="empty">No transactions yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div class="fin-panel" id="fin-reports" hidden>
+    <div class="card">
+      <h3>Financial reports</h3>
+      <p class="small muted">Summary of recorded activity. USD and ZAR are reported separately, not converted.</p>
+      <div id="finReportContent">No financial data available yet.</div>
+      <button type="button" class="btn secondary" id="finExportReport">Export CSV report</button>
+      <p id="finReportMessage" class="small muted"></p>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="fin-panel" id="fin-settings" hidden>
+    <div class="card">
+      <h3>Payment provider connections</h3>
+      <p class="small muted">These providers are not connected yet. No payment button should imply a successful real transaction.</p>
+      <div class="provider-row"><strong>Paynow</strong><span>Coming later</span></div>
+      <div class="provider-row"><strong>EcoCash</strong><span>Coming later</span></div>
+      <div class="provider-row"><strong>Bank accounts</strong><span>Coming later</span></div>
+      <div class="provider-row"><strong>Other licensed providers</strong><span>To be assessed</span></div>
+    </div>
+    <div class="card">
+      <h3>Financial safety</h3>
+      <p class="small muted">This version does not hold, transfer, withdraw or collect real money. Wallet figures are simulated ledger calculations. Real financial services require an eligible regulated provider and applicable approvals.</p>
+    </div>
   </div>
 
 </section>
-
 
       <!-- REPORTS -->
 
@@ -2387,7 +2509,7 @@ if (page === "shipments") loadShipments();
 if (page === "tracking") loadTracking();
 if (page === "data-entry") loadDataEntryDrafts();
   if (page === "customers") loadCustomers();
-  if (page === "invoices") loadInvoices();
+  if (page === "invoices") loadFintechDashboard();
   
   if (page === "library") {
     loadDocuments();
@@ -3160,60 +3282,107 @@ if ($("customerProfileClose")) {
 }
 
 
+
 /* ==========================================
-   BORDERFLOW INVOICES AND PAYMENTS
+   BORDERFLOW FINTECH DASHBOARD
 ========================================== */
 
-let invoicesCache = [];
-let invoiceCustomersCache = [];
-let editingInvoiceId = null;
+let finInvoices = [];
+let finCustomers = [];
+let finPayments = [];
+let finExpenses = [];
+let finEditingInvoiceId = null;
 
+function finElement(id) {
+  return document.getElementById(id);
+}
 
-/* MESSAGES */
-
-function invoiceMessage(message, isError = false) {
-  const element = $("invoiceFormMessage");
+function finMessage(id, message, isError = false) {
+  const element = finElement(id);
   if (!element) return;
-
   element.textContent = message;
   element.style.color = isError ? "var(--red)" : "var(--muted)";
 }
 
-function invoiceListMessage(message, isError = false) {
-  const element = $("invoiceListMessage");
-  if (!element) return;
+function finMoney(amount, currency) {
+  const number = Number(amount || 0).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 
-  element.textContent = message;
-  element.style.color = isError ? "var(--red)" : "var(--muted)";
+  return currency === "ZAR" ? `R${number}` : `$${number}`;
+}
+
+function finTotals(payments, expenses) {
+  const result = { USD: 0, ZAR: 0 };
+
+  payments.forEach(item => {
+    if (result[item.currency] !== undefined && item.status !== "reversed") {
+      result[item.currency] += Number(item.amount || 0);
+    }
+  });
+
+  expenses.forEach(item => {
+    if (result[item.currency] !== undefined) {
+      result[item.currency] -= Number(item.amount || 0);
+    }
+  });
+
+  return result;
+}
+
+function finCurrencySummary(values) {
+  return `USD ${finMoney(values.USD, "USD")} · ZAR ${finMoney(values.ZAR, "ZAR")}`;
 }
 
 
-/* CUSTOMER DROPDOWN */
+/* DASHBOARD TABS */
 
-async function loadInvoiceCustomers() {
+function finShowTab(tabName) {
+  document.querySelectorAll(".fin-panel").forEach(panel => {
+    panel.hidden = panel.id !== `fin-${tabName}`;
+  });
+
+  document.querySelectorAll(".fin-tab").forEach(button => {
+    const active = button.dataset.finTab === tabName;
+    button.classList.toggle("primary", active);
+    button.classList.toggle("secondary", !active);
+  });
+}
+
+document.querySelectorAll(".fin-tab").forEach(button => {
+  button.addEventListener("click", () => {
+    finShowTab(button.dataset.finTab);
+  });
+});
+
+
+/* LOAD CUSTOMERS */
+
+async function finLoadCustomers() {
   if (!currentUser) return;
 
   const { data, error } = await db
     .from("bf_customers")
     .select("id, company_name")
     .eq("user_id", currentUser.id)
-    .order("company_name", { ascending: true });
+    .order("company_name");
 
   if (error) throw error;
 
-  invoiceCustomersCache = data || [];
+  finCustomers = data || [];
 
-  const select = $("invoiceCustomerSelect");
+  const select = finElement("finInvoiceCustomer");
   if (!select) return;
 
   select.replaceChildren();
 
-  const defaultOption = document.createElement("option");
-  defaultOption.value = "";
-  defaultOption.textContent = "Choose a customer (optional)";
-  select.appendChild(defaultOption);
+  const first = document.createElement("option");
+  first.value = "";
+  first.textContent = "Choose customer (optional)";
+  select.appendChild(first);
 
-  invoiceCustomersCache.forEach(customer => {
+  finCustomers.forEach(customer => {
     const option = document.createElement("option");
     option.value = customer.id;
     option.textContent = customer.company_name;
@@ -3222,231 +3391,65 @@ async function loadInvoiceCustomers() {
 }
 
 
-/* RESET FORM */
-
-function resetInvoiceForm() {
-  const form = $("invoiceForm");
-  if (form) form.reset();
-
-  editingInvoiceId = null;
-
-  if ($("invoiceFormTitle")) {
-    $("invoiceFormTitle").textContent = "Create an invoice";
-  }
-
-  if ($("invoiceSaveButton")) {
-    $("invoiceSaveButton").textContent = "Save invoice";
-  }
-
-  if ($("invoiceCancelEdit")) {
-    $("invoiceCancelEdit").style.display = "none";
-  }
-
-  invoiceMessage("");
-}
-
-
-/* STATISTICS */
-
-function updateInvoiceStatistics() {
-  const total = invoicesCache.length;
-
-  const paid = invoicesCache.filter(invoice =>
-    String(invoice.status || "").toLowerCase() === "paid"
-  ).length;
-
-  const unpaid = invoicesCache.filter(invoice =>
-    ["draft", "sent", "overdue"].includes(
-      String(invoice.status || "").toLowerCase()
-    )
-  ).length;
-
-  const today = new Date().toISOString().slice(0, 10);
-
-  const overdue = invoicesCache.filter(invoice => {
-    const status = String(invoice.status || "").toLowerCase();
-
-    return (
-      status !== "paid" &&
-      status !== "cancelled" &&
-      Boolean(invoice.due_date) &&
-      invoice.due_date < today
-    );
-  }).length;
-
-  if ($("invoiceTotalCount")) {
-    $("invoiceTotalCount").textContent = total;
-  }
-
-  if ($("invoicePaidCount")) {
-    $("invoicePaidCount").textContent = paid;
-  }
-
-  if ($("invoiceUnpaidCount")) {
-    $("invoiceUnpaidCount").textContent = unpaid;
-  }
-
-  if ($("invoiceOverdueCount")) {
-    $("invoiceOverdueCount").textContent = overdue;
-  }
-}
-
-
 /* LOAD INVOICES */
 
-async function loadInvoices() {
-  if (!currentUser) {
-    invoiceListMessage("Please log in to view invoices.", true);
-    return;
-  }
+async function finLoadInvoices() {
+  const { data, error } = await db
+    .from("bf_invoices")
+    .select("id,user_id,invoice_number,customer_name,customer_id,total,currency,due_date,status,created_at")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false });
 
-  invoiceListMessage("Loading invoices...");
+  if (error) throw error;
 
-  try {
-    await loadInvoiceCustomers();
-
-    const { data, error } = await db
-      .from("bf_invoices")
-      .select(`
-        id,
-        user_id,
-        invoice_number,
-        customer_name,
-        customer_id,
-        total,
-        due_date,
-        status,
-        created_at
-      `)
-      .eq("user_id", currentUser.id)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    invoicesCache = data || [];
-
-    updateInvoiceStatistics();
-    renderInvoices();
-
-    invoiceListMessage(
-      invoicesCache.length === 1
-        ? "1 invoice loaded."
-        : `${invoicesCache.length} invoices loaded.`
-    );
-
-  } catch (error) {
-    console.error("Invoice loading error:", error);
-
-    invoiceListMessage(
-      error.message || "Could not load invoices.",
-      true
-    );
-  }
+  finInvoices = data || [];
+  finRenderInvoices();
+  finPopulatePaymentInvoices();
 }
 
 
-/* DISPLAY INVOICES */
+/* RENDER INVOICES */
 
-function renderInvoices() {
-  const table = $("invoiceTable");
+function finRenderInvoices() {
+  const table = finElement("finInvoiceTable");
   if (!table) return;
 
-  const search = ($("invoiceSearch")?.value || "")
+  const search = (finElement("finInvoiceSearch")?.value || "")
     .trim()
     .toLowerCase();
 
-  const selectedStatus = (
-    $("invoiceStatusFilter")?.value || ""
-  ).toLowerCase();
-
-  const filtered = invoicesCache.filter(invoice => {
-    const searchable = [
+  const rows = finInvoices.filter(invoice => {
+    return [
       invoice.invoice_number,
       invoice.customer_name,
       invoice.status
-    ].join(" ").toLowerCase();
-
-    const matchesSearch = searchable.includes(search);
-
-    const matchesStatus = !selectedStatus ||
-      String(invoice.status || "").toLowerCase() === selectedStatus;
-
-    return matchesSearch && matchesStatus;
+    ].join(" ").toLowerCase().includes(search);
   });
 
-  if (!filtered.length) {
-    table.innerHTML = `
-      <tr>
-        <td colspan="6" class="empty">
-          ${
-            search || selectedStatus
-              ? "No matching invoices found."
-              : "No invoices yet. Create your first invoice above."
-          }
-        </td>
-      </tr>
-    `;
+  if (!rows.length) {
+    table.innerHTML =
+      '<tr><td colspan="6" class="empty">No matching invoices found.</td></tr>';
     return;
   }
 
-  table.innerHTML = filtered.map(invoice => {
-    const id = escapeHTML(invoice.id);
-    const number = escapeHTML(invoice.invoice_number || "Unnamed");
-    const customer = escapeHTML(invoice.customer_name || "Unknown customer");
-    const amount = Number(invoice.total || 0).toLocaleString(
-      undefined,
-      { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-    );
-    const dueDate = escapeHTML(invoice.due_date || "—");
-    const status = escapeHTML(invoice.status || "Draft");
-
-    const statusLower = String(invoice.status || "").toLowerCase();
-
-    const overdue =
-      invoice.due_date &&
+  table.innerHTML = rows.map(invoice => {
+    const overdue = invoice.due_date &&
       invoice.due_date < new Date().toISOString().slice(0, 10) &&
-      statusLower !== "paid" &&
-      statusLower !== "cancelled";
+      !["Paid", "Cancelled"].includes(invoice.status);
 
     return `
       <tr>
-        <td><strong>${number}</strong></td>
-        <td>${customer}</td>
-        <td>${amount}</td>
-        <td>${dueDate}</td>
-        <td>
-          ${overdue ? "Overdue (due date passed)" : status}
-        </td>
+        <td>${escapeHTML(invoice.invoice_number)}</td>
+        <td>${escapeHTML(invoice.customer_name)}</td>
+        <td>${finMoney(invoice.total, invoice.currency || "USD")}</td>
+        <td>${escapeHTML(invoice.due_date || "—")}</td>
+        <td>${overdue ? "Overdue" : escapeHTML(invoice.status || "Draft")}</td>
         <td>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-
-            <button
-              type="button"
-              class="btn secondary"
-              data-invoice-edit="${id}">
-              Edit
-            </button>
-
-            ${
-              statusLower !== "paid" && statusLower !== "cancelled"
-                ? `
-                  <button
-                    type="button"
-                    class="btn secondary"
-                    data-invoice-paid="${id}">
-                    Mark paid
-                  </button>
-                `
-                : ""
-            }
-
-            <button
-              type="button"
-              class="btn secondary"
-              data-invoice-delete="${id}">
-              Delete
-            </button>
-
+            <button type="button" class="btn secondary"
+              data-fin-edit="${escapeHTML(invoice.id)}">Edit</button>
+            <button type="button" class="btn secondary"
+              data-fin-delete="${escapeHTML(invoice.id)}">Delete</button>
           </div>
         </td>
       </tr>
@@ -3455,275 +3458,713 @@ function renderInvoices() {
 }
 
 
+/* RESET INVOICE FORM */
+
+function finResetInvoiceForm() {
+  finEditingInvoiceId = null;
+
+  finElement("finInvoiceForm")?.reset();
+
+  const title = finElement("finInvoiceFormTitle");
+  if (title) title.textContent = "Create invoice";
+
+  const button = finElement("finInvoiceSave");
+  if (button) button.textContent = "Save invoice";
+
+  const cancel = finElement("finInvoiceCancel");
+  if (cancel) cancel.hidden = true;
+
+  finMessage("finInvoiceMessage", "");
+}
+
+
 /* EDIT INVOICE */
 
-function editInvoice(invoiceId) {
-  const invoice = invoicesCache.find(
-    item => String(item.id) === String(invoiceId)
-  );
-
+function finEditInvoice(id) {
+  const invoice = finInvoices.find(item => item.id === id);
   if (!invoice) return;
 
-  editingInvoiceId = invoice.id;
+  finEditingInvoiceId = invoice.id;
 
-  $("invoiceNumber").value = invoice.invoice_number || "";
-  $("invoiceCustomerName").value = invoice.customer_name || "";
-  $("invoiceTotal").value = invoice.total ?? "";
-  $("invoiceDueDate").value = invoice.due_date || "";
-  $("invoiceStatus").value = invoice.status || "Draft";
+  finElement("finInvoiceNumber").value = invoice.invoice_number || "";
+  finElement("finInvoiceCustomer").value = invoice.customer_id || "";
+  finElement("finInvoiceName").value = invoice.customer_name || "";
+  finElement("finInvoiceAmount").value = invoice.total || "";
+  finElement("finInvoiceCurrency").value = invoice.currency || "USD";
+  finElement("finInvoiceDue").value = invoice.due_date || "";
+  finElement("finInvoiceStatus").value = invoice.status || "Draft";
 
-  $("invoiceCustomerSelect").value = invoice.customer_id || "";
+  finElement("finInvoiceFormTitle").textContent = "Edit invoice";
+  finElement("finInvoiceSave").textContent = "Update invoice";
+  finElement("finInvoiceCancel").hidden = false;
 
-  $("invoiceFormTitle").textContent = "Edit invoice";
-  $("invoiceSaveButton").textContent = "Update invoice";
-  $("invoiceCancelEdit").style.display = "inline-block";
-
-  invoiceMessage("You are editing an existing invoice.");
-
-  $("invoiceNumber").focus();
+  finShowTab("invoices");
 }
 
 
 /* SAVE INVOICE */
 
-async function saveInvoice(event) {
+async function finSaveInvoice(event) {
   event.preventDefault();
 
-  if (!currentUser) {
-    invoiceMessage("Please log in before saving invoices.", true);
+  if (!currentUser) return;
+
+  const invoiceNumber = finElement("finInvoiceNumber").value.trim();
+  const customerName = finElement("finInvoiceName").value.trim();
+  const customerId = finElement("finInvoiceCustomer").value || null;
+  const amount = Number(finElement("finInvoiceAmount").value);
+  const currency = finElement("finInvoiceCurrency").value;
+
+  if (!invoiceNumber || !customerName || !Number.isFinite(amount) || amount <= 0) {
+    finMessage("finInvoiceMessage", "Enter a valid invoice number, customer and amount.", true);
     return;
   }
 
-  const invoiceNumber = $("invoiceNumber").value.trim();
-  const customerName = $("invoiceCustomerName").value.trim();
-  const customerId = $("invoiceCustomerSelect").value || null;
-  const total = Number($("invoiceTotal").value);
-  const dueDate = $("invoiceDueDate").value || null;
-  const status = $("invoiceStatus").value;
-
-  const button = $("invoiceSaveButton");
-
-  if (!invoiceNumber || !customerName) {
-    invoiceMessage(
-      "Please enter an invoice number and customer name.",
-      true
-    );
-    return;
-  }
-
-  if (!Number.isFinite(total) || total <= 0) {
-    invoiceMessage("Enter a valid invoice amount greater than zero.", true);
-    return;
-  }
-
+  const button = finElement("finInvoiceSave");
   setBusy(button, true, "Saving...");
 
-  invoiceMessage("Saving invoice information...");
-
   try {
-    const invoiceData = {
+    const record = {
       invoice_number: invoiceNumber,
       customer_name: customerName,
       customer_id: customerId,
-      total,
-      due_date: dueDate,
-      status
+      total: amount,
+      currency,
+      due_date: finElement("finInvoiceDue").value || null,
+      status: finElement("finInvoiceStatus").value
     };
 
     let result;
 
-    if (editingInvoiceId) {
+    if (finEditingInvoiceId) {
       result = await db
         .from("bf_invoices")
-        .update(invoiceData)
-        .eq("id", editingInvoiceId)
+        .update(record)
+        .eq("id", finEditingInvoiceId)
         .eq("user_id", currentUser.id)
         .select("id")
         .maybeSingle();
-
     } else {
       result = await db
         .from("bf_invoices")
-        .insert({
-          ...invoiceData,
-          user_id: currentUser.id
-        })
+        .insert({ ...record, user_id: currentUser.id })
         .select("id")
         .single();
     }
 
     if (result.error) throw result.error;
+    if (!result.data) throw new Error("Invoice was not saved.");
 
-    if (!result.data) {
-      throw new Error(
-        "No invoice was saved. Check your database permissions."
-      );
-    }
-
-    const wasEditing = Boolean(editingInvoiceId);
-
-    resetInvoiceForm();
-
-    await loadInvoices();
-
-    toast(
-      wasEditing
-        ? "Invoice updated successfully."
-        : "Invoice saved successfully."
-    );
+    finResetInvoiceForm();
+    await finLoadInvoices();
+    finUpdateDashboard();
+    toast("Invoice saved successfully.");
 
   } catch (error) {
-    console.error("Invoice saving error:", error);
-
-    invoiceMessage(
-      error.message || "Could not save invoice.",
-      true
-    );
-
+    console.error("FinTech invoice error:", error);
+    finMessage("finInvoiceMessage", error.message, true);
   } finally {
     setBusy(button, false);
   }
 }
 
 
-/* MARK INVOICE AS PAID */
-
-async function markInvoicePaid(invoiceId) {
-  if (!currentUser) return;
-
-  const confirmed = window.confirm(
-    "Have you verified that this invoice has actually been paid?"
-  );
-
-  if (!confirmed) return;
-
-  try {
-    const { data, error } = await db
-      .from("bf_invoices")
-      .update({ status: "Paid" })
-      .eq("id", invoiceId)
-      .eq("user_id", currentUser.id)
-      .select("id")
-      .maybeSingle();
-
-    if (error) throw error;
-
-    if (!data) {
-      throw new Error("Invoice status was not updated.");
-    }
-
-    await loadInvoices();
-
-    toast("Invoice marked as paid.");
-
-  } catch (error) {
-    console.error("Invoice payment status error:", error);
-    toast(error.message || "Could not update payment status.");
-  }
-}
-
-
 /* DELETE INVOICE */
 
-async function deleteInvoice(invoiceId) {
-  if (!currentUser) return;
-
-  const invoice = invoicesCache.find(
-    item => String(item.id) === String(invoiceId)
-  );
-
+async function finDeleteInvoice(id) {
+  const invoice = finInvoices.find(item => item.id === id);
   if (!invoice) return;
 
-  const confirmed = window.confirm(
-    `Delete invoice ${invoice.invoice_number}? This cannot be undone.`
-  );
-
-  if (!confirmed) return;
+  if (!window.confirm(`Delete invoice ${invoice.invoice_number}?`)) return;
 
   try {
     const { data, error } = await db
       .from("bf_invoices")
       .delete()
-      .eq("id", invoiceId)
+      .eq("id", id)
       .eq("user_id", currentUser.id)
       .select("id");
 
     if (error) throw error;
+    if (!data?.length) throw new Error("Invoice was not deleted.");
 
-    if (!data || data.length === 0) {
-      throw new Error("Invoice was not deleted.");
-    }
+    if (finEditingInvoiceId === id) finResetInvoiceForm();
 
-    if (String(editingInvoiceId) === String(invoiceId)) {
-      resetInvoiceForm();
-    }
-
-    await loadInvoices();
-
-    toast("Invoice deleted successfully.");
+    await finLoadInvoices();
+    finUpdateDashboard();
+    toast("Invoice deleted.");
 
   } catch (error) {
-    console.error("Invoice deletion error:", error);
     toast(error.message || "Could not delete invoice.");
   }
 }
 
 
-/* INVOICE EVENT LISTENERS */
+/* LOAD PAYMENT RECORDS */
 
-if ($("invoiceForm")) {
-  $("invoiceForm").addEventListener("submit", saveInvoice);
+async function finLoadPayments() {
+  const { data, error } = await db
+    .from("bf_financial_payments")
+    .select("id,invoice_id,amount,currency,payment_method,payment_reference,status,created_at")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  finPayments = data || [];
+  finRenderPayments();
 }
 
-if ($("invoiceRefresh")) {
-  $("invoiceRefresh").addEventListener("click", loadInvoices);
+
+/* PAYMENT INVOICE DROPDOWN */
+
+function finPopulatePaymentInvoices() {
+  const select = finElement("finPaymentInvoice");
+  if (!select) return;
+
+  const previous = select.value;
+  select.replaceChildren();
+
+  const first = document.createElement("option");
+  first.value = "";
+  first.textContent = "Select invoice (optional)";
+  select.appendChild(first);
+
+  finInvoices
+    .filter(invoice => !["Paid", "Cancelled"].includes(invoice.status))
+    .forEach(invoice => {
+      const option = document.createElement("option");
+      option.value = invoice.id;
+      option.textContent =
+        `${invoice.invoice_number} — ${invoice.customer_name}`;
+      select.appendChild(option);
+    });
+
+  if (finInvoices.some(invoice => invoice.id === previous)) {
+    select.value = previous;
+  }
 }
 
-if ($("invoiceSearch")) {
-  $("invoiceSearch").addEventListener("input", renderInvoices);
+
+/* RECORD PAYMENT */
+
+async function finSavePayment(event) {
+  event.preventDefault();
+
+  if (!currentUser) return;
+
+  const invoiceId = finElement("finPaymentInvoice").value || null;
+  const amount = Number(finElement("finPaymentAmount").value);
+  const currency = finElement("finPaymentCurrency").value;
+  const method = finElement("finPaymentMethod").value;
+  const reference = finElement("finPaymentReference").value.trim();
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    finMessage("finPaymentMessage", "Enter a valid payment amount.", true);
+    return;
+  }
+
+  const invoice = invoiceId
+    ? finInvoices.find(item => item.id === invoiceId)
+    : null;
+
+  if (invoice && invoice.currency !== currency) {
+    finMessage("finPaymentMessage", "Payment currency must match the invoice currency.", true);
+    return;
+  }
+
+  if (!window.confirm(
+    "Have you independently confirmed that this payment was received? This records it; it does not collect money."
+  )) return;
+
+  try {
+    const { error } = await db
+      .from("bf_financial_payments")
+      .insert({
+        user_id: currentUser.id,
+        invoice_id: invoiceId,
+        amount,
+        currency,
+        payment_method: method,
+        payment_reference: reference || null,
+        status: "recorded"
+      });
+
+    if (error) throw error;
+
+    await finLoadPayments();
+
+    if (invoice) {
+      const { data: payments, error: paymentError } = await db
+        .from("bf_financial_payments")
+        .select("amount,status")
+        .eq("user_id", currentUser.id)
+        .eq("invoice_id", invoice.id);
+
+      if (paymentError) throw paymentError;
+
+      const paidTotal = (payments || [])
+        .filter(item => item.status !== "reversed")
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+      if (paidTotal >= Number(invoice.total)) {
+        const { error: updateError } = await db
+          .from("bf_invoices")
+          .update({ status: "Paid" })
+          .eq("id", invoice.id)
+          .eq("user_id", currentUser.id);
+
+        if (updateError) throw updateError;
+      }
+    }
+
+    finElement("finPaymentForm").reset();
+    await finLoadInvoices();
+    await finUpdateDashboard();
+
+    finMessage("finPaymentMessage", "Payment record saved.");
+    toast("Payment recorded.");
+
+  } catch (error) {
+    console.error("FinTech payment error:", error);
+    finMessage("finPaymentMessage", error.message, true);
+  }
 }
 
-if ($("invoiceStatusFilter")) {
-  $("invoiceStatusFilter").addEventListener("change", renderInvoices);
+
+/* DISPLAY PAYMENTS */
+
+function finRenderPayments() {
+  const table = finElement("finPaymentTable");
+  if (!table) return;
+
+  if (!finPayments.length) {
+    table.innerHTML = '<tr><td colspan="4" class="empty">No payments recorded.</td></tr>';
+    return;
+  }
+
+  table.innerHTML = finPayments.map(item => `
+    <tr>
+      <td>${escapeHTML(new Date(item.created_at).toLocaleDateString())}</td>
+      <td>${escapeHTML(item.payment_reference || "—")}</td>
+      <td>${escapeHTML(item.payment_method)}</td>
+      <td>${finMoney(item.amount, item.currency)}</td>
+    </tr>
+  `).join("");
 }
 
-if ($("invoiceCancelEdit")) {
-  $("invoiceCancelEdit").addEventListener("click", resetInvoiceForm);
+
+/* LOAD EXPENSES */
+
+async function finLoadExpenses() {
+  const { data, error } = await db
+    .from("bf_financial_expenses")
+    .select("id,description,category,amount,currency,created_at")
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  finExpenses = data || [];
+  finRenderExpenses();
 }
 
-if ($("invoiceCustomerSelect")) {
-  $("invoiceCustomerSelect").addEventListener("change", event => {
-    const customer = invoiceCustomersCache.find(
-      item => String(item.id) === String(event.target.value)
-    );
 
+/* RECORD EXPENSE */
+
+async function finSaveExpense(event) {
+  event.preventDefault();
+
+  if (!currentUser) return;
+
+  const description = finElement("finExpenseDescription").value.trim();
+  const amount = Number(finElement("finExpenseAmount").value);
+  const currency = finElement("finExpenseCurrency").value;
+  const category = finElement("finExpenseCategory").value;
+
+  if (!description || !Number.isFinite(amount) || amount <= 0) {
+    finMessage("finExpenseMessage", "Enter a description and a valid amount.", true);
+    return;
+  }
+
+  try {
+    const { error } = await db
+      .from("bf_financial_expenses")
+      .insert({
+        user_id: currentUser.id,
+        description,
+        amount,
+        currency,
+        category
+      });
+
+    if (error) throw error;
+
+    finElement("finExpenseForm").reset();
+    await finLoadExpenses();
+    await finUpdateDashboard();
+
+    finMessage("finExpenseMessage", "Expense saved successfully.");
+    toast("Expense recorded.");
+
+  } catch (error) {
+    console.error("FinTech expense error:", error);
+    finMessage("finExpenseMessage", error.message, true);
+  }
+}
+
+
+/* DISPLAY EXPENSES */
+
+function finRenderExpenses() {
+  const table = finElement("finExpenseTable");
+  if (!table) return;
+
+  if (!finExpenses.length) {
+    table.innerHTML = '<tr><td colspan="4" class="empty">No expenses recorded.</td></tr>';
+    return;
+  }
+
+  table.innerHTML = finExpenses.map(item => `
+    <tr>
+      <td>${escapeHTML(new Date(item.created_at).toLocaleDateString())}</td>
+      <td>${escapeHTML(item.description)}</td>
+      <td>${escapeHTML(item.category)}</td>
+      <td>${finMoney(item.amount, item.currency)}</td>
+    </tr>
+  `).join("");
+}
+
+
+/* UPDATE FINANCIAL DASHBOARD */
+
+async function finUpdateDashboard() {
+  const totals = finTotals(finPayments, finExpenses);
+
+  const received = { USD: 0, ZAR: 0 };
+  const expenses = { USD: 0, ZAR: 0 };
+  const outstanding = { USD: 0, ZAR: 0 };
+
+  finPayments.forEach(item => {
+    if (item.status !== "reversed" && received[item.currency] !== undefined) {
+      received[item.currency] += Number(item.amount || 0);
+    }
+  });
+
+  finExpenses.forEach(item => {
+    if (expenses[item.currency] !== undefined) {
+      expenses[item.currency] += Number(item.amount || 0);
+    }
+  });
+
+  finInvoices.forEach(invoice => {
+    if (!["Paid", "Cancelled"].includes(invoice.status)) {
+      if (outstanding[invoice.currency || "USD"] !== undefined) {
+        outstanding[invoice.currency || "USD"] += Number(invoice.total || 0);
+      }
+    }
+  });
+
+  if (finElement("finWalletBalance")) {
+    finElement("finWalletBalance").textContent = finCurrencySummary(totals);
+  }
+
+  if (finElement("finWalletUSD")) {
+    finElement("finWalletUSD").textContent = finMoney(totals.USD, "USD");
+  }
+
+  if (finElement("finWalletZAR")) {
+    finElement("finWalletZAR").textContent = finMoney(totals.ZAR, "ZAR");
+  }
+
+  if (finElement("finOutstanding")) {
+    finElement("finOutstanding").textContent = finCurrencySummary(outstanding);
+  }
+
+  if (finElement("finReceived")) {
+    finElement("finReceived").textContent = finCurrencySummary(received);
+  }
+
+  if (finElement("finExpenses")) {
+    finElement("finExpenses").textContent = finCurrencySummary(expenses);
+  }
+
+  if (finElement("finInvoiceCount")) {
+    finElement("finInvoiceCount").textContent = finInvoices.length;
+  }
+
+  if (finElement("finPaymentCount")) {
+    finElement("finPaymentCount").textContent = finPayments.length;
+  }
+
+  if (finElement("finExpenseCount")) {
+    finElement("finExpenseCount").textContent = finExpenses.length;
+  }
+
+  finRenderTransactions();
+  finRenderRecentActivity();
+  finRenderReports();
+}
+
+
+/* TRANSACTION HISTORY */
+
+function finRenderTransactions() {
+  const table = finElement("finTransactionTable");
+  const walletTable = finElement("finWalletActivity");
+
+  const records = [
+    ...finPayments.map(item => ({
+      date: item.created_at,
+      type: "Payment received",
+      description: item.payment_reference || item.payment_method,
+      amount: item.amount,
+      currency: item.currency
+    })),
+    ...finExpenses.map(item => ({
+      date: item.created_at,
+      type: "Expense",
+      description: item.description,
+      amount: item.amount,
+      currency: item.currency
+    }))
+  ].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  if (table) {
+    table.innerHTML = records.length ? records.map(item => `
+      <tr>
+        <td>${escapeHTML(new Date(item.date).toLocaleDateString())}</td>
+        <td>${escapeHTML(item.type)}</td>
+        <td>${escapeHTML(item.description)}</td>
+        <td>${finMoney(item.amount, item.currency)}</td>
+        <td>${escapeHTML(item.currency)}</td>
+      </tr>
+    `).join("") : '<tr><td colspan="5" class="empty">No transactions yet.</td></tr>';
+  }
+
+  if (walletTable) {
+    walletTable.innerHTML = records.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Activity</th><th>Amount</th></tr></thead>
+          <tbody>
+            ${records.slice(0, 10).map(item => `
+              <tr>
+                <td>${escapeHTML(new Date(item.date).toLocaleDateString())}</td>
+                <td>${escapeHTML(item.type)}</td>
+                <td>${finMoney(item.amount, item.currency)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    ` : '<p class="empty">No wallet activity yet.</p>';
+  }
+}
+
+
+/* RECENT ACTIVITY */
+
+function finRenderRecentActivity() {
+  const target = finElement("finRecentActivity");
+  if (!target) return;
+
+  const records = [
+    ...finPayments.map(item => ({
+      date: item.created_at,
+      label: `Payment received — ${item.payment_method}`,
+      amount: finMoney(item.amount, item.currency)
+    })),
+    ...finExpenses.map(item => ({
+      date: item.created_at,
+      label: `Expense — ${item.description}`,
+      amount: finMoney(item.amount, item.currency)
+    }))
+  ].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  target.innerHTML = records.length ? records.slice(0, 8).map(item => `
+    <div class="provider-row">
+      <span>${escapeHTML(item.label)}<br>
+        <small>${escapeHTML(new Date(item.date).toLocaleDateString())}</small>
+      </span>
+      <strong>${escapeHTML(item.amount)}</strong>
+    </div>
+  `).join("") : "No financial activity yet.";
+}
+
+
+/* FINANCIAL REPORTS */
+
+function finRenderReports() {
+  const target = finElement("finReportContent");
+  if (!target) return;
+
+  const received = { USD: 0, ZAR: 0 };
+  const expenses = { USD: 0, ZAR: 0 };
+
+  finPayments.forEach(item => {
+    if (item.status !== "reversed" && received[item.currency] !== undefined) {
+      received[item.currency] += Number(item.amount || 0);
+    }
+  });
+
+  finExpenses.forEach(item => {
+    if (expenses[item.currency] !== undefined) {
+      expenses[item.currency] += Number(item.amount || 0);
+    }
+  });
+
+  const net = {
+    USD: received.USD - expenses.USD,
+    ZAR: received.ZAR - expenses.ZAR
+  };
+
+  target.innerHTML = `
+    <div class="grid-3">
+      <div class="stat-card">
+        <div class="stat-label">Received</div>
+        <div class="stat-value">${escapeHTML(finCurrencySummary(received))}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Expenses</div>
+        <div class="stat-value">${escapeHTML(finCurrencySummary(expenses))}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Net recorded activity</div>
+        <div class="stat-value">${escapeHTML(finCurrencySummary(net))}</div>
+      </div>
+    </div>
+    <p class="small muted">These figures are based on records entered into BorderFlow. They are not bank statements or verified account balances.</p>
+  `;
+}
+
+
+/* CSV REPORT EXPORT */
+
+function finExportCSV() {
+  const rows = [
+    ["Date", "Type", "Description", "Amount", "Currency"]
+  ];
+
+  finPayments.forEach(item => {
+    rows.push([
+      item.created_at,
+      "Payment received",
+      item.payment_reference || item.payment_method,
+      item.amount,
+      item.currency
+    ]);
+  });
+
+  finExpenses.forEach(item => {
+    rows.push([
+      item.created_at,
+      "Expense",
+      item.description,
+      item.amount,
+      item.currency
+    ]);
+  });
+
+  const csv = rows.map(row =>
+    row.map(value =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`
+    ).join(",")
+  ).join("\r\n");
+
+  const blob = new Blob([csv], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "borderflow-financial-report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+
+  finMessage("finReportMessage", "CSV report exported.");
+}
+
+
+/* LOAD COMPLETE FINTECH DASHBOARD */
+
+async function loadFintechDashboard() {
+  if (!currentUser) {
+    toast("Please log in to use FinTech.");
+    return;
+  }
+
+  try {
+    finShowTab("overview");
+
+    await finLoadCustomers();
+    await finLoadInvoices();
+    await finLoadPayments();
+    await finLoadExpenses();
+    await finUpdateDashboard();
+
+  } catch (error) {
+    console.error("FinTech dashboard loading error:", error);
+    toast(error.message || "Could not load the financial dashboard.");
+  }
+}
+
+
+/* EVENT LISTENERS */
+
+if (finElement("finInvoiceForm")) {
+  finElement("finInvoiceForm").addEventListener("submit", finSaveInvoice);
+}
+
+if (finElement("finInvoiceCancel")) {
+  finElement("finInvoiceCancel").addEventListener("click", finResetInvoiceForm);
+}
+
+if (finElement("finInvoiceSearch")) {
+  finElement("finInvoiceSearch").addEventListener("input", finRenderInvoices);
+}
+
+if (finElement("finInvoiceCustomer")) {
+  finElement("finInvoiceCustomer").addEventListener("change", event => {
+    const customer = finCustomers.find(item => item.id === event.target.value);
     if (customer) {
-      $("invoiceCustomerName").value = customer.company_name || "";
+      finElement("finInvoiceName").value = customer.company_name || "";
     }
   });
 }
 
-if ($("invoiceTable")) {
-  $("invoiceTable").addEventListener("click", event => {
-    const editButton = event.target.closest("[data-invoice-edit]");
-    const paidButton = event.target.closest("[data-invoice-paid]");
-    const deleteButton = event.target.closest("[data-invoice-delete]");
+if (finElement("finInvoiceTable")) {
+  finElement("finInvoiceTable").addEventListener("click", event => {
+    const edit = event.target.closest("[data-fin-edit]");
+    const remove = event.target.closest("[data-fin-delete]");
 
-    if (editButton) {
-      editInvoice(editButton.dataset.invoiceEdit);
-      return;
-    }
-
-    if (paidButton) {
-      markInvoicePaid(paidButton.dataset.invoicePaid);
-      return;
-    }
-
-    if (deleteButton) {
-      deleteInvoice(deleteButton.dataset.invoiceDelete);
-    }
+    if (edit) finEditInvoice(edit.dataset.finEdit);
+    if (remove) finDeleteInvoice(remove.dataset.finDelete);
   });
 }
+
+if (finElement("finPaymentForm")) {
+  finElement("finPaymentForm").addEventListener("submit", finSavePayment);
+}
+
+if (finElement("finPaymentInvoice")) {
+  finElement("finPaymentInvoice").addEventListener("change", event => {
+    const invoice = finInvoices.find(item => item.id === event.target.value);
+    if (invoice) finElement("finPaymentCurrency").value = invoice.currency || "USD";
+  });
+}
+
+if (finElement("finExpenseForm")) {
+  finElement("finExpenseForm").addEventListener("submit", finSaveExpense);
+}
+
+if (finElement("finExportReport")) {
+  finElement("finExportReport").addEventListener("click", finExportCSV);
+}
+
+/* END BORDERFLOW FINTECH DASHBOARD */
+
 
 /* BORDERFLOW AI AGENT REGISTRY */
 
