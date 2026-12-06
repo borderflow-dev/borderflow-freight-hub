@@ -1952,20 +1952,541 @@ pre{
   </p>
 </section>
  
-      <!-- CUSTOMS -->
+  
+<!-- BORDERFLOW CUSTOMS MANAGEMENT -->
+<section class="page" id="page-customs">
 
-      <section class="page" id="page-customs">
-        <h1 class="page-title">Customs Management</h1>
-        <p class="page-subtitle">Organise document checks and customs-related operational work.</p>
-        <div class="card">
-          <h3>Document preparation</h3>
-          <p class="muted">Use the AI Document Checker to review commercial invoices, packing lists, bills of lading, certificates of origin and customs declarations.</p>
-          <button class="btn" onclick="navigate('checker')">Open Document Checker</button>
-          <hr>
-          <h3>Government system connections</h3>
-          <p class="muted small">Direct ASYCUDA or other government customs submission is not connected in this version. BorderFlow must not claim that a customs declaration has been officially submitted or cleared unless an authorised integration confirms it.</p>
+<style>
+#page-customs .cm-wrap{display:grid;gap:20px}
+#page-customs .cm-hero{background:linear-gradient(120deg,#101d35,#204d91);color:white;padding:25px;border-radius:16px}
+#page-customs .cm-hero p{color:#d7e5ff;margin-bottom:0}
+#page-customs .cm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#page-customs .cm-stat{background:white;border:1px solid #e8edf5;border-radius:13px;padding:17px}
+#page-customs .cm-stat small{color:#68758a}
+#page-customs .cm-number{font-size:28px;font-weight:800;color:#142746;margin-top:8px}
+#page-customs .cm-card{background:white;border:1px solid #e8edf5;border-radius:14px;padding:20px}
+#page-customs .cm-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+#page-customs .cm-muted{color:#718096;font-size:13px}
+#page-customs .cm-workflow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+#page-customs .cm-step{background:#f3f6fc;border:1px solid #dfe7f3;border-radius:10px;padding:13px;text-align:center;font-size:13px;font-weight:650}
+#page-customs .cm-step span{display:block;font-size:22px;margin-bottom:7px}
+#page-customs .cm-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#page-customs .cm-fields label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
+#page-customs .cm-fields input,#page-customs .cm-fields select,#page-customs .cm-fields textarea,#page-customs .cm-search{width:100%;padding:11px;border:1px solid #dce3ed;border-radius:8px;background:white;color:#17243a}
+#page-customs .cm-fields textarea{min-height:75px}
+#page-customs .cm-full{grid-column:1/-1}
+#page-customs .cm-button{border:0;border-radius:8px;padding:10px 16px;background:#2864e8;color:white;font-weight:650;cursor:pointer}
+#page-customs .cm-button.secondary{background:#edf2fa;color:#203653}
+#page-customs .cm-button:disabled{opacity:.5;cursor:not-allowed}
+#page-customs .cm-table-wrap{overflow-x:auto}
+#page-customs table{width:100%;border-collapse:collapse;min-width:650px}
+#page-customs th,#page-customs td{padding:12px;text-align:left;border-bottom:1px solid #edf0f5;font-size:13px}
+#page-customs th{color:#637187;background:#f8faff}
+#page-customs .cm-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#edf2ff;color:#3157a3;font-size:11px;font-weight:700}
+#page-customs .cm-status.ready{background:#e5f8ed;color:#167443}
+#page-customs .cm-status.review{background:#fff3dc;color:#94600b}
+#page-customs .cm-status.draft{background:#edf2fa;color:#56657b}
+#page-customs .cm-bars{display:grid;gap:13px}
+#page-customs .cm-bar-row{display:grid;grid-template-columns:130px 1fr 35px;align-items:center;gap:10px;font-size:13px}
+#page-customs .cm-bar{height:11px;background:#edf1f7;border-radius:20px;overflow:hidden}
+#page-customs .cm-fill{height:100%;border-radius:20px;background:#2864e8}
+#page-customs .cm-alert{padding:12px;border-radius:9px;background:#fff7e8;color:#805614;font-size:13px}
+#page-customs .cm-message{font-size:13px;margin-top:10px}
+@media(max-width:800px){
+ #page-customs .cm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page-customs .cm-workflow{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ #page-customs .cm-fields{grid-template-columns:1fr}
+ #page-customs .cm-full{grid-column:auto}
+ #page-customs .cm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page-customs .cm-card{padding:14px}
+}
+</style>
+
+<div class="cm-wrap">
+
+  <div class="cm-hero">
+    <h1>Customs Management</h1>
+    <p>One workspace for shipment documentation, customs preparation and declaration tracking.</p>
+    <p style="margin-top:15px;font-size:12px">BORDERFLOW • CUSTOMS OPERATIONS CENTRE</p>
+  </div>
+
+  <div class="cm-grid">
+    <div class="cm-stat">
+      <small>Total shipments</small>
+      <div class="cm-number" id="cmShipments">0</div>
+      <small>Recorded shipments</small>
+    </div>
+    <div class="cm-stat">
+      <small>Declaration drafts</small>
+      <div class="cm-number" id="cmDeclarations">0</div>
+      <small>Saved declarations</small>
+    </div>
+    <div class="cm-stat">
+      <small>Documents</small>
+      <div class="cm-number" id="cmDocuments">0</div>
+      <small>Uploaded documents</small>
+    </div>
+    <div class="cm-stat">
+      <small>Needs review</small>
+      <div class="cm-number" id="cmReview">0</div>
+      <small>Document checks requiring attention</small>
+    </div>
+  </div>
+
+  <div class="cm-card">
+    <div class="cm-heading">
+      <div>
+        <h3>Customs workflow</h3>
+        <p class="cm-muted">A clear path from shipment registration to confirmed clearance.</p>
+      </div>
+      <span class="cm-status">OPERATIONS FLOW</span>
+    </div>
+    <div class="cm-workflow">
+      <div class="cm-step"><span>🚛</span>Shipment registered</div>
+      <div class="cm-step"><span>📄</span>Documents collected</div>
+      <div class="cm-step"><span>🤖</span>AI document review</div>
+      <div class="cm-step"><span>📝</span>Declaration prepared</div>
+      <div class="cm-step"><span>✅</span>External confirmation</div>
+    </div>
+    <p class="cm-muted" style="margin-top:12px">The final stage requires confirmation from an authorised external customs system or official source.</p>
+  </div>
+
+  <div class="cm-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="cm-card">
+      <h3>Declaration status</h3>
+      <p class="cm-muted">Your saved declaration drafts by status.</p>
+      <div class="cm-bars" id="cmStatusChart"></div>
+    </div>
+    <div class="cm-card">
+      <h3>Document readiness</h3>
+      <p class="cm-muted">Documents recorded in BorderFlow.</p>
+      <div class="cm-bars" id="cmDocumentChart"></div>
+    </div>
+  </div>
+
+  <div class="cm-card">
+    <div class="cm-heading">
+      <div>
+        <h3 id="cmFormTitle">Create customs declaration draft</h3>
+        <p class="cm-muted">Prepare a declaration using information from a shipment.</p>
+      </div>
+      <span class="cm-status draft">DRAFT WORKSPACE</span>
+    </div>
+
+    <form id="cmDeclarationForm">
+      <div class="cm-fields">
+
+        <div>
+          <label for="cmShipment">Shipment reference *</label>
+          <select id="cmShipment" required>
+            <option value="">Select shipment</option>
+          </select>
         </div>
-      </section>
+
+        <div>
+          <label for="cmType">Declaration type *</label>
+          <select id="cmType" required>
+            <option value="Import">Import</option>
+            <option value="Export">Export</option>
+            <option value="Transit">Transit</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="cmOrigin">Origin country</label>
+          <input id="cmOrigin" placeholder="Example: Zimbabwe">
+        </div>
+
+        <div>
+          <label for="cmDestination">Destination country</label>
+          <input id="cmDestination" placeholder="Example: South Africa">
+        </div>
+
+        <div>
+          <label for="cmOffice">Customs office</label>
+          <input id="cmOffice" placeholder="Example: Beitbridge">
+        </div>
+
+        <div>
+          <label for="cmHsCode">HS code (unverified)</label>
+          <input id="cmHsCode" placeholder="Enter proposed HS code">
+        </div>
+
+        <div class="cm-full">
+          <label for="cmGoods">Goods description *</label>
+          <textarea id="cmGoods" required placeholder="Describe the goods being transported"></textarea>
+        </div>
+
+        <div>
+          <label for="cmPackages">Number of packages</label>
+          <input id="cmPackages" type="number" min="0" step="1">
+        </div>
+
+        <div>
+          <label for="cmCurrency">Currency</label>
+          <select id="cmCurrency">
+            <option value="">Select currency</option>
+            <option value="USD">USD</option>
+            <option value="ZAR">ZAR</option>
+            <option value="ZIG">ZiG</option>
+            <option value="EUR">EUR</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="cmGross">Gross weight (kg)</label>
+          <input id="cmGross" type="number" min="0" step="0.01">
+        </div>
+
+        <div>
+          <label for="cmNet">Net weight (kg)</label>
+          <input id="cmNet" type="number" min="0" step="0.01">
+        </div>
+
+        <div>
+          <label for="cmValue">Goods value</label>
+          <input id="cmValue" type="number" min="0" step="0.01">
+        </div>
+
+        <div>
+          <label for="cmNotes">Notes</label>
+          <input id="cmNotes" placeholder="Additional preparation notes">
+        </div>
+
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+        <button class="cm-button" id="cmSave" type="submit">Save declaration draft</button>
+        <button class="cm-button secondary" id="cmCancel" type="button" style="display:none">Cancel editing</button>
+        <button class="cm-button secondary" id="cmReset" type="reset">Clear form</button>
+      </div>
+
+      <p class="cm-message" id="cmFormMessage"></p>
+    </form>
+  </div>
+
+  <div class="cm-card">
+    <div class="cm-heading">
+      <div>
+        <h3>Declaration register</h3>
+        <p class="cm-muted">Review and manage your saved declaration drafts.</p>
+      </div>
+      <button class="cm-button secondary" id="cmRefresh" type="button">↻ Refresh data</button>
+    </div>
+
+    <input class="cm-search" id="cmSearch" type="search" placeholder="Search shipment reference, goods or status...">
+
+    <div class="cm-table-wrap" style="margin-top:14px">
+      <table>
+        <thead>
+          <tr>
+            <th>Shipment</th>
+            <th>Type</th>
+            <th>Goods</th>
+            <th>HS code</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="cmDeclarationRows">
+          <tr><td colspan="6">Loading declarations...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cm-muted" id="cmListMessage"></p>
+  </div>
+
+  <div class="cm-card">
+    <h3>Document compliance centre</h3>
+    <p class="cm-muted">Document records and AI checks from your existing BorderFlow database.</p>
+    <div id="cmCompliance" class="cm-alert">Loading document review information...</div>
+    <div class="cm-table-wrap" style="margin-top:14px">
+      <table>
+        <thead>
+          <tr><th>Shipment</th><th>Document</th><th>Document type</th><th>Status</th></tr>
+        </thead>
+        <tbody id="cmDocumentRows">
+          <tr><td colspan="4">Loading documents...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <button class="cm-button secondary" type="button" onclick="navigate('checker')" style="margin-top:15px">Open AI Document Checker</button>
+  </div>
+
+  <p class="cm-muted">BorderFlow prepares and organises customs information. This module does not submit declarations to ASYCUDA or any government system. HS codes and compliance findings require appropriate human verification.</p>
+
+</div>
+
+<script>
+(function () {
+  const db = window.borderflowDb;
+
+  const $ = id => document.getElementById(id);
+
+  let shipments = [];
+  let declarations = [];
+  let documents = [];
+  let checks = [];
+  let editingId = null;
+
+  function message(text, error) {
+    $('cmFormMessage').textContent = text || '';
+    $('cmFormMessage').style.color = error ? '#b42318' : '#167443';
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&':'&amp;', '<':'&lt;', '>':'&gt;',
+      '"':'&quot;', "'":'&#39;'
+    })[char]);
+  }
+
+  function statusClass(status) {
+    const value = String(status || '').toLowerCase();
+    if (value.includes('ready')) return 'ready';
+    if (value.includes('review')) return 'review';
+    return 'draft';
+  }
+
+  function bar(label, value, total) {
+    const percent = total ? Math.round(value / total * 100) : 0;
+    return `<div class="cm-bar-row">
+      <span>${escapeHTML(label)}</span>
+      <div class="cm-bar"><div class="cm-fill" style="width:${percent}%"></div></div>
+      <strong>${value}</strong>
+    </div>`;
+  }
+
+  async function loadData() {
+    if (!db) {
+      $('cmListMessage').textContent = 'Database connection not found. Please check the BorderFlow Supabase setup.';
+      return;
+    }
+
+    $('cmListMessage').textContent = 'Loading your customs data...';
+
+    const results = await Promise.all([
+      db.from('bf_shipments').select('id,shipment_ref,origin_city,destination_city,truck_registration,status'),
+      db.from('bf_customs_declarations').select('*').order('created_at', {ascending:false}),
+      db.from('bf_documents').select('id,shipment_ref,document_type,file_name,status'),
+      db.from('bf_document_checks').select('id,document_id,overall_status,summary,findings')
+    ]);
+
+    const errors = results.filter(result => result.error);
+    if (errors.length) {
+      console.error('Customs data loading error:', errors);
+      $('cmListMessage').textContent = 'Some data could not be loaded. Check your Supabase table permissions and connection.';
+    }
+
+    shipments = results[0].data || [];
+    declarations = results[1].data || [];
+    documents = results[2].data || [];
+    checks = results[3].data || [];
+
+    renderAll();
+  }
+
+  function renderAll() {
+    $('cmShipments').textContent = shipments.length;
+    $('cmDeclarations').textContent = declarations.length;
+    $('cmDocuments').textContent = documents.length;
+
+    const reviewChecks = checks.filter(c =>
+      /review|fail|warning|issue/i.test(String(c.overall_status || ''))
+    );
+
+    $('cmReview').textContent = reviewChecks.length;
+
+    const statusCounts = {};
+    declarations.forEach(d => {
+      const status = d.status || 'Draft';
+      statusCounts[status] = (statusCounts[status] || 0) + 1;
+    });
+
+    $('cmStatusChart').innerHTML = Object.keys(statusCounts).length
+      ? Object.entries(statusCounts).map(([name,count]) => bar(name,count,declarations.length)).join('')
+      : '<p class="cm-muted">No declarations saved yet.</p>';
+
+    const documentCount = documents.length;
+    const checkedDocumentIds = new Set(checks.map(c => c.document_id).filter(Boolean));
+    const checkedCount = documents.filter(d => checkedDocumentIds.has(d.id)).length;
+    const uncheckedCount = documentCount - checkedCount;
+
+    $('cmDocumentChart').innerHTML = documentCount
+      ? bar('AI checked',checkedCount,documentCount) + bar('Not yet checked',uncheckedCount,documentCount)
+      : '<p class="cm-muted">No documents recorded yet.</p>';
+
+    $('cmCompliance').textContent = reviewChecks.length
+      ? reviewChecks.length + ' document check(s) need attention. Review the findings before preparing declarations.'
+      : 'No review flags were found in the available check records. This does not guarantee customs compliance.';
+
+    $('cmShipment').innerHTML = '<option value="">Select shipment</option>' +
+      shipments.map(s => `<option value="${escapeHTML(s.shipment_ref)}">${escapeHTML(s.shipment_ref)} — ${escapeHTML(s.origin_city || '')} to ${escapeHTML(s.destination_city || '')}</option>`).join('');
+
+    renderDeclarations();
+    renderDocuments();
+  }
+
+  function renderDeclarations() {
+    const search = ($('cmSearch').value || '').toLowerCase();
+
+    const filtered = declarations.filter(d =>
+      [d.shipment_ref,d.declaration_type,d.goods_description,d.hs_code,d.status]
+        .some(value => String(value || '').toLowerCase().includes(search))
+    );
+
+    $('cmDeclarationRows').innerHTML = filtered.length
+      ? filtered.map(d => `<tr>
+          <td><strong>${escapeHTML(d.shipment_ref)}</strong></td>
+          <td>${escapeHTML(d.declaration_type)}</td>
+          <td>${escapeHTML(d.goods_description)}</td>
+          <td>${escapeHTML(d.hs_code || 'Not entered')}</td>
+          <td><span class="cm-status ${statusClass(d.status)}">${escapeHTML(d.status || 'Draft')}</span></td>
+          <td>
+            <button class="cm-button secondary" type="button" data-edit="${escapeHTML(d.id)}">Edit</button>
+          </td>
+        </tr>`).join('')
+      : '<tr><td colspan="6">No matching declarations found.</td></tr>';
+
+    $('cmListMessage').textContent = filtered.length + ' declaration(s) displayed.';
+  }
+
+  function renderDocuments() {
+    $('cmDocumentRows').innerHTML = documents.length
+      ? documents.slice(0,100).map(d => `<tr>
+          <td>${escapeHTML(d.shipment_ref || 'Unlinked')}</td>
+          <td>${escapeHTML(d.file_name || 'Unnamed file')}</td>
+          <td>${escapeHTML(d.document_type || 'Not specified')}</td>
+          <td>${escapeHTML(d.status || 'Uploaded')}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="4">No documents recorded yet.</td></tr>';
+  }
+
+  function formValues() {
+    return {
+      shipment_ref: $('cmShipment').value,
+      declaration_type: $('cmType').value,
+      origin_country: $('cmOrigin').value.trim() || null,
+      destination_country: $('cmDestination').value.trim() || null,
+      customs_office: $('cmOffice').value.trim() || null,
+      goods_description: $('cmGoods').value.trim(),
+      hs_code: $('cmHsCode').value.trim() || null,
+      hs_code_verified: false,
+      package_count: $('cmPackages').value === '' ? null : Number($('cmPackages').value),
+      gross_weight_kg: $('cmGross').value === '' ? null : Number($('cmGross').value),
+      net_weight_kg: $('cmNet').value === '' ? null : Number($('cmNet').value),
+      currency: $('cmCurrency').value || null,
+      goods_value: $('cmValue').value === '' ? null : Number($('cmValue').value),
+      notes: $('cmNotes').value.trim() || null,
+      status: 'Draft'
+    };
+  }
+
+  function resetForm() {
+    editingId = null;
+    $('cmDeclarationForm').reset();
+    $('cmFormTitle').textContent = 'Create customs declaration draft';
+    $('cmSave').textContent = 'Save declaration draft';
+    $('cmCancel').style.display = 'none';
+    message('');
+  }
+
+  $('cmDeclarationForm').addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    if (!db) return message('Database connection is unavailable.', true);
+
+    const data = formValues();
+
+    if (!data.shipment_ref || !data.goods_description) {
+      return message('Please complete the required fields.', true);
+    }
+
+    $('cmSave').disabled = true;
+    message('Saving declaration...');
+
+    try {
+      const {data:userResult,error:userError} = await db.auth.getUser();
+
+      if (userError || !userResult.user) {
+        throw new Error('Please sign in again before saving.');
+      }
+
+      let result;
+
+      if (editingId) {
+        result = await db.from('bf_customs_declarations')
+          .update(data)
+          .eq('id',editingId)
+          .select()
+          .single();
+      } else {
+        data.user_id = userResult.user.id;
+        result = await db.from('bf_customs_declarations')
+          .insert(data)
+          .select()
+          .single();
+      }
+
+      if (result.error) throw result.error;
+
+      message('Declaration draft saved successfully.');
+      resetForm();
+      await loadData();
+
+    } catch(error) {
+      console.error(error);
+      message(error.message || 'Could not save declaration.', true);
+    } finally {
+      $('cmSave').disabled = false;
+    }
+  });
+
+  $('cmDeclarationRows').addEventListener('click', function(event) {
+    const button = event.target.closest('[data-edit]');
+    if (!button) return;
+
+    const declaration = declarations.find(d => d.id === button.dataset.edit);
+    if (!declaration) return;
+
+    editingId = declaration.id;
+
+    $('cmShipment').value = declaration.shipment_ref || '';
+    $('cmType').value = declaration.declaration_type || 'Import';
+    $('cmOrigin').value = declaration.origin_country || '';
+    $('cmDestination').value = declaration.destination_country || '';
+    $('cmOffice').value = declaration.customs_office || '';
+    $('cmHsCode').value = declaration.hs_code || '';
+    $('cmGoods').value = declaration.goods_description || '';
+    $('cmPackages').value = declaration.package_count ?? '';
+    $('cmCurrency').value = declaration.currency || '';
+    $('cmGross').value = declaration.gross_weight_kg ?? '';
+    $('cmNet').value = declaration.net_weight_kg ?? '';
+    $('cmValue').value = declaration.goods_value ?? '';
+    $('cmNotes').value = declaration.notes || '';
+
+    $('cmFormTitle').textContent = 'Edit declaration draft';
+    $('cmSave').textContent = 'Update declaration draft';
+    $('cmCancel').style.display = 'inline-block';
+
+    $('cmDeclarationForm').scrollIntoView({behavior:'smooth'});
+  });
+
+  $('cmCancel').addEventListener('click',resetForm);
+  $('cmReset').addEventListener('click',() => setTimeout(resetForm,0));
+  $('cmSearch').addEventListener('input',renderDeclarations);
+  $('cmRefresh').addEventListener('click',loadData);
+
+  loadData();
+})();
+</script>
+
+</section>
+<!-- END BORDERFLOW CUSTOMS MANAGEMENT -->
+
 
      
 
