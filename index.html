@@ -3011,7 +3011,7 @@ const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_ANON_KEY
 );
-
+window.borderflowDb = db;
 let currentUser = null;
 let currentRole = null;
 let currentCompanyId = null;
@@ -7060,7 +7060,7 @@ async function loadFleetVehicles() {
   list.textContent = "Loading registered vehicles...";
 
   try {
-    const { data, error } = await db.functions.invoke("smart-processor", {
+    const { data, error } = await window.borderflowDb.functions.invoke("smart-processor", {
       body: {
         action: "list_vehicles",
         company_id: currentCompanyId
