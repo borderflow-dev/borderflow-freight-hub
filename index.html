@@ -6490,7 +6490,8 @@ async function openDataEntryDraft(id) {
 }
 
 
-/* EXPORT HUMAN-APPROVED DATA TO EXCEL-FRIENDLY CSV */
+
+/* IMPROVED APPROVED DATA CSV EXPORT */
 
 function exportApprovedDraftCSV() {
   const draft = activeDataEntryDraft;
@@ -6503,7 +6504,6 @@ function exportApprovedDraftCSV() {
   const extracted = draft.extracted_data || {};
   const edited = draft.edited_data || extracted;
 
-  // Convert AI values such as { value: "Example" } into plain text.
   function plainValue(value) {
     if (value === null || value === undefined) return "";
 
@@ -6515,27 +6515,49 @@ function exportApprovedDraftCSV() {
       return value.map(plainValue).join("; ");
     }
 
-    return String(value);
+    return String(value).trim();
   }
 
-  // Compare the original AI extraction with the reviewed value.
-  function fieldSource(key, finalValue) {
-    const original = plainValue(extracted[key]);
-    const finalText = plainValue(finalValue);
-
-    if (!original && finalText) return "Human entered";
-    if (original === finalText) return "AI extracted";
-    return "Human corrected";
-  }
-
-  // Escape commas, quotes and line breaks for CSV.
   function csvCell(value) {
-    const text = String(value ?? "");
+    let text = String(value ?? "");
+
+    // Protect spreadsheet users from formula injection.
+    if (/^[=+\-@\t\r]/.test(text)) {
+      text = "'" + text;
+    }
+
     return '"' + text.replace(/"/g, '""') + '"';
   }
 
+  function sourceLabel(original, finalValue) {
+    const before = plainValue(original);
+    const after = plainValue(finalValue);
+
+    if (!after) return "Not provided";
+    if (!before) return "Human entered";
+    if (before === after) return "AI extracted";
+    return "Human corrected";
+  }
+
+  function addField(rows, label, key) {
+    const value = edited[key];
+
+    rows.push([
+      label,
+      plainValue(value) || "Not provided",
+      sourceLabel(extracted[key], value)
+    ]);
+  }
+
   const rows = [
-    ["Field", "Value", "Information source"]
+    ["BORDERFLOW - APPROVED DATA EXPORT"],
+    ["Exported at", new Date().toISOString()],
+    [],
+    ["Field", "Value", "Information source"],
+    ["Shipment reference (record)", draft.shipment_ref || "Not provided", "Saved record"],
+    ["Document type", draft.document_type || "Not provided", "Saved record"],
+    ["Review status", "Approved", "Human review"],
+    ["Human reviewed at", draft.human_reviewed_at || "Not recorded", "Review history"]
   ];
 
   const fields = [
@@ -6548,75 +6570,68 @@ function exportApprovedDraftCSV() {
     ["Total amount", "total_amount"],
     ["Customs value", "customs_value"],
     ["Package count", "package_count"],
-    ["Gross weight", "gross_weight"],
-    ["Net weight", "net_weight"],
+    ["Gross weight (unit as recorded)", "gross_weight"],
+    ["Net weight (unit as recorded)", "net_weight"],
     ["Goods description", "goods_description"],
     ["Port of loading", "port_of_loading"],
     ["Port of discharge", "port_of_discharge"],
     ["Country of origin", "country_of_origin"]
   ];
 
-  // Shipment and review information.
-  rows.push(["Shipment reference (record)", draft.shipment_ref || "", "Saved record"]);
-  rows.push(["Document type", draft.document_type || "", "Saved record"]);
-  rows.push(["Review status", draft.review_status, "Human review"]);
-  rows.push([
-    "Human reviewed at",
-    draft.human_reviewed_at || "",
-    "Review history"
-  ]);
+  fields.forEach(([label, key]) => addField(rows, label, key));
 
-  // Export extracted and corrected fields.
-  for (const [label, key] of fields) {
-    const value = edited[key];
-    rows.push([
-      label,
-      plainValue(value),
-      fieldSource(key, value)
-    ]);
-  }
-
-  // Export individual goods and their details.
-  const items = Array.isArray(edited.items) ? edited.items : [];
-
+  // Goods item details with individual source labels.
   rows.push([]);
   rows.push(["GOODS ITEM DETAILS"]);
   rows.push([
     "Item number",
-    "Description",
-    "HS code",
-    "Quantity",
-    "Packages",
-    "Net weight",
-    "Gross weight"
+    "Field",
+    "Value",
+    "Information source"
   ]);
 
+  const items = Array.isArray(edited.items) ? edited.items : [];
+  const originalItems = Array.isArray(extracted.items)
+    ? extracted.items
+    : [];
+
+  const itemFields = [
+    ["Description", ["description", "goods_description", "item_description"]],
+    ["HS code", ["hs_code", "hsCode"]],
+    ["Quantity", ["quantity", "qty"]],
+    ["Packages", ["packages", "package_count", "cartons"]],
+    ["Net weight (unit as recorded)", ["net_weight", "netWeight"]],
+    ["Gross weight (unit as recorded)", ["gross_weight", "grossWeight"]]
+  ];
+
   items.forEach((item, index) => {
-    const originalItem = Array.isArray(extracted.items)
-      ? extracted.items[index] || {}
-      : {};
+    const originalItem = originalItems[index] || {};
 
-    const itemKeys = [
-      ["description", "goods_description", "item_description"],
-      ["hs_code", "hsCode"],
-      ["quantity", "qty"],
-      ["packages", "package_count", "cartons"],
-      ["net_weight", "netWeight"],
-      ["gross_weight", "grossWeight"]
-    ];
-
-    const values = itemKeys.map(aliases => {
+    itemFields.forEach(([label, aliases]) => {
       const key = aliases.find(alias =>
         Object.prototype.hasOwnProperty.call(item, alias)
       ) || aliases[0];
 
-      return plainValue(item[key]);
-    });
+      const originalKey = aliases.find(alias =>
+        Object.prototype.hasOwnProperty.call(originalItem, alias)
+      ) || key;
 
-    rows.push([index + 1, ...values]);
+      const value = plainValue(item[key]);
+
+      rows.push([
+        index + 1,
+        label,
+        value || "Not provided",
+        sourceLabel(originalItem[originalKey], item[key])
+      ]);
+    });
   });
 
-  // Record the original document IDs for traceability.
+  if (items.length === 0) {
+    rows.push(["", "No goods items recorded", "Not provided", "Not available"]);
+  }
+
+  // Source document references.
   rows.push([]);
   rows.push(["SOURCE DOCUMENT IDs"]);
 
@@ -6624,10 +6639,20 @@ function exportApprovedDraftCSV() {
     rows.push([id]);
   });
 
+  // Important verification notes.
   rows.push([]);
+  rows.push(["VERIFICATION NOTES"]);
   rows.push([
-    "Important",
-    "This is a human-reviewed BorderFlow data export, not an official customs declaration or clearance."
+    "Weight units",
+    "Units are not assumed. Verify them against the original document."
+  ]);
+  rows.push([
+    "HS codes",
+    "HS codes are not automatically verified. Check the applicable national tariff."
+  ]);
+  rows.push([
+    "Customs status",
+    "This is a human-reviewed BorderFlow export, not an official customs declaration or clearance."
   ]);
 
   const csv = "\uFEFF" + rows
@@ -6651,11 +6676,10 @@ function exportApprovedDraftCSV() {
   link.click();
   link.remove();
 
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-  toast("Approved BorderFlow CSV export created.");
+  toast("Improved approved CSV export created.");
 }
-
 /* CROSS-DOCUMENT MATCHING */
 
 async function loadCrossDocumentMatches(draft) {
