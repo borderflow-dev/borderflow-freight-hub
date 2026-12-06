@@ -6433,11 +6433,23 @@ async function openDataEntryDraft(id) {
           Save corrections
         </button>
 
-        <button class="btn secondary" type="button"
+               <button class="btn secondary" type="button"
           id="approveDraftButton">
           Mark reviewed and approve
         </button>
       </form>
+
+      ${data.review_status === "approved" ? `
+        <button class="btn" type="button"
+          id="exportApprovedDraftButton"
+          style="margin-top:12px;background:#168653">
+          Export approved data to Excel (CSV)
+        </button>
+      ` : `
+        <p class="small muted" style="margin-top:12px">
+          Approve this draft before exporting it.
+        </p>
+      `}
 
       
       <div class="card" style="margin-top:20px">
@@ -6460,9 +6472,15 @@ async function openDataEntryDraft(id) {
         not official customs approval.
       </p>
     `;
-
     $("draftEditForm").addEventListener("submit", saveDataEntryDraft);
     $("approveDraftButton").addEventListener("click", approveDataEntryDraft);
+
+    const exportButton = $("exportApprovedDraftButton");
+
+    if (exportButton) {
+      exportButton.addEventListener("click", exportApprovedDraftCSV);
+    }
+
     await loadCrossDocumentMatches(data);
 
   } catch (error) {
@@ -6471,6 +6489,172 @@ async function openDataEntryDraft(id) {
   }
 }
 
+
+/* EXPORT HUMAN-APPROVED DATA TO EXCEL-FRIENDLY CSV */
+
+function exportApprovedDraftCSV() {
+  const draft = activeDataEntryDraft;
+
+  if (!draft || draft.review_status !== "approved") {
+    toast("Only human-approved drafts can be exported.");
+    return;
+  }
+
+  const extracted = draft.extracted_data || {};
+  const edited = draft.edited_data || extracted;
+
+  // Convert AI values such as { value: "Example" } into plain text.
+  function plainValue(value) {
+    if (value === null || value === undefined) return "";
+
+    if (typeof value === "object" && !Array.isArray(value)) {
+      return plainValue(value.value ?? value.text ?? "");
+    }
+
+    if (Array.isArray(value)) {
+      return value.map(plainValue).join("; ");
+    }
+
+    return String(value);
+  }
+
+  // Compare the original AI extraction with the reviewed value.
+  function fieldSource(key, finalValue) {
+    const original = plainValue(extracted[key]);
+    const finalText = plainValue(finalValue);
+
+    if (!original && finalText) return "Human entered";
+    if (original === finalText) return "AI extracted";
+    return "Human corrected";
+  }
+
+  // Escape commas, quotes and line breaks for CSV.
+  function csvCell(value) {
+    const text = String(value ?? "");
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+
+  const rows = [
+    ["Field", "Value", "Information source"]
+  ];
+
+  const fields = [
+    ["Shipment reference", "shipment_reference"],
+    ["Exporter", "exporter"],
+    ["Importer", "importer"],
+    ["Invoice number", "invoice_number"],
+    ["Invoice date", "invoice_date"],
+    ["Currency", "currency"],
+    ["Total amount", "total_amount"],
+    ["Customs value", "customs_value"],
+    ["Package count", "package_count"],
+    ["Gross weight", "gross_weight"],
+    ["Net weight", "net_weight"],
+    ["Goods description", "goods_description"],
+    ["Port of loading", "port_of_loading"],
+    ["Port of discharge", "port_of_discharge"],
+    ["Country of origin", "country_of_origin"]
+  ];
+
+  // Shipment and review information.
+  rows.push(["Shipment reference (record)", draft.shipment_ref || "", "Saved record"]);
+  rows.push(["Document type", draft.document_type || "", "Saved record"]);
+  rows.push(["Review status", draft.review_status, "Human review"]);
+  rows.push([
+    "Human reviewed at",
+    draft.human_reviewed_at || "",
+    "Review history"
+  ]);
+
+  // Export extracted and corrected fields.
+  for (const [label, key] of fields) {
+    const value = edited[key];
+    rows.push([
+      label,
+      plainValue(value),
+      fieldSource(key, value)
+    ]);
+  }
+
+  // Export individual goods and their details.
+  const items = Array.isArray(edited.items) ? edited.items : [];
+
+  rows.push([]);
+  rows.push(["GOODS ITEM DETAILS"]);
+  rows.push([
+    "Item number",
+    "Description",
+    "HS code",
+    "Quantity",
+    "Packages",
+    "Net weight",
+    "Gross weight"
+  ]);
+
+  items.forEach((item, index) => {
+    const originalItem = Array.isArray(extracted.items)
+      ? extracted.items[index] || {}
+      : {};
+
+    const itemKeys = [
+      ["description", "goods_description", "item_description"],
+      ["hs_code", "hsCode"],
+      ["quantity", "qty"],
+      ["packages", "package_count", "cartons"],
+      ["net_weight", "netWeight"],
+      ["gross_weight", "grossWeight"]
+    ];
+
+    const values = itemKeys.map(aliases => {
+      const key = aliases.find(alias =>
+        Object.prototype.hasOwnProperty.call(item, alias)
+      ) || aliases[0];
+
+      return plainValue(item[key]);
+    });
+
+    rows.push([index + 1, ...values]);
+  });
+
+  // Record the original document IDs for traceability.
+  rows.push([]);
+  rows.push(["SOURCE DOCUMENT IDs"]);
+
+  (draft.document_ids || []).forEach(id => {
+    rows.push([id]);
+  });
+
+  rows.push([]);
+  rows.push([
+    "Important",
+    "This is a human-reviewed BorderFlow data export, not an official customs declaration or clearance."
+  ]);
+
+  const csv = "\uFEFF" + rows
+    .map(row => row.map(csvCell).join(","))
+    .join("\r\n");
+
+  const blob = new Blob([csv], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  const safeReference = String(draft.shipment_ref || "shipment")
+    .replace(/[^a-z0-9_-]/gi, "_");
+
+  link.href = url;
+  link.download = `BorderFlow_${safeReference}_approved.csv`;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(url);
+
+  toast("Approved BorderFlow CSV export created.");
+}
 
 /* CROSS-DOCUMENT MATCHING */
 
