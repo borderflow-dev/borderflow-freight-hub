@@ -7046,6 +7046,7 @@ $("trackingGps").textContent = gpsConnected;
   
 /* BORDERFLOW FLEET VEHICLE MANAGEMENT */
 
+
 async function loadFleetVehicles() {
   const list = $("fleetVehicleList");
 
@@ -7104,6 +7105,20 @@ async function loadFleetVehicles() {
             ${vehicle.active ? "Active" : "Inactive"}
           </span>
         </div>
+
+        <button
+          type="button"
+          onclick="createFleetTrackingSession('${escapeHTML(vehicle.id)}')"
+          style="margin-top:14px"
+        >
+          Create GPS tracking session
+        </button>
+
+        <div
+          id="fleetSession_${escapeHTML(vehicle.id)}"
+          class="small muted"
+          style="margin-top:10px"
+        ></div>
       </div>
     `).join("");
 
@@ -7114,6 +7129,53 @@ async function loadFleetVehicles() {
   }
 }
 
+
+async function createFleetTrackingSession(vehicleId) {
+  const output = $("fleetSession_" + vehicleId);
+
+  if (!currentUser || !currentCompanyId) {
+    toast("Please sign in first.");
+    return;
+  }
+
+  if (output) output.textContent = "Creating tracking session...";
+
+  try {
+    const { data, error } = await db.functions.invoke("smart-processor", {
+      body: {
+        action: "create_tracking_session",
+        company_id: currentCompanyId,
+        vehicle_id: vehicleId,
+        expires_in_hours: 24
+      }
+    });
+
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    if (!data?.tracking_token) {
+      throw new Error("The server did not return a tracking token.");
+    }
+
+    if (output) {
+      output.textContent =
+        "Tracking session created. Driver access will be available when the driver page is ready.";
+    }
+
+    toast("Tracking session created successfully.");
+
+    console.log("Tracking session created. Keep its token private.");
+
+  } catch (error) {
+    console.error("Tracking session error:", error);
+
+    if (output) {
+      output.textContent = "Could not create session: " + error.message;
+    }
+
+    toast("Tracking session failed: " + error.message);
+  }
+}
   
 async function loadLiveFleetGps() {
   const status = $("gpsMapStatus");
