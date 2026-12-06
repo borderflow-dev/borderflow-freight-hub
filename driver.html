@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BorderFlow Driver GPS</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f7fc;
+      color: #101d35;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 45px auto;
+      padding: 20px;
+    }
+
+    .card {
+      background: white;
+      padding: 26px;
+      border-radius: 16px;
+      box-shadow: 0 5px 25px rgba(16,29,53,.08);
+    }
+
+    .brand {
+      font-size: 27px;
+      font-weight: bold;
+      margin-bottom: 25px;
+    }
+
+    .brand span { color: #2864e8; }
+
+    h1 { font-size: 23px; }
+
+    p {
+      color: #64748b;
+      line-height: 1.6;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 13px;
+      margin: 10px 0;
+      border: 1px solid #dce3ee;
+      border-radius: 8px;
+    }
+
+    .consent {
+      display: flex;
+      gap: 10px;
+      margin: 20px 0;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 9px;
+      color: white;
+      background: #2864e8;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .stop {
+      background: #b42318;
+    }
+
+    .status {
+      margin-top: 20px;
+      padding: 14px;
+      background: #f1f5f9;
+      border-radius: 9px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .small {
+      font-size: 12px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <section class="card">
+      <div class="brand">Border<span>Flow</span></div>
+
+      <h1>Driver GPS Tracking</h1>
+
+      <p>
+        Share your vehicle's location with your authorised
+        transport company while this tracking session is active.
+      </p>
+
+      <input
+        type="text"
+        id="driverName"
+        placeholder="Driver name (optional)"
+      >
+
+      <label class="consent">
+        <input type="checkbox" id="gpsConsent">
+        <span>
+          I understand and agree to share my device location
+          with my transport company for this tracking session.
+          I can stop sharing at any time.
+        </span>
+      </label>
+
+      <button id="startButton" onclick="startTracking()">
+        Start GPS Sharing
+      </button>
+
+      <button
+        id="stopButton"
+        class="stop"
+        onclick="stopTracking()"
+        disabled
+      >
+        Stop GPS Sharing
+      </button>
+
+      <div class="status" id="gpsStatus">
+        Waiting for driver consent.
+      </div>
+
+      <p class="small">
+        GPS sharing requires location permission and an internet
+        connection. Keep this page open while sharing.
+      </p>
+    </section>
+  </main>
+
+<script>
+  const SUPABASE_URL =
+    "https://ngkmbpbdaachqymnfffe.supabase.co";
+
+  // Replace this with the same publishable key used in index.html.
+  const SUPABASE_ANON_KEY = sb_publishable_UEfSKMjLkzWn1L61-OIjJg_h7A5cLTW
+
+  const FUNCTION_URL =
+    SUPABASE_URL + "/functions/v1/smart-processor";
+
+  let trackingToken = null;
+  let watchId = null;
+  let trackingActive = false;
+  let lastUpdateTime = 0;
+  let sendingLocation = false;
+
+  const statusBox = document.getElementById("gpsStatus");
+  const startButton = document.getElementById("startButton");
+  const stopButton = document.getElementById("stopButton");
+
+  function showStatus(message) {
+    statusBox.textContent = message;
+  }
+
+  // Read the private token from the URL fragment.
+  const fragment = new URLSearchParams(
+    window.location.hash.substring(1)
+  );
+
+  trackingToken = fragment.get("token");
+
+  // Remove the token from the visible address bar.
+  if (trackingToken) {
+    history.replaceState(
+      null,
+      document.title,
+      window.location.pathname
+    );
+    showStatus("Private tracking link received. Please give consent.");
+  } else {
+    showStatus("No tracking link found. Please ask your company for a valid link.");
+    startButton.disabled = true;
+  }
+
+  async function sendRequest(action, extra = {}) {
+    const response = await fetch(FUNCTION_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify({
+        action,
+        tracking_token: trackingToken,
+        ...extra
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.error) {
+      throw new Error(
+        result.error || result.message || "Request failed."
+      );
+    }
+
+    return result;
+  }
+
+  async function startTracking() {
+    if (!trackingToken) {
+      showStatus("Invalid tracking link.");
+      return;
+    }
+
+    if (!document.getElementById("gpsConsent").checked) {
+      showStatus("Please agree to GPS sharing before starting.");
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      showStatus("This browser does not support GPS location.");
+      return;
+    }
+
+    if (!window.isSecureContext) {
+      showStatus("GPS requires a secure HTTPS connection.");
+      return;
+    }
+
+    startButton.disabled = true;
+    showStatus("Starting your tracking session...");
+
+    try {
+      await sendRequest("start_tracking", {
+        consent: true,
+        driver_name:
+          document.getElementById("driverName").value.trim()
+      });
+
+      trackingActive = true;
+      stopButton.disabled = false;
+
+      showStatus("GPS sharing started. Waiting for your location...");
+
+      watchId = navigator.geolocation.watchPosition(
+        handleLocation,
+        handleLocationError,
+        {
+          enableHighAccuracy: true,
+          maximumAge: 10000,
+          timeout: 20000
+        }
+      );
+
+    } catch (error) {
+      startButton.disabled = false;
+      showStatus("Could not start tracking: " + error.message);
+    }
+  }
+
+  async function handleLocation(position) {
+    if (!trackingActive || sendingLocation) return;
+
+    const now = Date.now();
+
+    // Avoid sending location updates too frequently.
+    if (now - lastUpdateTime < 10000) return;
+
+    sendingLocation = true;
+
+    try {
+      await sendRequest("update_location", {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        speed: position.coords.speed,
+        heading: position.coords.heading
+      });
+
+      lastUpdateTime = now;
+
+      showStatus(
+        "GPS sharing is active. Last location update: " +
+        new Date().toLocaleTimeString()
+      );
+
+    } catch (error) {
+      showStatus("Location update failed: " + error.message);
+    } finally {
+      sendingLocation = false;
+    }
+  }
+
+  function handleLocationError(error) {
+    const messages = {
+      1: "Location permission was denied.",
+      2: "Your device could not determine its location.",
+      3: "Location request timed out."
+    };
+
+    showStatus(
+      messages[error.code] || "GPS location error."
+    );
+  }
+
+  async function stopTracking() {
+    if (!trackingActive) return;
+
+    trackingActive = false;
+
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+
+    stopButton.disabled = true;
+    showStatus("Stopping GPS sharing...");
+
+    try {
+      await sendRequest("stop_tracking");
+
+      showStatus("GPS sharing has been stopped successfully.");
+      startButton.disabled = true;
+
+    } catch (error) {
+      showStatus(
+        "GPS stopped on this device, but the server could not confirm it: " +
+        error.message
+      );
+      startButton.disabled = true;
+    }
+  }
+</script>
+</body>
+</html>
