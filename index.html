@@ -8460,6 +8460,258 @@ initialise();
 </script>
 
 </body>
+  
+<!-- BORDERFLOW PROFESSIONAL VIDEO GALLERY -->
+<style>
+.bf-gallery {
+  background: #f4f7fc;
+  padding: 65px 5%;
+  color: #101d35;
+  font-family: Arial, sans-serif;
+}
+
+.bf-gallery-header {
+  text-align: center;
+  max-width: 750px;
+  margin: 0 auto 40px;
+}
+
+.bf-gallery-header h2 {
+  font-size: 34px;
+  margin-bottom: 12px;
+}
+
+.bf-gallery-header p {
+  color: #64748b;
+  line-height: 1.7;
+}
+
+.bf-gallery-label {
+  color: #2864e8;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 12px;
+}
+
+.bf-video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 25px;
+  max-width: 1250px;
+  margin: auto;
+}
+
+.bf-video-card {
+  background: white;
+  border-radius: 15px;
+  overflow: hidden;
+  border: 1px solid #e5eaf2;
+  box-shadow: 0 5px 20px rgba(16,29,53,.06);
+  transition: transform .25s, box-shadow .25s;
+}
+
+.bf-video-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 30px rgba(16,29,53,.12);
+}
+
+.bf-video-card video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #101d35;
+  object-fit: cover;
+}
+
+.bf-video-info {
+  padding: 20px;
+}
+
+.bf-video-category {
+  color: #2864e8;
+  font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.bf-video-info h3 {
+  font-size: 18px;
+  margin: 10px 0;
+  color: #101d35;
+}
+
+.bf-video-info p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+@media(max-width:600px) {
+  .bf-gallery {
+    padding: 45px 16px;
+  }
+  .bf-gallery-header h2 {
+    font-size: 27px;
+  }
+}
+</style>
+
+<section class="bf-gallery" id="borderflow-video-gallery">
+
+  <div class="bf-gallery-header">
+    <span class="bf-gallery-label">BorderFlow in action</span>
+    <h2>Behind African Freight Operations</h2>
+    <p>
+      Explore clearing activities, transport operations and the people
+      working behind cross-border trade. Discover the challenges and
+      opportunities BorderFlow is designed to support.
+    </p>
+  </div>
+
+  <div class="bf-video-grid">
+
+    <!-- CLEARING AGENTS -->
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="clearent%20agent%201.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Clearing operations</span>
+        <h3>Clearing Agents – Part 1</h3>
+        <p>Explore the work of clearing professionals involved in preparing and coordinating freight documentation.</p>
+      </div>
+    </article>
+
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="clearent%20agent%202.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Clearing operations</span>
+        <h3>Clearing Agents – Part 2</h3>
+        <p>A look at clearing-agent activities and the people helping goods move through trade processes.</p>
+      </div>
+    </article>
+
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="clearent%20agent%203.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Clearing operations</span>
+        <h3>Clearing Agents – Part 3</h3>
+        <p>Discover the human work behind freight administration and cross-border logistics.</p>
+      </div>
+    </article>
+
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="clearent%20agent%204.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Clearing operations</span>
+        <h3>Clearing Agents – Part 4</h3>
+        <p>See another perspective of the clearing and freight operations environment.</p>
+      </div>
+    </article>
+
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="clearent%20agent%205.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Clearing operations</span>
+        <h3>Clearing Agents – Part 5</h3>
+        <p>Highlighting the important role of clearing professionals in international freight movement.</p>
+      </div>
+    </article>
+
+    <!-- TRUCK OPERATIONS -->
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="truck%201.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Transport operations</span>
+        <h3>Heavy Transport – Part 1</h3>
+        <p>Heavy vehicles are an essential part of regional freight transportation and supply chains.</p>
+      </div>
+    </article>
+
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="truck%202.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Transport operations</span>
+        <h3>Heavy Transport – Part 2</h3>
+        <p>A closer look at the vehicles that support the movement of goods across borders.</p>
+      </div>
+    </article>
+
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="17899033-hd_1920_1080_24fps.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Freight transport</span>
+        <h3>Freight in Motion</h3>
+        <p>Discover the transport environment behind the movement of goods and commercial cargo.</p>
+      </div>
+    </article>
+
+    <!-- ADDITIONAL FIELD VIDEOS -->
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="live%20(2)_compressed%20(1).mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Field footage</span>
+        <h3>Freight Operations – Live View</h3>
+        <p>Additional footage from the freight and logistics environment.</p>
+      </div>
+    </article>
+
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="2.%20owner.jpg.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Operations</span>
+        <h3>Freight Operations – Field View</h3>
+        <p>Additional operational footage from the BorderFlow video collection.</p>
+      </div>
+    </article>
+
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="video3_compressed%20-%20Copy.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Logistics footage</span>
+        <h3>Logistics in Action – Part 1</h3>
+        <p>Explore more footage connected to freight and transport operations.</p>
+      </div>
+    </article>
+
+    <article class="bf-video-card">
+      <video controls preload="metadata">
+        <source src="video4_compressed.mp4" type="video/mp4">
+      </video>
+      <div class="bf-video-info">
+        <span class="bf-video-category">Logistics footage</span>
+        <h3>Logistics in Action – Part 2</h3>
+        <p>Another view from the BorderFlow collection of freight-related footage.</p>
+      </div>
+    </article>
+
+  </div>
+</section>
+<!-- END BORDERFLOW VIDEO GALLERY -->
+
 </html>
 
 
