@@ -7130,6 +7130,7 @@ async function loadFleetVehicles() {
 }
 
 
+
 async function createFleetTrackingSession(vehicleId) {
   const output = $("fleetSession_" + vehicleId);
 
@@ -7138,7 +7139,9 @@ async function createFleetTrackingSession(vehicleId) {
     return;
   }
 
-  if (output) output.textContent = "Creating tracking session...";
+  if (output) {
+    output.textContent = "Creating GPS tracking session...";
+  }
 
   try {
     const { data, error } = await db.functions.invoke("smart-processor", {
@@ -7157,26 +7160,72 @@ async function createFleetTrackingSession(vehicleId) {
       throw new Error("The server did not return a tracking token.");
     }
 
+    // Build a private driver link using the URL fragment.
+    const driverLink =
+      window.location.origin +
+      window.location.pathname +
+      window.location.search +
+      "#token=" +
+      encodeURIComponent(data.tracking_token);
+
     if (output) {
-      output.textContent =
-        "Tracking session created. Driver access will be available when the driver page is ready.";
+      output.textContent = "";
+
+      const message = document.createElement("p");
+      message.textContent =
+        "GPS session created. This private link expires in 24 hours.";
+      output.appendChild(message);
+
+      const linkField = document.createElement("input");
+      linkField.type = "text";
+      linkField.readOnly = true;
+      linkField.value = driverLink;
+      linkField.style.width = "100%";
+      linkField.style.padding = "10px";
+      linkField.style.marginTop = "8px";
+      linkField.style.boxSizing = "border-box";
+      output.appendChild(linkField);
+
+      const copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.textContent = "Copy private driver link";
+      copyButton.style.marginTop = "10px";
+
+      copyButton.addEventListener("click", async function () {
+        try {
+          await navigator.clipboard.writeText(driverLink);
+          copyButton.textContent = "Link copied!";
+          toast("Private driver link copied.");
+        } catch (copyError) {
+          linkField.focus();
+          linkField.select();
+          toast("Select and copy the private link manually.");
+        }
+      });
+
+      output.appendChild(copyButton);
+
+      const warning = document.createElement("p");
+      warning.textContent =
+        "Only share this private link with the authorised driver. Anyone holding it may be able to use the tracking session.";
+      warning.style.fontSize = "12px";
+      output.appendChild(warning);
     }
 
-    toast("Tracking session created successfully.");
-
-    console.log("Tracking session created. Keep its token private.");
+    toast("GPS tracking session created.");
 
   } catch (error) {
     console.error("Tracking session error:", error);
 
     if (output) {
-      output.textContent = "Could not create session: " + error.message;
+      output.textContent =
+        "Could not create tracking session: " + error.message;
     }
 
     toast("Tracking session failed: " + error.message);
   }
 }
-  
+
 async function loadLiveFleetGps() {
   const status = $("gpsMapStatus");
 
@@ -8222,6 +8271,194 @@ initialise();
 
 })();
 </script>
+  <!-- BORDERFLOW DRIVER GPS SCREEN -->
+<section id="borderflowDriverScreen" style="
+  display:none;
+  max-width:480px;
+  margin:40px auto;
+  padding:25px;
+  background:white;
+  border-radius:16px;
+  box-shadow:0 5px 25px rgba(16,29,53,.08);
+">
+  <h2 style="color:#101d35">
+    Border<span style="color:#2864e8">Flow</span>
+  </h2>
+
+  <h3>Driver GPS Tracking</h3>
+
+  <p>
+    Share your vehicle's location with your authorised
+    transport company during this tracking session.
+  </p>
+
+  <input id="bfDriverName"
+    type="text"
+    placeholder="Driver name (optional)"
+    style="width:100%;padding:12px;margin:10px 0">
+
+  <label style="display:flex;gap:10px;margin:15px 0">
+    <input id="bfDriverConsent" type="checkbox">
+    I agree to share my GPS location. I can stop sharing at any time.
+  </label>
+
+  <button id="bfStartGps" type="button" onclick="bfStartDriverGps()">
+    Start GPS Sharing
+  </button>
+
+  <button id="bfStopGps" type="button"
+    onclick="bfStopDriverGps()" disabled
+    style="background:#b42318">
+    Stop GPS Sharing
+  </button>
+
+  <p id="bfDriverStatus">
+    Waiting for a private tracking link.
+  </p>
+</section>
+  
+<script>
+(function () {
+  const screen = document.getElementById("borderflowDriverScreen");
+  const status = document.getElementById("bfDriverStatus");
+  const startButton = document.getElementById("bfStartGps");
+  const stopButton = document.getElementById("bfStopGps");
+
+  const params = new URLSearchParams(
+    window.location.hash.substring(1)
+  );
+
+  let token = params.get("token");
+  let watchId = null;
+  let active = false;
+  let sending = false;
+  let lastSent = 0;
+
+  if (token) {
+    screen.style.display = "block";
+
+    history.replaceState(
+      null,
+      document.title,
+      window.location.pathname + window.location.search
+    );
+
+    status.textContent = "Private tracking link received. Please give consent.";
+  }
+
+  async function request(action, extra = {}) {
+    const { data, error } = await db.functions.invoke("smart-processor", {
+      body: {
+        action: action,
+        tracking_token: token,
+        ...extra
+      }
+    });
+
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    return data;
+  }
+
+  window.bfStartDriverGps = async function () {
+    if (!token) {
+      status.textContent = "No valid tracking link was found.";
+      return;
+    }
+
+    if (!document.getElementById("bfDriverConsent").checked) {
+      status.textContent = "Please agree before sharing your location.";
+      return;
+    }
+
+    if (!navigator.geolocation || !window.isSecureContext) {
+      status.textContent = "GPS requires browser location support and a secure HTTPS page.";
+      return;
+    }
+
+    startButton.disabled = true;
+    status.textContent = "Starting GPS sharing...";
+
+    try {
+      await request("start_tracking", {
+        consent: true,
+        driver_name: document.getElementById("bfDriverName").value.trim()
+      });
+
+      active = true;
+      stopButton.disabled = false;
+
+      watchId = navigator.geolocation.watchPosition(
+        sendLocation,
+        function (error) {
+          status.textContent = "Location error: " + error.message;
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 10000,
+          timeout: 20000
+        }
+      );
+
+      status.textContent = "GPS sharing started. Waiting for location...";
+    } catch (error) {
+      startButton.disabled = false;
+      status.textContent = "Could not start: " + error.message;
+    }
+  };
+
+  async function sendLocation(position) {
+    if (!active || sending || Date.now() - lastSent < 10000) return;
+
+    sending = true;
+
+    try {
+      await request("update_location", {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        speed: position.coords.speed,
+        heading: position.coords.heading
+      });
+
+      lastSent = Date.now();
+      status.textContent = "GPS sharing active. Last update: " +
+        new Date().toLocaleTimeString();
+    } catch (error) {
+      status.textContent = "Location update failed: " + error.message;
+    } finally {
+      sending = false;
+    }
+  }
+
+  window.bfStopDriverGps = async function () {
+    if (!active) return;
+
+    active = false;
+
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+
+    stopButton.disabled = true;
+    status.textContent = "Stopping GPS sharing...";
+
+    try {
+      await request("stop_tracking");
+      status.textContent = "GPS sharing has been stopped.";
+    } catch (error) {
+      status.textContent =
+        "GPS stopped on this device, but server confirmation failed: " +
+        error.message;
+    }
+
+    startButton.disabled = true;
+  };
+})();
+</script>
+
 </body>
 </html>
 
