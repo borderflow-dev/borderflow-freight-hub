@@ -1646,104 +1646,153 @@ pre{
       </section>
 
   
-<!-- TRACKING -->
+
+<!-- BORDERFLOW PROFESSIONAL FLEET TRACKING -->
 <section class="page" id="page-tracking">
 
-  <h1 class="page-title">Fleet & Shipment Tracking</h1>
-  <p class="page-subtitle">
-    Monitor company shipments, truck progress and GPS connection status.
-  </p>
+  <div class="section-head">
+    <div>
+      <h1 class="page-title">Fleet & Shipment Tracking</h1>
+      <p class="page-subtitle">
+        Real-time fleet visibility, GPS monitoring and shipment operations.
+      </p>
+    </div>
+    <button class="btn secondary" type="button" onclick="loadTracking()">
+      ↻ Refresh dashboard
+    </button>
+  </div>
 
-  <!-- FLEET STATISTICS -->
+  <!-- FLEET OVERVIEW -->
   <div class="stats-grid">
 
     <div class="card">
       <p class="small muted">Total shipments</p>
       <h2 id="trackingTotal">0</h2>
+      <span class="small muted">Company shipments</span>
     </div>
 
     <div class="card">
       <p class="small muted">At the border</p>
-      <h2 id="trackingBorder">0</h2>
+      <h2 id="trackingBorder" style="color:#d97706">0</h2>
+      <span class="small muted">Border operations</span>
     </div>
 
     <div class="card">
-      <p class="small muted">Completed</p>
-      <h2 id="trackingCompleted">0</h2>
+      <p class="small muted">Delivered</p>
+      <h2 id="trackingCompleted" style="color:#16a36a">0</h2>
+      <span class="small muted">Completed shipments</span>
     </div>
 
     <div class="card">
-      <p class="small muted">GPS connected</p>
-      <h2 id="trackingGps">0</h2>
+      <p class="small muted">Live GPS vehicles</p>
+      <h2 id="trackingGps" style="color:#2864e8">0</h2>
+      <span class="small muted">Reporting locations</span>
     </div>
 
   </div>
 
-  <!-- GPS CONNECTION PANEL -->
-  <div class="card" style="margin-top:18px">
-
+  <!-- GPS MAP -->
+  <div class="card" style="margin-top:20px">
     <div class="section-head">
-      <h3>Fleet GPS monitoring</h3>
-      <span class="tag">Integration pending</span>
+      <div>
+        <h3>Live fleet GPS map</h3>
+        <p class="small muted">
+          Actual authorised driver locations from BorderFlow GPS.
+        </p>
+      </div>
+      <span class="tag" id="gpsMapStatus">Connecting...</span>
+    </div>
+
+    <div id="borderflowFleetMap"
+      style="
+        width:100%;
+        height:430px;
+        min-height:300px;
+        border-radius:12px;
+        background:#eaf0f8;
+        overflow:hidden;
+      ">
     </div>
 
     <div style="
-      padding:25px;
-      background:#f4f7fc;
-      border:1px solid #dce5f5;
-      border-radius:12px;
-      text-align:center;
+      display:flex;
+      flex-wrap:wrap;
+      gap:18px;
+      margin-top:14px;
+      font-size:12px;
     ">
+      <span><span style="color:#16a36a">●</span> Live GPS</span>
+      <span><span style="color:#d97706">●</span> Delayed GPS</span>
+      <span><span style="color:#dc3545">●</span> Stale GPS</span>
+      <span><span style="color:#64748b">●</span> Awaiting first location</span>
+    </div>
 
-      <div style="font-size:38px;margin-bottom:10px">📍</div>
+    <p class="small muted" style="margin-top:12px">
+      GPS status is based on the time of the latest recorded driver location.
+      No location is displayed until a driver has consented to tracking.
+    </p>
+  </div>
 
-      <h3>Connect your fleet GPS trackers</h3>
+  <!-- ANALYTICS -->
+  <div class="grid-2" style="margin-top:20px">
 
-      <p class="small muted">
-        BorderFlow is ready for compatible GPS provider integrations
-        and authorised driver smartphone location sharing.
-      </p>
+    <div class="card">
+      <h3>Fleet GPS health</h3>
+      <p class="small muted">Distribution of registered vehicle tracking sessions.</p>
+      <div style="height:260px;position:relative">
+        <canvas id="fleetGpsChart"></canvas>
+      </div>
+    </div>
 
-      <p class="small muted">
-        No live GPS provider is connected yet. Truck positions will
-        appear here after a secure integration is configured.
-      </p>
-
+    <div class="card">
+      <h3>Shipment operations</h3>
+      <p class="small muted">Shipment status distribution.</p>
+      <div style="height:260px;position:relative">
+        <canvas id="fleetShipmentChart"></canvas>
+      </div>
     </div>
 
   </div>
 
-  <!-- SHIPMENT RECORDS -->
-  <div class="card" style="margin-top:18px">
-
+  <!-- GPS HEALTH -->
+  <div class="card" style="margin-top:20px">
     <div class="section-head">
       <div>
-        <h3>Company fleet and shipment progress</h3>
-        <p class="small muted">
-          View your company's recorded shipments.
-        </p>
+        <h3>GPS connection health</h3>
+        <p class="small muted">Latest location status for each authorised tracking session.</p>
       </div>
+      <span class="tag" id="gpsHealthSummary">Waiting for data</span>
+    </div>
 
-      <button class="btn secondary" onclick="loadTracking()">
-        Refresh
+    <div id="fleetGpsHealthList" class="empty">
+      GPS information will appear here.
+    </div>
+  </div>
+
+  <!-- SHIPMENT PROGRESS -->
+  <div class="card" style="margin-top:20px">
+    <div class="section-head">
+      <div>
+        <h3>Shipment journey monitoring</h3>
+        <p class="small muted">Monitor shipment status and operational progress.</p>
+      </div>
+      <button class="btn secondary" type="button" onclick="loadTracking()">
+        Refresh shipments
       </button>
     </div>
 
     <div id="trackingList" class="empty">
-      Loading fleet records...
+      Loading company shipments...
     </div>
-
   </div>
 
-
-        <!-- FLEET MANAGEMENT -->
-  <div class="card" style="margin-top:18px">
-
+  <!-- VEHICLE REGISTRATION -->
+  <div class="card" style="margin-top:20px">
     <div class="section-head">
       <div>
         <h3>Fleet Management</h3>
         <p class="small muted">
-          Register and manage your company's trucks.
+          Register and manage your company's vehicles.
         </p>
       </div>
       <span class="tag">Vehicle management</span>
@@ -1752,12 +1801,11 @@ pre{
     <div class="form-grid">
 
       <div class="form-group">
-        <label for="fleetRegistration">Truck registration</label>
-        <input
-          id="fleetRegistration"
+        <label for="fleetRegistration">Vehicle registration</label>
+        <input id="fleetRegistration"
           type="text"
-          placeholder="e.g. ABC 1234"
-        >
+          maxlength="30"
+          placeholder="e.g. ABC 1234">
       </div>
 
       <div class="form-group">
@@ -1773,34 +1821,45 @@ pre{
 
       <div class="form-group">
         <label for="fleetMakeModel">Make and model</label>
-        <input
-          id="fleetMakeModel"
+        <input id="fleetMakeModel"
           type="text"
-          placeholder="e.g. Scania R450"
-        >
+          maxlength="100"
+          placeholder="e.g. Scania R450">
       </div>
 
     </div>
 
-    <button
-      class="btn primary"
+    <button class="btn primary"
+      id="fleetRegisterButton"
       type="button"
-      onclick="addFleetVehicle()"
-    >
+      onclick="addFleetVehicle()">
       + Register vehicle
     </button>
 
     <div style="margin-top:22px">
-      <h3>Registered vehicles</h3>
+      <div class="section-head">
+        <h3>Registered vehicles</h3>
+        <button class="btn secondary"
+          type="button"
+          onclick="loadFleetVehicles()">
+          Refresh vehicles
+        </button>
+      </div>
+
       <div id="fleetVehicleList" class="empty">
         Vehicle records will appear here.
       </div>
     </div>
-
   </div>
 
-  </section>
-     
+  <p class="footer-note">
+    BorderFlow GPS tracking requires an authorised driver to share their
+    location. GPS availability, route progress and arrival estimates are
+    only shown when supported by recorded data.
+  </p>
+
+</section>
+      
 <!-- AI AGENTS PAGE -->
 
 <section class="page" id="page-agents">
@@ -2963,6 +3022,12 @@ let authMode = "login";
 let shipmentsCache = [];
 let documentsCache = [];
 let reportsCache = [];
+  let borderflowFleetMap = null;
+let borderflowGpsMarkers = [];
+let borderflowGpsChart = null;
+let borderflowShipmentChart = null;
+let borderflowGpsRefreshTimer = null;
+let borderflowMapLibrariesPromise = null;
 /* GENERAL HELPERS */
 
 function $(id){
@@ -6736,14 +6801,22 @@ async function loadTracking() {
       item.status === "Delivered"
     ).length;
 
-    // GPS is not connected until a real provider integration exists.
-    const gpsConnected = 0;
-
-    $("trackingTotal").textContent = total;
-    $("trackingBorder").textContent = atBorder;
-    $("trackingCompleted").textContent = completed;
-    $("trackingGps").textContent = gpsConnected;
+   // LOAD REAL FLEET GPS DATA
 await loadFleetVehicles();
+
+const gpsLocations = await loadLiveFleetGps();
+
+renderBorderFlowGpsMap(gpsLocations);
+
+const gpsConnected = gpsLocations.filter(vehicle =>
+  vehicle.gps_status === "live"
+).length;
+
+// UPDATE FLEET STATISTICS
+$("trackingTotal").textContent = total;
+$("trackingBorder").textContent = atBorder;
+$("trackingCompleted").textContent = completed;
+$("trackingGps").textContent = gpsConnected;
     if (!shipments.length) {
 
       list.innerHTML = `
@@ -7041,6 +7114,194 @@ async function loadFleetVehicles() {
   }
 }
 
+  
+async function loadLiveFleetGps() {
+  const status = $("gpsMapStatus");
+
+  if (!currentUser || !currentCompanyId) return [];
+
+  if (status) status.textContent = "Checking GPS connections...";
+
+  try {
+    const { data, error } = await db.functions.invoke("smart-processor", {
+      body: {
+        action: "get_live_locations",
+        company_id: currentCompanyId
+      }
+    });
+
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    const locations = data?.locations || [];
+
+    if ($("trackingGps")) {
+      $("trackingGps").textContent = data.connected ?? 0;
+    }
+
+    if (status) {
+      status.textContent = locations.length
+        ? `${data.connected ?? 0} live GPS connections. ${locations.length} tracking sessions found.`
+        : "No driver GPS locations received yet.";
+    }
+
+    return locations;
+
+  } catch (error) {
+    console.error("Live GPS loading error:", error);
+
+    if (status) {
+      status.textContent = "GPS connection error: " + error.message;
+    }
+
+    return [];
+  }
+}
+
+  
+async function loadBorderFlowMapLibraries() {
+  if (window.L) return true;
+
+  if (borderflowMapLibrariesPromise) {
+    return borderflowMapLibrariesPromise;
+  }
+
+  borderflowMapLibrariesPromise = new Promise((resolve, reject) => {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    document.head.appendChild(css);
+
+    const script = document.createElement("script");
+    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+
+    script.onload = () => resolve(true);
+    script.onerror = () => {
+      borderflowMapLibrariesPromise = null;
+      reject(new Error("Could not load the map library."));
+    };
+
+    document.head.appendChild(script);
+  });
+
+  return borderflowMapLibrariesPromise;
+}
+
+
+async function initialiseBorderFlowMap() {
+  const mapElement = $("borderflowFleetMap");
+
+  if (!mapElement) return null;
+
+  try {
+    await loadBorderFlowMapLibraries();
+
+    if (!borderflowFleetMap) {
+      borderflowFleetMap = L.map("borderflowFleetMap").setView(
+        [-19.0, 29.0],
+        5
+      );
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+      }).addTo(borderflowFleetMap);
+    }
+
+    setTimeout(() => {
+      borderflowFleetMap.invalidateSize();
+    }, 300);
+
+    return borderflowFleetMap;
+
+  } catch (error) {
+    console.error("Map initialisation error:", error);
+    mapElement.textContent = "Map could not load. Check your internet connection.";
+    return null;
+  }
+}
+  
+function renderBorderFlowGpsMap(locations) {
+  const mapElement = $("borderflowFleetMap");
+
+  if (!mapElement) return;
+
+  if (!Array.isArray(locations)) {
+    locations = [];
+  }
+
+  initialiseBorderFlowMap().then((map) => {
+    if (!map) return;
+
+    // Remove markers from the previous refresh
+    borderflowGpsMarkers.forEach((marker) => {
+      map.removeLayer(marker);
+    });
+
+    borderflowGpsMarkers = [];
+
+    // Only show vehicles with valid GPS coordinates
+    const validLocations = locations.filter((vehicle) => {
+      return (
+        Number.isFinite(Number(vehicle.latitude)) &&
+        Number.isFinite(Number(vehicle.longitude)) &&
+        Number(vehicle.latitude) >= -90 &&
+        Number(vehicle.latitude) <= 90 &&
+        Number(vehicle.longitude) >= -180 &&
+        Number(vehicle.longitude) <= 180
+      );
+    });
+
+    validLocations.forEach((vehicle) => {
+      const marker = L.marker([
+        Number(vehicle.latitude),
+        Number(vehicle.longitude)
+      ]).addTo(map);
+
+      const registration = String(vehicle.registration || "Unknown vehicle")
+        .replace(/[&<>"']/g, "");
+
+      const driver = String(vehicle.driver_name || "Driver not listed")
+        .replace(/[&<>"']/g, "");
+
+      const status = String(vehicle.gps_status || "unknown")
+        .replace(/[&<>"']/g, "");
+
+      const speed = Number.isFinite(Number(vehicle.speed_kmh))
+        ? `${Number(vehicle.speed_kmh)} km/h`
+        : "Unavailable";
+
+      marker.bindPopup(
+        `<strong>${registration}</strong><br>` +
+        `Driver: ${driver}<br>` +
+        `GPS status: ${status}<br>` +
+        `Speed: ${speed}`
+      );
+
+      borderflowGpsMarkers.push(marker);
+    });
+
+    if (validLocations.length > 0) {
+      const bounds = L.latLngBounds(
+        validLocations.map((vehicle) => [
+          Number(vehicle.latitude),
+          Number(vehicle.longitude)
+        ])
+      );
+
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+    }
+
+    const statusElement = $("gpsMapStatus");
+
+    if (statusElement) {
+      statusElement.textContent = validLocations.length
+        ? `${validLocations.length} vehicle(s) with GPS locations`
+        : "Waiting for vehicles to share GPS locations";
+    }
+  });
+}
+
 async function addFleetVehicle() {
   const registrationInput = $("fleetRegistration");
   const typeInput = $("fleetVehicleType");
@@ -7071,7 +7332,7 @@ async function addFleetVehicle() {
   }
 
   try {
-    const { data, error } = await db.functions.invoke("fleet-gps", {
+    const { data, error } = await db.functions.invoke("smart-processor", {
       body: {
         action: "add_vehicle",
         company_id: currentCompanyId,
