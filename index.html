@@ -6491,7 +6491,8 @@ async function openDataEntryDraft(id) {
 
 
 
-/* IMPROVED APPROVED DATA CSV EXPORT */
+
+/* BORDERFLOW - CLEAN EXCEL / ASYCUDA-READY CSV EXPORT */
 
 function exportApprovedDraftCSV() {
   const draft = activeDataEntryDraft;
@@ -6518,146 +6519,143 @@ function exportApprovedDraftCSV() {
     return String(value).trim();
   }
 
+  function getValue(object, aliases) {
+    for (const key of aliases) {
+      if (
+        object &&
+        Object.prototype.hasOwnProperty.call(object, key)
+      ) {
+        const value = plainValue(object[key]);
+        if (value !== "") return value;
+      }
+    }
+
+    return "";
+  }
+
   function csvCell(value) {
     let text = String(value ?? "");
 
-    // Protect spreadsheet users from formula injection.
-    if (/^[=+\-@\t\r]/.test(text)) {
+    // Preserve ordinary numeric values, including negative amounts.
+    const isNumber = /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(text.trim());
+
+    // Protect Excel from interpreting untrusted text as a formula.
+    if (!isNumber && /^[=+\-@\t\r]/.test(text)) {
       text = "'" + text;
     }
 
     return '"' + text.replace(/"/g, '""') + '"';
   }
 
-  function sourceLabel(original, finalValue) {
-    const before = plainValue(original);
-    const after = plainValue(finalValue);
+  const shipmentReference =
+    plainValue(edited.shipment_reference) ||
+    plainValue(draft.shipment_ref);
 
-    if (!after) return "Not provided";
-    if (!before) return "Human entered";
-    if (before === after) return "AI extracted";
-    return "Human corrected";
-  }
-
-  function addField(rows, label, key) {
-    const value = edited[key];
-
-    rows.push([
-      label,
-      plainValue(value) || "Not provided",
-      sourceLabel(extracted[key], value)
-    ]);
-  }
-
-  const rows = [
-    ["BORDERFLOW - APPROVED DATA EXPORT"],
-    ["Exported at", new Date().toISOString()],
-    [],
-    ["Field", "Value", "Information source"],
-    ["Shipment reference (record)", draft.shipment_ref || "Not provided", "Saved record"],
-    ["Document type", draft.document_type || "Not provided", "Saved record"],
-    ["Review status", "Approved", "Human review"],
-    ["Human reviewed at", draft.human_reviewed_at || "Not recorded", "Review history"]
+  const headers = [
+    "Shipment Reference",
+    "Document Type",
+    "Invoice Number",
+    "Invoice Date",
+    "Exporter",
+    "Importer",
+    "Country of Origin",
+    "Port of Loading",
+    "Port of Discharge",
+    "Currency",
+    "Goods Description",
+    "HS Code",
+    "Quantity",
+    "Unit",
+    "Packages",
+    "Net Weight",
+    "Gross Weight",
+    "Unit Value",
+    "Line Value",
+    "Total Amount",
+    "Customs Value",
+    "Review Status",
+    "Human Reviewed At"
   ];
 
-  const fields = [
-    ["Shipment reference", "shipment_reference"],
-    ["Exporter", "exporter"],
-    ["Importer", "importer"],
-    ["Invoice number", "invoice_number"],
-    ["Invoice date", "invoice_date"],
-    ["Currency", "currency"],
-    ["Total amount", "total_amount"],
-    ["Customs value", "customs_value"],
-    ["Package count", "package_count"],
-    ["Gross weight (unit as recorded)", "gross_weight"],
-    ["Net weight (unit as recorded)", "net_weight"],
-    ["Goods description", "goods_description"],
-    ["Port of loading", "port_of_loading"],
-    ["Port of discharge", "port_of_discharge"],
-    ["Country of origin", "country_of_origin"]
-  ];
-
-  fields.forEach(([label, key]) => addField(rows, label, key));
-
-  // Goods item details with individual source labels.
-  rows.push([]);
-  rows.push(["GOODS ITEM DETAILS"]);
-  rows.push([
-    "Item number",
-    "Field",
-    "Value",
-    "Information source"
-  ]);
-
-  const items = Array.isArray(edited.items) ? edited.items : [];
-  const originalItems = Array.isArray(extracted.items)
-    ? extracted.items
+  const items = Array.isArray(edited.items)
+    ? edited.items
     : [];
 
-  const itemFields = [
-    ["Description", ["description", "goods_description", "item_description"]],
-    ["HS code", ["hs_code", "hsCode"]],
-    ["Quantity", ["quantity", "qty"]],
-    ["Packages", ["packages", "package_count", "cartons"]],
-    ["Net weight (unit as recorded)", ["net_weight", "netWeight"]],
-    ["Gross weight (unit as recorded)", ["gross_weight", "grossWeight"]]
-  ];
+  const rows = [];
 
-  items.forEach((item, index) => {
-    const originalItem = originalItems[index] || {};
+  function makeRow(item) {
+    item = item || {};
 
-    itemFields.forEach(([label, aliases]) => {
-      const key = aliases.find(alias =>
-        Object.prototype.hasOwnProperty.call(item, alias)
-      ) || aliases[0];
+    return [
+      shipmentReference,
+      draft.document_type || "",
+      plainValue(edited.invoice_number),
+      plainValue(edited.invoice_date),
+      plainValue(edited.exporter),
+      plainValue(edited.importer),
+      plainValue(edited.country_of_origin),
+      plainValue(edited.port_of_loading),
+      plainValue(edited.port_of_discharge),
+      plainValue(edited.currency),
 
-      const originalKey = aliases.find(alias =>
-        Object.prototype.hasOwnProperty.call(originalItem, alias)
-      ) || key;
+      getValue(item, [
+        "description",
+        "goods_description",
+        "item_description"
+      ]) || plainValue(edited.goods_description),
 
-      const value = plainValue(item[key]);
+      getValue(item, ["hs_code", "hsCode"]),
 
-      rows.push([
-        index + 1,
-        label,
-        value || "Not provided",
-        sourceLabel(originalItem[originalKey], item[key])
-      ]);
-    });
-  });
+      getValue(item, ["quantity", "qty"]),
 
-  if (items.length === 0) {
-    rows.push(["", "No goods items recorded", "Not provided", "Not available"]);
+      getValue(item, ["unit", "unit_of_measure", "uom"]),
+
+      getValue(item, [
+        "packages",
+        "package_count",
+        "cartons"
+      ]),
+
+      getValue(item, ["net_weight", "netWeight"]),
+
+      getValue(item, ["gross_weight", "grossWeight"]),
+
+      getValue(item, [
+        "unit_value",
+        "unit_price",
+        "unitPrice",
+        "price_per_unit"
+      ]),
+
+      getValue(item, [
+        "line_value",
+        "line_amount",
+        "line_total",
+        "total_price"
+      ]),
+
+      plainValue(edited.total_amount),
+      plainValue(edited.customs_value),
+
+      "Approved",
+      draft.human_reviewed_at || ""
+    ];
   }
 
-  // Source document references.
-  rows.push([]);
-  rows.push(["SOURCE DOCUMENT IDs"]);
+  // One spreadsheet row for every individual goods item.
+  if (items.length > 0) {
+    items.forEach(item => {
+      rows.push(makeRow(item));
+    });
+  } else {
+    // Still export shipment-level information if no item list exists.
+    rows.push(makeRow({}));
+  }
 
-  (draft.document_ids || []).forEach(id => {
-    rows.push([id]);
-  });
-
-  // Important verification notes.
-  rows.push([]);
-  rows.push(["VERIFICATION NOTES"]);
-  rows.push([
-    "Weight units",
-    "Units are not assumed. Verify them against the original document."
-  ]);
-  rows.push([
-    "HS codes",
-    "HS codes are not automatically verified. Check the applicable national tariff."
-  ]);
-  rows.push([
-    "Customs status",
-    "This is a human-reviewed BorderFlow export, not an official customs declaration or clearance."
-  ]);
-
-  const csv = "\uFEFF" + rows
-    .map(row => row.map(csvCell).join(","))
-    .join("\r\n");
+  const csv = "\uFEFF" + [
+    headers.map(csvCell).join(","),
+    ...rows.map(row => row.map(csvCell).join(","))
+  ].join("\r\n");
 
   const blob = new Blob([csv], {
     type: "text/csv;charset=utf-8;"
@@ -6666,20 +6664,26 @@ function exportApprovedDraftCSV() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 
-  const safeReference = String(draft.shipment_ref || "shipment")
-    .replace(/[^a-z0-9_-]/gi, "_");
+  const safeReference = String(
+    shipmentReference || "shipment"
+  ).replace(/[^a-z0-9_-]/gi, "_");
 
   link.href = url;
-  link.download = `BorderFlow_${safeReference}_approved.csv`;
+  link.download =
+    "BorderFlow_" + safeReference + "_approved_goods.csv";
 
   document.body.appendChild(link);
   link.click();
   link.remove();
 
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-  toast("Improved approved CSV export created.");
+  toast(
+    "Export created: " + rows.length +
+    " goods row(s). Check the original documents before customs entry."
+  );
 }
+
 /* CROSS-DOCUMENT MATCHING */
 
 async function loadCrossDocumentMatches(draft) {
