@@ -6301,6 +6301,7 @@ async function loadDataEntryDrafts() {
 }
 
 
+
 /* ITEM DETAILS EDITOR */
 
 function renderItemDetails(items) {
@@ -6319,9 +6320,12 @@ function renderItemDetails(items) {
     ["description", "Description", ["description", "goods_description", "item_description"]],
     ["hs_code", "HS code", ["hs_code", "hsCode"]],
     ["quantity", "Quantity", ["quantity", "qty"]],
+    ["unit", "Unit of measure", ["unit", "unit_of_measure", "uom"]],
     ["packages", "Packages", ["packages", "package_count", "cartons"]],
     ["net_weight", "Net weight", ["net_weight", "netWeight"]],
-    ["gross_weight", "Gross weight", ["gross_weight", "grossWeight"]]
+    ["gross_weight", "Gross weight", ["gross_weight", "grossWeight"]],
+    ["unit_value", "Unit value", ["unit_value", "unit_price", "unitPrice", "price_per_unit"]],
+    ["line_value", "Line value", ["line_value", "line_amount", "line_total", "total_price"]]
   ];
 
   return `
@@ -6329,6 +6333,7 @@ function renderItemDetails(items) {
       <h3>Goods and item details</h3>
       <p class="small muted">
         Review and correct each product separately.
+        Enter values exactly as shown on the original documents.
       </p>
 
       ${items.map((item, index) => `
