@@ -1462,7 +1462,13 @@ pre{
                   <option>Bill of Lading</option>
                   <option>Certificate of Origin</option>
                   <option>Customs Declaration</option>
-                  <option>Other</option>
+                  <option>Import Permit</option>
+                  <option>Export Permit</option>
+                  <option>Transport Document</option>
+                  <option>Delivery Note</option>
+                  <option>Insurance Certificate</option>
+                  <option>Inspection Certificate</option>
+                  <option>Other Supporting Document</option>
                 </select>
               </div>
             </div>
@@ -1485,20 +1491,7 @@ pre{
           <div id="analysisFindings"></div>
           <div id="analysisMissing"></div>
           <div id="analysisConsistency"></div>
-         
-      <div class="card" style="margin-top:20px">
-        <h3>Cross-Document Matching</h3>
-        <p class="small muted">
-          Compare documents belonging to this shipment and identify
-          missing or conflicting information.
-        </p>
-
-        <div id="crossDocumentResults">
-          <p class="small muted">
-            Checking for other documents belonging to this shipment...
-          </p>
-        </div>
-      </div>
+          <div id="analysisDraftAction"></div>
 
           <p class="footer-note">AI document review is an assistance tool. A qualified person must verify findings before making customs or financial decisions.</p>
         </div>
@@ -1565,6 +1558,7 @@ pre{
           <tr>
             <th>Shipment reference</th>
             <th>Document type</th>
+            <th>Source document</th>
             <th>Review status</th>
             <th>Date created</th>
             <th>Action</th>
@@ -1573,7 +1567,7 @@ pre{
 
         <tbody id="dataEntryDraftList">
           <tr>
-            <td colspan="5" class="empty">
+            <td colspan="6" class="empty">
               Loading drafts...
             </td>
           </tr>
@@ -1609,7 +1603,21 @@ pre{
         <p class="page-subtitle">Your uploaded trade documents and their review status.</p>
         <div class="card">
           <div class="section-head"><h3>Saved documents</h3><button class="btn secondary" onclick="loadDocuments()">Refresh</button></div>
-          <div class="table-wrap"><table><thead><tr><th>File</th><th>Shipment</th><th>Type</th><th>Status</th><th>Date</th></tr></thead><tbody id="documentsTable"><tr><td colspan="5" class="empty">Loading documents...</td></tr></tbody></table></div>
+          <div class="form-grid" style="margin-bottom:14px">
+            <div class="field">
+              <label for="libraryDocumentSearch">Search documents</label>
+              <input id="libraryDocumentSearch" type="search" placeholder="Search file, shipment or type">
+            </div>
+            <div class="field">
+              <label for="libraryDocumentType">Document type</label>
+              <select id="libraryDocumentType"><option value="">All types</option></select>
+            </div>
+            <div class="field">
+              <label for="libraryDocumentStatus">Status</label>
+              <select id="libraryDocumentStatus"><option value="">All statuses</option></select>
+            </div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>File</th><th>Shipment</th><th>Type</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody id="documentsTable"><tr><td colspan="6" class="empty">Loading documents...</td></tr></tbody></table></div>
         </div>
         <div class="card" style="margin-top:18px">
           <div class="section-head"><h3>Saved AI reports</h3><button class="btn secondary" onclick="loadReports()">Refresh</button></div>
@@ -1641,6 +1649,10 @@ pre{
 
         <div class="card" style="margin-top:18px">
           <div class="section-head"><h3>Shipment records</h3><button class="btn secondary" onclick="loadShipments()">Refresh</button></div>
+          <div class="field">
+            <label for="shipmentSearch">Search shipments</label>
+            <input id="shipmentSearch" type="search" placeholder="Search reference, truck, driver, border or status">
+          </div>
           <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Truck</th><th>Border</th><th>Status</th><th>Update status</th></tr></thead><tbody id="shipmentsTable"><tr><td colspan="5" class="empty">Loading shipments...</td></tr></tbody></table></div>
         </div>
       </section>
@@ -5521,14 +5533,22 @@ async function loadAgentTasks(){
   /* SHIPMENT MANAGEMENT */
 
 async function loadShipments(){
-  if(!currentUser)return;
-
   const tableBody=$("shipmentsTable");
+  if(!currentUser||!currentCompanyId){
+    tableBody.innerHTML=
+      '<tr><td colspan="5" class="empty">Sign in to a company account to view shipments.</td></tr>';
+    shipmentsCache=[];
+    updateShipmentStats();
+    loadRecentShipments();
+    return;
+  }
+
   tableBody.innerHTML='<tr><td colspan="5" class="empty">Loading...</td></tr>';
 
   const {data,error}=await db
     .from("shipments")
     .select("*")
+    .eq("company_id",currentCompanyId)
     .order("created_at",{ascending:false});
 
   if(error){
@@ -5538,12 +5558,36 @@ async function loadShipments(){
   }
 
   shipmentsCache=data||[];
+  renderShipments();
+  updateShipmentStats();
+  loadRecentShipments();
+}
 
-  if(!shipmentsCache.length){
-    tableBody.innerHTML=
-      '<tr><td colspan="5" class="empty">No shipments saved yet. Create your first shipment above.</td></tr>';
-  }else{
-    tableBody.innerHTML=shipmentsCache.map(item=>`
+function renderShipments(){
+  const tableBody=$("shipmentsTable");
+  if(!tableBody)return;
+
+  const search=($("shipmentSearch")?.value||"").trim().toLowerCase();
+  const filtered=shipmentsCache.filter(item=>
+    [
+      item.reference_no,
+      item.truck_registration,
+      item.driver_name,
+      item.border_post,
+      item.status
+    ].join(" ").toLowerCase().includes(search)
+  );
+
+  if(!filtered.length){
+    tableBody.innerHTML=`<tr><td colspan="5" class="empty">${
+      search
+        ?"No shipments match your search."
+        :"No shipments saved yet. Create your first shipment above."
+    }</td></tr>`;
+    return;
+  }
+
+  tableBody.innerHTML=filtered.map(item=>`
       <tr>
         <td><strong>${escapeHTML(item.reference_no||"—")}</strong></td>
         <td>${escapeHTML(item.truck_registration||"—")}</td>
@@ -5553,30 +5597,28 @@ async function loadShipments(){
           <select aria-label="Update shipment status"
             onchange="updateShipmentStatus('${escapeHTML(item.id)}',this.value)"
             style="padding:7px;border:1px solid var(--border);border-radius:7px">
-            ${["Created","Arrived at Border","Docs Checked","Duty Paid","Cleared to Go"].map(status=>
+            ${["Created","Dispatched","Arrived at Border","Docs Checked","Duty Paid","Cleared to Go","Delivered"].map(status=>
               `<option ${item.status===status?"selected":""}>${status}</option>`
             ).join("")}
           </select>
         </td>
       </tr>
     `).join("");
-  }
-
-  updateShipmentStats();
-  loadRecentShipments();
 }
+
+$("shipmentSearch")?.addEventListener("input",renderShipments);
 
 $("shipmentForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!currentUser)return toast("Please log in first.");
 
+  if(!currentCompanyId){
+    toast("Your account has no active company. Please sign in again.");
+    return;
+  }
+
   const button=$("saveShipmentButton");
   setBusy(button,true,"Saving shipment...");
-
- if(!currentCompanyId){
-  toast("Your account has no active company. Please sign in again.");
-  return;
-}
   const record={
     user_id:currentUser.id,
     company_id:currentCompanyId,
@@ -5587,7 +5629,7 @@ $("shipmentForm").addEventListener("submit",async event=>{
     border_post:$("borderPost").value,
     cargo_description:$("cargoDescription").value.trim(),
     corridor:$("corridor").value.trim(),
-    status:"Arrived at Border",
+    status:"Created",
     updated_at:new Date().toISOString()
   };
 
@@ -5607,20 +5649,33 @@ $("shipmentForm").addEventListener("submit",async event=>{
 });
 
 async function updateShipmentStatus(id,status){
-  const {error}=await db
-    .from("shipments")
-    .update({status,updated_at:new Date().toISOString()})
-    .eq("id",id);
-
-  if(error){
-    toast("Status update failed: "+error.message);
+  if(!currentUser||!currentCompanyId){
+    toast("Please sign in to your company account.");
     await loadShipments();
     return;
   }
 
-  toast("Shipment status updated.");
-  await loadShipments();
-  await loadDashboard();
+  try{
+    const {data,error}=await db
+      .from("shipments")
+      .update({status,updated_at:new Date().toISOString()})
+      .eq("id",id)
+      .eq("company_id",currentCompanyId)
+      .select("id,status")
+      .maybeSingle();
+
+    if(error)throw error;
+    if(!data||data.status!==status){
+      throw new Error("Supabase did not confirm the requested shipment status.");
+    }
+
+    toast("Shipment status updated.");
+    await loadShipments();
+    await loadDashboard();
+  }catch(error){
+    toast("Status update failed: "+error.message);
+    await loadShipments();
+  }
 }
 
 function updateShipmentStats(){
@@ -5779,6 +5834,400 @@ async function extractDocumentText(file) {
   return extractImageText(file);
 }
 
+const DOCUMENT_FIELD_GROUPS = [
+  {
+    title: "Shipment",
+    fields: [
+      { key: "shipment_reference", label: "Shipment reference", aliases: ["shipment_ref", "reference_no", "reference"] },
+      { key: "transport_reference", label: "Transport reference", aliases: ["transport_ref", "transport_id", "waybill_reference"] },
+      { key: "container_number", label: "Container number", aliases: ["container_no", "container_id"] },
+      { key: "vehicle_registration", label: "Vehicle registration", aliases: ["truck_registration", "vehicle_reg"] },
+      { key: "trailer_registration", label: "Trailer registration", aliases: ["trailer_reg"] },
+      { key: "country_of_origin", label: "Country of origin", aliases: ["origin_country"] },
+      { key: "country_of_destination", label: "Country of destination", aliases: ["destination_country"] },
+      { key: "border_crossing", label: "Border crossing", aliases: ["border_post", "border_crossing_point"] },
+      { key: "vessel_or_vehicle", label: "Vessel / vehicle", aliases: ["vessel", "vehicle"] },
+      { key: "port_of_loading", label: "Port of loading", aliases: ["loading_port"] },
+      { key: "port_of_discharge", label: "Port of discharge", aliases: ["discharge_port"] }
+    ]
+  },
+  {
+    title: "Parties",
+    fields: [
+      { key: "exporter_name", label: "Exporter name", aliases: ["exporter", "seller_name", "shipper"], paths: [["parties", "exporter", "name"], ["parties", "shipper", "name"]] },
+      { key: "exporter_address", label: "Exporter address", aliases: ["seller_address", "shipper_address"], paths: [["parties", "exporter", "address"], ["parties", "shipper", "address"]] },
+      { key: "importer_name", label: "Importer name", aliases: ["importer", "buyer_name"], paths: [["parties", "importer", "name"], ["parties", "buyer", "name"]] },
+      { key: "importer_address", label: "Importer address", aliases: ["buyer_address"], paths: [["parties", "importer", "address"], ["parties", "buyer", "address"]] },
+      { key: "consignee", label: "Consignee", aliases: ["consignee_name"], paths: [["parties", "consignee", "name"]] },
+      { key: "notify_party", label: "Notify party", aliases: ["notify_party_name"], paths: [["parties", "notify_party", "name"]] },
+      { key: "clearing_agent", label: "Clearing agent", aliases: ["customs_agent"], paths: [["parties", "clearing_agent", "name"]] }
+    ]
+  },
+  {
+    title: "Goods",
+    fields: [
+      { key: "goods_description", label: "Goods description", aliases: ["description", "cargo_description", "item_description"] },
+      { key: "hs_code", label: "HS code", aliases: ["hsCode", "harmonized_system_code"] },
+      { key: "quantity", label: "Quantity", aliases: ["qty"] },
+      { key: "unit_of_measure", label: "Unit of measurement", aliases: ["unit", "uom"] },
+      { key: "package_count", label: "Package count", aliases: ["packages", "cartons"] },
+      { key: "gross_weight", label: "Gross weight", aliases: ["grossWeight"] },
+      { key: "net_weight", label: "Net weight", aliases: ["netWeight"] },
+      { key: "volume", label: "Volume", aliases: ["cargo_volume"] }
+    ]
+  },
+  {
+    title: "Financial",
+    fields: [
+      { key: "unit_price", label: "Unit price", aliases: ["unit_value", "unitPrice", "price_per_unit"] },
+      { key: "line_total", label: "Line total", aliases: ["line_value", "line_amount", "line_total_value", "total_price"] },
+      { key: "subtotal", label: "Subtotal", aliases: [] },
+      { key: "freight_charges", label: "Freight charges", aliases: ["freight"] },
+      { key: "insurance", label: "Insurance", aliases: ["insurance_charges"] },
+      { key: "discount", label: "Discount", aliases: ["discounts"] },
+      { key: "taxes", label: "Taxes", aliases: ["tax", "duties"] },
+      { key: "total_invoice_value", label: "Total invoice value", aliases: ["total_amount", "invoice_total"] },
+      { key: "customs_value", label: "Customs value", aliases: [] },
+      { key: "currency", label: "Currency", aliases: ["currency_code"] }
+    ]
+  },
+  {
+    title: "Document references",
+    fields: [
+      { key: "invoice_number", label: "Invoice number", aliases: ["invoice_no"] },
+      { key: "invoice_date", label: "Invoice date", aliases: [] },
+      { key: "purchase_order_number", label: "Purchase order number", aliases: ["purchase_order", "po_number"] },
+      { key: "bill_of_lading_number", label: "Bill of lading number", aliases: ["bill_of_lading_no", "bol_number"] },
+      { key: "certificate_number", label: "Certificate number", aliases: [] },
+      { key: "declaration_reference", label: "Declaration reference", aliases: ["declaration_number"] },
+      { key: "permit_number", label: "Permit number", aliases: ["permit_no"] }
+    ]
+  }
+];
+
+const DOCUMENT_FIELD_DEFINITIONS = DOCUMENT_FIELD_GROUPS.reduce(
+  (allFields, group) => allFields.concat(
+    group.fields.map(field => ({ ...field, group: group.title }))
+  ),
+  []
+);
+
+function getExtractedFieldValue(value) {
+  if (value === null || value === undefined) return "";
+  if (Array.isArray(value)) {
+    return value.map(getExtractedFieldValue).filter(Boolean).join(", ");
+  }
+  if (typeof value === "object") {
+    if (Object.prototype.hasOwnProperty.call(value, "value")) {
+      return getExtractedFieldValue(value.value);
+    }
+    if (Object.prototype.hasOwnProperty.call(value, "text")) {
+      return getExtractedFieldValue(value.text);
+    }
+    return "";
+  }
+  return String(value);
+}
+
+function hasMeaningfulExtractedValue(value) {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "string") {
+    return value.trim() !== "" && !/^not found$/i.test(value.trim());
+  }
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value === "boolean") return true;
+  if (Array.isArray(value)) return value.some(hasMeaningfulExtractedValue);
+  if (typeof value === "object") {
+    if (
+      Object.prototype.hasOwnProperty.call(value, "value") ||
+      Object.prototype.hasOwnProperty.call(value, "text")
+    ) {
+      return hasMeaningfulExtractedValue(value.value ?? value.text);
+    }
+    return Object.entries(value).some(([key, item]) =>
+      !["evidence", "source", "status", "confidence"].includes(key) &&
+      hasMeaningfulExtractedValue(item)
+    );
+  }
+  return false;
+}
+
+function getDocumentFieldValue(fields, definition) {
+  if (!fields || typeof fields !== "object") return undefined;
+
+  const keys = [definition.key, ...definition.aliases];
+  const groupedContainers = {
+    Shipment: ["shipment", "shipment_details"],
+    Parties: ["parties", "party_details"],
+    Goods: ["goods", "goods_details"],
+    Financial: ["financial", "financial_details", "invoice"],
+    "Document references": [
+      "document_references",
+      "documentReferences",
+      "references"
+    ]
+  };
+  const sources = [fields];
+  (groupedContainers[definition.group] || []).forEach(containerName => {
+    const container = fields[containerName];
+    if (container && typeof container === "object" && !Array.isArray(container)) {
+      sources.push(container);
+    }
+  });
+  let firstPresent;
+
+  for (const source of sources) {
+    for (const key of keys) {
+      if (!Object.prototype.hasOwnProperty.call(source, key)) continue;
+      if (
+        hasMeaningfulExtractedValue(source[key]) &&
+        getExtractedFieldValue(source[key]) !== ""
+      ) {
+        return source[key];
+      }
+      if (firstPresent === undefined) firstPresent = source[key];
+    }
+  }
+
+  for (const path of definition.paths || []) {
+    let value = fields;
+    for (const key of path) {
+      if (!value || typeof value !== "object") {
+        value = undefined;
+        break;
+      }
+      value = value[key];
+    }
+    if (hasMeaningfulExtractedValue(value)) return value;
+    if (firstPresent === undefined && value !== undefined) firstPresent = value;
+  }
+
+  return firstPresent;
+}
+
+function fieldListIncludes(list, definition) {
+  if (!Array.isArray(list)) return false;
+
+  const normalise = value => String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+
+  return list.some(item => {
+    const fieldName = typeof item === "object"
+      ? item.field || item.name || item.key || item.label
+      : item;
+    const normalised = normalise(fieldName);
+    return [definition.key, definition.label, ...definition.aliases]
+      .some(name => normalise(name) === normalised);
+  });
+}
+
+function getExtractedFieldEvidence(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "";
+  return value.evidence || value.source_excerpt || value.quote || "";
+}
+
+function normalizeSupportedDocumentType(value) {
+  const normalized = getExtractedFieldValue(value)
+    .trim()
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+
+  const supportedTypes = [
+    "Commercial Invoice",
+    "Packing List",
+    "Bill of Lading",
+    "Certificate of Origin",
+    "Customs Declaration",
+    "Import Permit",
+    "Export Permit",
+    "Transport Document",
+    "Delivery Note",
+    "Insurance Certificate",
+    "Inspection Certificate",
+    "Other Supporting Document"
+  ];
+
+  const exactMatch = supportedTypes.find(type =>
+    type.toLowerCase() === normalized
+  );
+  if (exactMatch) return exactMatch;
+
+  if (["invoice", "commercial invoice"].includes(normalized)) {
+    return "Commercial Invoice";
+  }
+  if (["bill of lading", "bol", "b l"].includes(normalized)) {
+    return "Bill of Lading";
+  }
+
+  return null;
+}
+
+function hasStructuredExtractedValues(fields) {
+  if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+    return false;
+  }
+
+  return DOCUMENT_FIELD_DEFINITIONS.some(definition =>
+    hasMeaningfulExtractedValue(
+      getDocumentFieldValue(fields, definition)
+    )
+  ) || (
+    Array.isArray(fields.items) &&
+    fields.items.some(hasMeaningfulExtractedValue)
+  );
+}
+
+async function saveDataEntryDraftFromDocument({
+  aiData,
+  aiResult,
+  extractedData,
+  savedDocument,
+  shipmentRef,
+  documentType,
+  fileName
+}) {
+  const sourceDocument = {
+    id: savedDocument.id,
+    file_name: fileName,
+    document_type: documentType
+  };
+  const returnedDraftId =
+    aiData?.draft_id ||
+    aiData?.draft?.id ||
+    aiResult?.draft_id;
+
+  if (returnedDraftId) {
+    const { data, error } = await db
+      .from("bf_data_entry_drafts")
+      .select("id, extracted_data")
+      .eq("id", returnedDraftId)
+      .single();
+
+    if (error) throw error;
+    if (!data?.id) {
+      throw new Error("The AI service returned a draft that could not be verified.");
+    }
+
+    const existingData =
+      data.extracted_data &&
+      typeof data.extracted_data === "object" &&
+      !Array.isArray(data.extracted_data)
+        ? data.extracted_data
+        : extractedData;
+    const existingSource =
+      existingData.source_document &&
+      typeof existingData.source_document === "object" &&
+      !Array.isArray(existingData.source_document)
+        ? existingData.source_document
+        : {};
+    const { error: sourceUpdateError } = await db
+      .from("bf_data_entry_drafts")
+      .update({
+        document_type: documentType,
+        extracted_data: {
+          ...existingData,
+          source_document: {
+            ...existingSource,
+            ...sourceDocument
+          }
+        },
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", data.id);
+
+    if (sourceUpdateError) throw sourceUpdateError;
+    return data.id;
+  }
+  if (!hasStructuredExtractedValues(extractedData)) return null;
+
+  const { data: existingDrafts, error: lookupError } = await db
+    .from("bf_data_entry_drafts")
+    .select("id, extracted_data")
+    .eq("shipment_ref", shipmentRef)
+    .eq("document_type", documentType)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (lookupError) throw lookupError;
+
+  const existingDraft = (existingDrafts || []).find(draft =>
+    draft.extracted_data?.source_document?.id === savedDocument.id
+  );
+  if (existingDraft) return existingDraft.id;
+
+  const draftExtractedData = {
+    ...extractedData,
+    source_document: sourceDocument,
+    applicable_fields: Array.isArray(aiResult.applicable_fields)
+      ? aiResult.applicable_fields
+      : extractedData.applicable_fields || [],
+    missing_fields: Array.isArray(aiResult.missing_fields)
+      ? aiResult.missing_fields
+      : extractedData.missing_fields || []
+  };
+
+  const { data, error } = await db
+    .from("bf_data_entry_drafts")
+    .insert({
+      user_id: currentUser.id,
+      shipment_ref: shipmentRef,
+      document_type: documentType,
+      extracted_data: draftExtractedData,
+      review_status: "needs_review",
+      updated_at: new Date().toISOString()
+    })
+    .select("id")
+    .single();
+
+  if (error) throw error;
+  if (!data?.id) {
+    throw new Error("The database did not confirm the saved data-entry draft.");
+  }
+
+  return data.id;
+}
+
+function renderAnalysisDraftAction(draftId, draftError) {
+  const container = $("analysisDraftAction");
+  if (!container) return;
+
+  container.replaceChildren();
+
+  if (draftId) {
+    const message = document.createElement("p");
+    message.className = "small muted";
+    message.textContent =
+      "Extracted values are saved as a review draft. Verify them against the source document before use.";
+
+    const button = document.createElement("button");
+    button.className = "btn secondary";
+    button.type = "button";
+    button.textContent = "Review extracted data";
+    button.addEventListener("click", async function () {
+      if (!canAccessPage("data-entry")) {
+        toast("Your account does not have permission to open the Data Entry Assistant.");
+        return;
+      }
+
+      navigate("data-entry");
+      await openDataEntryDraft(draftId);
+    });
+
+    container.append(message, button);
+    return;
+  }
+
+  const message = document.createElement("p");
+  message.className = "small muted";
+  message.textContent = draftError
+    ? "AI analysis completed, but the review draft could not be saved: " + draftError.message
+    : "The AI returned no structured values to save as a data-entry draft.";
+  container.appendChild(message);
+}
+
 
 /* DOCUMENT UPLOAD AND GROQ AI CHECK */
 
@@ -5813,15 +6262,11 @@ $("documentForm").addEventListener("submit",async event=>{
   $("analysisResult").classList.add("hidden");
 
   let storagePath=null;
+  let savedDocument=null;
+  let processingStage="upload";
+  let analysisConfirmed=false;
 
   try{
-    $("documentProgress").textContent="Extracting document text...";
-    const extractedText=await extractDocumentText(file);
-
-    if(!extractedText||extractedText.length<5){
-      throw new Error("Very little text was extracted. Please use a clearer document.");
-    }
-
     const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
     storagePath=
       `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
@@ -5837,9 +6282,9 @@ $("documentForm").addEventListener("submit",async event=>{
 
     if(uploadError)throw uploadError;
 
-    $("documentProgress").textContent="Saving document record...";
+    $("documentProgress").textContent="Saving uploaded document record...";
 
-    const {data:savedDocument,error:insertError}=await db
+    const {data:documentRecord,error:insertError}=await db
       .from("bf_documents")
       .insert({
         user_id:currentUser.id,
@@ -5847,21 +6292,49 @@ $("documentForm").addEventListener("submit",async event=>{
         document_type:documentType,
         file_name:file.name,
         storage_path:storagePath,
-        extracted_text:extractedText,
+        extracted_text:"",
         status:"Uploaded"
       })
       .select("id")
       .single();
 
-    if(insertError||!savedDocument){
+    if(insertError||!documentRecord){
       throw new Error(
         "The file reached storage, but its database record could not be saved: "+
         (insertError?.message||"Unknown database error")
       );
     }
 
+    savedDocument=documentRecord;
+    processingStage="extraction";
+
+    $("documentProgress").textContent="Extracting document text...";
+    const extractedText=await extractDocumentText(file);
+
+    if(!extractedText||extractedText.length<5){
+      throw new Error("Very little text was extracted. Please use a clearer document.");
+    }
+
+    processingStage="saving extracted text";
+    const {data:textSaved,error:textSaveError}=await db
+      .from("bf_documents")
+      .update({
+        extracted_text:extractedText
+      })
+      .eq("id",savedDocument.id)
+      .select("id")
+      .single();
+
+    if(textSaveError || !textSaved?.id){
+      throw new Error(
+        "Text extraction completed, but the text could not be confirmed as saved for audit: "+
+        (textSaveError?.message || "Supabase did not return the updated document.")
+      );
+    }
+
+    processingStage="AI analysis";
     $("documentProgress").textContent=
-      "Document saved. Sending text to BorderFlow AI...";
+      "Document and extracted text saved. Sending text to BorderFlow AI...";
 
     const {data:aiData,error:aiError}=await db.functions.invoke(
       AI_FUNCTION,
@@ -5891,27 +6364,118 @@ $("documentForm").addEventListener("submit",async event=>{
 
   const aiResult = aiData?.result ?? aiData?.report;
 
-if(!aiData?.success || !aiResult){
+if(
+  !aiData?.success ||
+  !aiResult ||
+  typeof aiResult !== "object" ||
+  Array.isArray(aiResult)
+){
   throw new Error(
     aiData?.error || "The AI service did not return a valid report."
   );
 }
 
-displayAnalysis(aiResult, extractedText);
-    $("documentProgress").textContent=
-      "Upload and AI analysis completed successfully.";
+    analysisConfirmed=true;
 
-    toast("Document uploaded and AI analysis completed.");
+    const extractedData =
+      aiResult.extracted_data &&
+      typeof aiResult.extracted_data === "object" &&
+      !Array.isArray(aiResult.extracted_data)
+        ? aiResult.extracted_data
+        : {};
+    const detectedDocumentType = normalizeSupportedDocumentType(
+      extractedData.document_type || aiResult.document_type
+    );
+    const finalDocumentType = detectedDocumentType || documentType;
+    processingStage="presenting result";
+
+    let statusWarning="";
+    const {data:completedDocument,error:completionError}=await db
+      .from("bf_documents")
+      .update({
+        document_type:finalDocumentType,
+        status:"Checked"
+      })
+      .eq("id",savedDocument.id)
+      .select("id, status")
+      .single();
+
+    if(
+      completionError ||
+      !completedDocument?.id ||
+      completedDocument.status !== "Checked"
+    ){
+      statusWarning=
+        " AI analysis succeeded, but the saved document status could not be updated: "+
+        (completionError?.message || "Supabase did not confirm the Checked status.");
+      if(completionError)console.error("Document status update:",completionError);
+    }
+
+    let draftId=null;
+    let draftError=null;
+    try{
+      draftId=await saveDataEntryDraftFromDocument({
+        aiData,
+        aiResult,
+        extractedData,
+        savedDocument,
+        shipmentRef,
+        documentType:finalDocumentType,
+        fileName:file.name
+      });
+    }catch(error){
+      draftError=error;
+      console.error("Data-entry draft creation:",error);
+    }
+
+    displayAnalysis(aiResult, extractedText, {
+      documentId:savedDocument.id,
+      fileName:file.name,
+      documentType:finalDocumentType,
+      detectedDocumentType
+    });
+    renderAnalysisDraftAction(draftId,draftError);
+
+    if(draftError){
+      $("documentProgress").textContent=
+        "AI analysis completed, but the review draft could not be saved: "+
+        draftError.message+statusWarning;
+      toast("AI analysis completed, but the data-entry draft was not saved.",7000);
+    }else if(draftId){
+      $("documentProgress").textContent=
+        "AI analysis completed and the review draft was saved."+statusWarning;
+      toast("Document checked. Review the extracted data before using it.");
+    }else{
+      $("documentProgress").textContent=
+        "AI analysis completed. No structured values were returned for a draft."+statusWarning;
+      toast("Document checked. No structured data-entry draft was created.");
+    }
+
     $("documentForm").reset();
 
     await loadDocuments();
     await loadReports();
     await loadDashboard();
+    if(draftId)await loadDataEntryDrafts();
 
   }catch(error){
     console.error("Document workflow:",error);
-    $("documentProgress").textContent=error.message;
-    toast(error.message,7000);
+    let message=error.message||"Document processing failed.";
+
+    if(savedDocument && !analysisConfirmed){
+      const failedStage=processingStage==="extraction"
+        ?"Text extraction failed."
+        :processingStage==="saving extracted text"
+          ?"Extracted text could not be saved."
+          :"AI checking failed.";
+      message=failedStage+" "+message+
+        ' The original remains saved with status "Uploaded"; no checked status was recorded.';
+    }else if(analysisConfirmed){
+      message="AI analysis was confirmed, but a follow-up step failed: "+message;
+    }
+
+    $("documentProgress").textContent=message;
+    toast(message,7000);
   }finally{
     setBusy(button,false);
   }
@@ -5925,7 +6489,7 @@ displayAnalysis(aiResult, extractedText);
 
 /* DISPLAY BORDERFLOW AI REPORT */
 
-function displayAnalysis(result, extractedText = "") {
+function displayAnalysis(result, extractedText = "", source = {}) {
   const report = $("analysisResult");
   report.classList.remove("hidden");
 
@@ -5938,13 +6502,8 @@ function displayAnalysis(result, extractedText = "") {
   };
 
   const show = value => {
-    if (value === null || value === undefined || value === "") return "—";
-    if (typeof value === "object") {
-      if (Array.isArray(value)) return value.map(show).join(", ");
-      if ("value" in value) return show(value.value);
-      return "—";
-    }
-    return String(value);
+    const extractedValue = getExtractedFieldValue(value);
+    return extractedValue.trim() ? extractedValue : "Not found";
   };
 
   const status = String(result.overall_status || "needs_review")
@@ -5959,61 +6518,93 @@ function displayAnalysis(result, extractedText = "") {
   const findings = Array.isArray(result.findings) ? result.findings : [];
 
   const fields = result.extracted_data || {};
+  const applicableFields = Array.isArray(result.applicable_fields)
+    ? result.applicable_fields
+    : Array.isArray(fields.applicable_fields)
+      ? fields.applicable_fields
+      : [];
+  const missingFields = Array.isArray(result.missing_fields)
+    ? result.missing_fields
+    : Array.isArray(fields.missing_fields)
+      ? fields.missing_fields
+      : [];
 
-  const fieldLabels = {
-    document_type: "Document Type",
-    shipment_reference: "Shipment Reference",
-    seller_name: "Seller / Exporter",
-    buyer_name: "Buyer / Importer",
-    exporter: "Exporter",
-    importer: "Importer",
-    invoice_number: "Invoice Number",
-    invoice_date: "Invoice Date",
-    currency: "Currency",
-    subtotal: "Subtotal",
-    freight: "Freight",
-    insurance: "Insurance",
-    taxes: "Taxes",
-    discount: "Discount",
-    total_amount: "Total Amount",
-    package_count: "Package Count",
-    gross_weight: "Gross Weight",
-    net_weight: "Net Weight",
-    goods_description: "Goods Description",
-    shipper: "Shipper",
-    consignee: "Consignee",
-    vessel_or_vehicle: "Vessel / Vehicle",
-    port_of_loading: "Port of Loading",
-    port_of_discharge: "Port of Discharge",
-    country_of_origin: "Country of Origin",
-    certificate_number: "Certificate Number",
-    declaration_number: "Declaration Number",
-    customs_value: "Customs Value"
-  };
+  const fieldRows = DOCUMENT_FIELD_DEFINITIONS
+    .map(definition => {
+      const field = getDocumentFieldValue(fields, definition);
+      const hasValue = hasMeaningfulExtractedValue(field);
+      const isExplicitlyApplicable = fieldListIncludes(
+        applicableFields,
+        definition
+      );
+      const isExplicitlyMissing = fieldListIncludes(
+        missingFields,
+        definition
+      );
 
-  const fieldRows = Object.entries(fieldLabels).map(([key, label]) => {
-    const field = fields[key];
-    const value = show(field);
-    const fieldStatus =
-      field && typeof field === "object" && field.status
-        ? String(field.status).toLowerCase()
-        : value !== "—" ? "found" : "missing";
+      if (
+        !hasValue &&
+        !isExplicitlyMissing &&
+        (applicableFields.length > 0 && !isExplicitlyApplicable)
+      ) {
+        return null;
+      }
+      if (
+        !hasValue &&
+        !isExplicitlyMissing &&
+        applicableFields.length === 0
+      ) {
+        return null;
+      }
 
-    return {
-      label,
-      value,
-      status: fieldStatus,
-      evidence: field && typeof field === "object"
-        ? field.evidence || ""
-        : ""
-    };
-  });
+      const reportedStatus =
+        field && typeof field === "object" && !Array.isArray(field)
+          ? field.status
+          : null;
+      const fieldStatus = String(
+        reportedStatus || (hasValue ? "found" : "missing")
+      ).toLowerCase().replace(/\s+/g, "_");
+
+      return {
+        ...definition,
+        value: show(field),
+        status: fieldStatus,
+        evidence: getExtractedFieldEvidence(field),
+        sourceDocument:
+          getExtractedFieldValue(
+            field?.source_document?.file_name
+          ) ||
+          source.fileName ||
+          fields.source_document?.file_name ||
+          "Source record"
+      };
+    })
+    .filter(Boolean);
 
   const foundCount = fieldRows.filter(f => f.status === "found").length;
   const missingCount = fieldRows.filter(f => f.status === "missing").length;
   const unreadableCount = fieldRows.filter(f => f.status === "unreadable").length;
 
+  const sourceDocument = source.fileName
+    ? {
+        file_name: source.fileName,
+        id: source.documentId,
+        document_type: source.documentType
+      }
+    : fields.source_document || {};
+  const displayedDocumentType =
+    source.documentType || sourceDocument.document_type || "";
+  const detectedTypeText = source.detectedDocumentType
+    ? "AI-detected type: " + source.detectedDocumentType
+    : "Selected type: " + (displayedDocumentType || "Not reported");
+
   const fieldHTML = `
+    <h4>Source Document</h4>
+    <p class="small">
+      ${safe(sourceDocument.file_name || "Source document not identified")}
+      ${sourceDocument.id ? " · Record " + safe(sourceDocument.id) : ""}
+      · ${safe(detectedTypeText)}
+    </p>
     <h4>Extracted Document Information</h4>
     <p class="muted small">
       Found: ${foundCount} · Missing: ${missingCount} · Unreadable: ${unreadableCount}
@@ -6021,31 +6612,27 @@ function displayAnalysis(result, extractedText = "") {
     <div style="overflow-x:auto">
       <table>
         <thead>
-          <tr><th>Field</th><th>Extracted Value</th><th>Status</th></tr>
+          <tr><th>Group</th><th>Field</th><th>Extracted Value</th><th>Status</th><th>Source document</th><th>Source evidence</th></tr>
         </thead>
         <tbody>
-          ${fieldRows.map(field => `
+          ${fieldRows.length ? fieldRows.map(field => `
             <tr>
+              <td>${safe(field.group)}</td>
               <td>${safe(field.label)}</td>
               <td>${safe(field.value)}</td>
               <td>${safe(field.status.replace(/_/g, " "))}</td>
+              <td>${safe(field.sourceDocument)}</td>
+              <td>${safe(show(field.evidence))}</td>
             </tr>
-          `).join("")}
+          `).join("") : `
+            <tr><td colspan="6">No supported structured fields were returned by the AI.</td></tr>
+          `}
         </tbody>
       </table>
     </div>
   `;
 
-  
-const items = Array.isArray(fields.items) ? fields.items : [];
-
-/* RECOVER HS CODES FROM OCR TEXT */
-
-const ocrHsCodes = [
-  ...new Set(
-    (extractedText.match(/\b\d{4,8}\.\d{2,4}\b/g) || [])
-  )
-];
+  const items = Array.isArray(fields.items) ? fields.items : [];
 
 
   const goodsHTML = items.length ? `
@@ -6064,11 +6651,11 @@ const ocrHsCodes = [
         <tbody>
           ${items.map((item, index) => `
             <tr>
-              <td>${safe(show(item.description))}</td>
-              <td>${safe(show(item.hs_code || item.hsCode || ocrHsCodes[index] || "Not extracted"))}</td>
-              <td>${safe(show(item.quantity))}</td>
-              <td>${safe(show(item.unit_price))}</td>
-              <td>${safe(show(item.line_total))}</td>
+              <td>${safe(show(item.description ?? item.goods_description ?? item.item_description))}</td>
+              <td>${safe(show(item.hs_code ?? item.hsCode ?? item.harmonized_system_code))}</td>
+              <td>${safe(show(item.quantity ?? item.qty))}</td>
+              <td>${safe(show(item.unit_price ?? item.unit_value ?? item.price_per_unit))}</td>
+              <td>${safe(show(item.line_total ?? item.line_value ?? item.line_amount))}</td>
             </tr>
           `).join("")}
         </tbody>
@@ -6201,6 +6788,113 @@ const ocrHsCodes = [
 
 /* DOCUMENT LIBRARY */
 
+function renderDocuments(){
+  const body=$("documentsTable");
+  if(!body)return;
+
+  const search=($("libraryDocumentSearch")?.value||"").trim().toLowerCase();
+  const typeFilter=$("libraryDocumentType");
+  const statusFilter=$("libraryDocumentStatus");
+  const selectedType=typeFilter?.value||"";
+  const selectedStatus=statusFilter?.value||"";
+
+  function updateFilterOptions(select,allLabel,values,selected){
+    if(!select)return;
+    select.innerHTML=`<option value="">${escapeHTML(allLabel)}</option>`+
+      values.map(value=>
+        `<option value="${escapeHTML(value)}">${escapeHTML(value)}</option>`
+      ).join("");
+    select.value=values.includes(selected)?selected:"";
+  }
+
+  const types=[...new Set(documentsCache
+    .map(doc=>String(doc.document_type||"").trim())
+    .filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const statuses=[...new Set(documentsCache
+    .map(doc=>String(doc.status||"Uploaded").trim())
+    .filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+
+  updateFilterOptions(typeFilter,"All types",types,selectedType);
+  updateFilterOptions(statusFilter,"All statuses",statuses,selectedStatus);
+
+  const filtered=documentsCache.filter(doc=>{
+    const searchable=[
+      doc.file_name,
+      doc.shipment_ref,
+      doc.document_type,
+      doc.status
+    ].join(" ").toLowerCase();
+
+    return searchable.includes(search)&&
+      (!selectedType||doc.document_type===selectedType)&&
+      (!selectedStatus||(doc.status||"Uploaded")===selectedStatus);
+  });
+
+  body.innerHTML=filtered.length
+    ?filtered.map(doc=>`
+      <tr>
+        <td><strong>${escapeHTML(doc.file_name||"Document")}</strong></td>
+        <td>${escapeHTML(doc.shipment_ref||"—")}</td>
+        <td>${escapeHTML(doc.document_type||"—")}</td>
+        <td><span class="tag ${statusClass(doc.status)}">${escapeHTML(doc.status||"Uploaded")}</span></td>
+        <td>${formatDate(doc.created_at)}</td>
+        <td>
+          <button type="button" class="btn secondary"
+            data-document-view="${escapeHTML(doc.id)}">View</button>
+        </td>
+      </tr>
+    `).join("")
+    :`<tr><td colspan="6" class="empty">${
+      search||selectedType||selectedStatus
+        ?"No documents match these filters."
+        :"No documents uploaded yet."
+    }</td></tr>`;
+}
+
+async function viewLibraryDocument(id){
+  if(!currentUser){
+    toast("Please log in to view documents.");
+    return;
+  }
+
+  const doc=documentsCache.find(item=>String(item.id)===String(id));
+  if(!doc||!doc.storage_path){
+    toast("This document does not have a saved storage path.");
+    return;
+  }
+
+  const viewWindow=window.open("about:blank","_blank");
+  if(!viewWindow){
+    toast("Allow pop-ups to open the document.");
+    return;
+  }
+  viewWindow.opener=null;
+
+  try{
+    const {data,error}=await db.storage
+      .from(STORAGE_BUCKET)
+      .createSignedUrl(doc.storage_path,300);
+
+    if(error)throw error;
+    if(!data?.signedUrl){
+      throw new Error("Storage did not return a temporary viewing link.");
+    }
+
+    viewWindow.location.replace(data.signedUrl);
+  }catch(error){
+    viewWindow.close();
+    toast("Could not open document: "+error.message);
+  }
+}
+
+$("libraryDocumentSearch")?.addEventListener("input",renderDocuments);
+$("libraryDocumentType")?.addEventListener("change",renderDocuments);
+$("libraryDocumentStatus")?.addEventListener("change",renderDocuments);
+$("documentsTable")?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-document-view]");
+  if(button)viewLibraryDocument(button.dataset.documentView);
+});
+
 async function loadDocuments(){
   if(!currentUser)return;
 
@@ -6219,18 +6913,7 @@ async function loadDocuments(){
   }
 
   documentsCache=data||[];
-
-  body.innerHTML=documentsCache.length
-    ?documentsCache.map(doc=>`
-      <tr>
-        <td><strong>${escapeHTML(doc.file_name||"Document")}</strong></td>
-        <td>${escapeHTML(doc.shipment_ref||"—")}</td>
-        <td>${escapeHTML(doc.document_type||"—")}</td>
-        <td><span class="tag ${statusClass(doc.status)}">${escapeHTML(doc.status||"Uploaded")}</span></td>
-        <td>${formatDate(doc.created_at)}</td>
-      </tr>
-    `).join("")
-    :'<tr><td colspan="5" class="empty">No documents uploaded yet.</td></tr>';
+  renderDocuments();
 
   $("statDocuments").textContent=documentsCache.length;
   $("reportDocuments").textContent=documentsCache.length;
@@ -6254,7 +6937,7 @@ async function loadDataEntryDrafts() {
   if (!body) return;
 
   body.innerHTML =
-    '<tr><td colspan="5" class="empty">Loading drafts...</td></tr>';
+    '<tr><td colspan="6" class="empty">Loading drafts...</td></tr>';
 
   try {
     const { data, error } = await db
@@ -6283,7 +6966,7 @@ async function loadDataEntryDrafts() {
 
     if (drafts.length === 0) {
       body.innerHTML =
-        '<tr><td colspan="5" class="empty">No saved drafts yet. Check a document first.</td></tr>';
+        '<tr><td colspan="6" class="empty">No saved drafts yet. Check a document first.</td></tr>';
       return;
     }
 
@@ -6291,6 +6974,10 @@ async function loadDataEntryDrafts() {
       <tr>
         <td>${escapeHTML(draft.shipment_ref || "—")}</td>
         <td>${escapeHTML(draft.document_type || "—")}</td>
+        <td>${escapeHTML(
+          draft.extracted_data?.source_document?.file_name ||
+          "Source not linked"
+        )}</td>
         <td>
           <span class="tag ${statusClass(draft.review_status)}">
             ${escapeHTML(draft.review_status || "Needs review")}
@@ -6312,7 +6999,7 @@ async function loadDataEntryDrafts() {
     console.error("Data entry error:", error);
 
     body.innerHTML =
-      `<tr><td colspan="5" class="empty">${escapeHTML(error.message)}</td></tr>`;
+      `<tr><td colspan="6" class="empty">${escapeHTML(error.message)}</td></tr>`;
 
     toast("Could not load data-entry drafts.");
   }
@@ -6365,7 +7052,7 @@ function renderItemDetails(items) {
                   Object.prototype.hasOwnProperty.call(item, key)
                 ) || aliases[0];
 
-              const value = item[existingKey] ?? "";
+              const value = getExtractedFieldValue(item[existingKey]);
 
               return `
                 <div class="field">
@@ -6404,30 +7091,41 @@ async function openDataEntryDraft(id) {
     activeDataEntryDraft = data;
 
     const fields = data.edited_data || data.extracted_data || {};
-
-    const editableFields = [
-      ["shipment_reference", "Shipment reference"],
-      ["exporter", "Exporter"],
-      ["importer", "Importer"],
-      ["invoice_number", "Invoice number"],
-      ["invoice_date", "Invoice date"],
-      ["currency", "Currency"],
-      ["total_amount", "Total amount"],
-      ["customs_value", "Customs value"],
-      ["package_count", "Package count"],
-      ["gross_weight", "Gross weight"],
-      ["net_weight", "Net weight"],
-      ["goods_description", "Goods description"],
-      ["port_of_loading", "Port of loading"],
-      ["port_of_discharge", "Port of discharge"],
-      ["country_of_origin", "Country of origin"]
-    ];
+    const applicableFields = Array.isArray(fields.applicable_fields)
+      ? fields.applicable_fields
+      : [];
+    const missingFields = Array.isArray(fields.missing_fields)
+      ? fields.missing_fields
+      : [];
+    const editableGroups = DOCUMENT_FIELD_GROUPS.map(group => ({
+      ...group,
+      fields: group.fields.filter(definition =>
+        hasMeaningfulExtractedValue(
+          getDocumentFieldValue(fields, definition)
+        ) ||
+        fieldListIncludes(applicableFields, definition) ||
+        fieldListIncludes(missingFields, definition)
+      )
+    })).filter(group => group.fields.length > 0);
+    const sourceDocument = fields.source_document || {};
 
     editor.innerHTML = `
       <p class="small muted">
         Shipment: ${escapeHTML(data.shipment_ref || "—")}
         · ${escapeHTML(data.document_type || "—")}
       </p>
+
+      <div class="card" style="margin:12px 0">
+        <strong>Source document</strong>
+        <p class="small muted">
+          ${escapeHTML(sourceDocument.file_name || "Source document not linked")}
+          ${sourceDocument.id ? " · Record " + escapeHTML(sourceDocument.id) : ""}
+          ${sourceDocument.document_type ? " · " + escapeHTML(sourceDocument.document_type) : ""}
+        </p>
+        <p class="small muted">
+          Compare every value with the original uploaded document before approval.
+        </p>
+      </div>
 
       <p>
         <span class="tag orange">
@@ -6436,21 +7134,41 @@ async function openDataEntryDraft(id) {
       </p>
 
       <form id="draftEditForm">
-        <div class="form-grid">
-          ${editableFields.map(([key, label]) => `
-            <div class="field">
-              <label>${escapeHTML(label)}</label>
-              <input
-                name="${escapeHTML(key)}"
-                value="${escapeHTML(
-                  typeof fields[key] === "object"
-                    ? fields[key]?.value ?? ""
-                    : fields[key] ?? ""
-                )}">
+        ${editableGroups.length ? editableGroups.map(group => `
+          <div class="card" style="margin-top:14px">
+            <h4>${escapeHTML(group.title)}</h4>
+            <div class="form-grid">
+              ${group.fields.map(definition => {
+                const field = getDocumentFieldValue(fields, definition);
+                const evidence = getExtractedFieldEvidence(field);
+                const fieldSource =
+                  field?.source_document?.file_name ||
+                  sourceDocument.file_name ||
+                  "Source record";
+
+                return `
+                  <div class="field">
+                    <label>${escapeHTML(definition.label)}</label>
+                    <input
+                      name="${escapeHTML(definition.key)}"
+                      value="${escapeHTML(getExtractedFieldValue(field))}">
+                    <span class="small muted">
+                      Source: ${escapeHTML(fieldSource)}
+                      ${evidence
+                        ? " · Evidence: " + escapeHTML(getExtractedFieldValue(evidence))
+                        : " · No field-level evidence returned"}
+                    </span>
+                  </div>
+                `;
+              }).join("")}
             </div>
-          `).join("")}
-        </div>
-                ${renderItemDetails(fields.items || [])}
+          </div>
+        `).join("") : `
+          <p class="small muted">
+            No supported structured fields were returned. You can still review the source document and AI findings.
+          </p>
+        `}
+        ${renderItemDetails(fields.items || [])}
 
         <button class="btn" type="submit">
           Save corrections
@@ -6476,13 +7194,13 @@ async function openDataEntryDraft(id) {
 
       
       <div class="card" style="margin-top:20px">
-        <h3>Cross-Document Matching</h3>
+        <h3>Related shipment documents</h3>
         <p class="small muted">
-          Compare documents belonging to this shipment and identify
-          missing or conflicting information.
+          This section lists documents linked to the same saved shipment
+          reference. It does not compare extracted values or confirm consistency.
         </p>
 
-        <div id="crossDocumentResults">
+        <div id="draftCrossDocumentResults">
           <p class="small muted">
             Checking for other documents belonging to this shipment...
           </p>
@@ -6504,7 +7222,7 @@ async function openDataEntryDraft(id) {
       exportButton.addEventListener("click", exportApprovedDraftCSV);
     }
 
-    await loadCrossDocumentMatches(data);
+    await loadCrossDocumentMatches(data, "draftCrossDocumentResults");
 
   } catch (error) {
     console.error("Draft opening error:", error);
@@ -6571,31 +7289,66 @@ function exportApprovedDraftCSV() {
   }
 
   const shipmentReference =
-    plainValue(edited.shipment_reference) ||
+    getValue(edited, ["shipment_reference", "shipment_ref", "reference_no"]) ||
     plainValue(draft.shipment_ref);
+
+  const fieldValue = key => {
+    const definition = DOCUMENT_FIELD_DEFINITIONS.find(field =>
+      field.key === key
+    );
+    return definition
+      ? plainValue(getDocumentFieldValue(edited, definition))
+      : "";
+  };
+  const sourceDocument = edited.source_document || {};
 
   const headers = [
     "Shipment Reference",
+    "Transport Reference",
+    "Container Number",
+    "Vehicle Registration",
+    "Trailer Registration",
+    "Country of Origin",
+    "Country of Destination",
+    "Border Crossing",
+    "Vessel / Vehicle",
+    "Port of Loading",
+    "Port of Discharge",
     "Document Type",
     "Invoice Number",
     "Invoice Date",
-    "Exporter",
-    "Importer",
-    "Country of Origin",
-    "Port of Loading",
-    "Port of Discharge",
+    "Purchase Order Number",
+    "Bill of Lading Number",
+    "Certificate Number",
+    "Declaration Reference",
+    "Permit Number",
+    "Exporter Name",
+    "Exporter Address",
+    "Importer Name",
+    "Importer Address",
+    "Consignee",
+    "Notify Party",
+    "Clearing Agent",
     "Currency",
     "Goods Description",
     "HS Code",
     "Quantity",
-    "Unit",
-    "Packages",
+    "Unit of Measure",
+    "Package Count",
     "Net Weight",
     "Gross Weight",
-    "Unit Value",
-    "Line Value",
-    "Total Amount",
+    "Volume",
+    "Unit Price",
+    "Line Total",
+    "Subtotal",
+    "Freight Charges",
+    "Insurance",
+    "Discount",
+    "Taxes",
+    "Total Invoice Value",
     "Customs Value",
+    "Source File",
+    "Source Document Record",
     "Review Status",
     "Human Reviewed At"
   ];
@@ -6611,15 +7364,32 @@ function exportApprovedDraftCSV() {
 
     return [
       shipmentReference,
+      fieldValue("transport_reference"),
+      fieldValue("container_number"),
+      fieldValue("vehicle_registration"),
+      fieldValue("trailer_registration"),
+      fieldValue("country_of_origin"),
+      fieldValue("country_of_destination"),
+      fieldValue("border_crossing"),
+      fieldValue("vessel_or_vehicle"),
+      fieldValue("port_of_loading"),
+      fieldValue("port_of_discharge"),
       draft.document_type || "",
-      plainValue(edited.invoice_number),
-      plainValue(edited.invoice_date),
-      plainValue(edited.exporter),
-      plainValue(edited.importer),
-      plainValue(edited.country_of_origin),
-      plainValue(edited.port_of_loading),
-      plainValue(edited.port_of_discharge),
-      plainValue(edited.currency),
+      fieldValue("invoice_number"),
+      fieldValue("invoice_date"),
+      fieldValue("purchase_order_number"),
+      fieldValue("bill_of_lading_number"),
+      fieldValue("certificate_number"),
+      fieldValue("declaration_reference"),
+      fieldValue("permit_number"),
+      fieldValue("exporter_name"),
+      fieldValue("exporter_address"),
+      fieldValue("importer_name"),
+      fieldValue("importer_address"),
+      fieldValue("consignee"),
+      fieldValue("notify_party"),
+      fieldValue("clearing_agent"),
+      fieldValue("currency"),
 
       getValue(item, [
         "description",
@@ -6629,36 +7399,48 @@ function exportApprovedDraftCSV() {
 
       getValue(item, ["hs_code", "hsCode"]),
 
-      getValue(item, ["quantity", "qty"]),
+      getValue(item, ["quantity", "qty"]) || fieldValue("quantity"),
 
-      getValue(item, ["unit", "unit_of_measure", "uom"]),
+      getValue(item, ["unit", "unit_of_measure", "uom"]) ||
+        fieldValue("unit_of_measure"),
 
       getValue(item, [
         "packages",
         "package_count",
         "cartons"
-      ]),
+      ]) || fieldValue("package_count"),
 
-      getValue(item, ["net_weight", "netWeight"]),
+      getValue(item, ["net_weight", "netWeight"]) ||
+        fieldValue("net_weight"),
 
-      getValue(item, ["gross_weight", "grossWeight"]),
+      getValue(item, ["gross_weight", "grossWeight"]) ||
+        fieldValue("gross_weight"),
+
+      getValue(item, ["volume", "cargo_volume"]) || fieldValue("volume"),
 
       getValue(item, [
         "unit_value",
         "unit_price",
         "unitPrice",
         "price_per_unit"
-      ]),
+      ]) || fieldValue("unit_price"),
 
       getValue(item, [
         "line_value",
         "line_amount",
         "line_total",
         "total_price"
-      ]),
+      ]) || fieldValue("line_total"),
 
-      plainValue(edited.total_amount),
-      plainValue(edited.customs_value),
+      fieldValue("subtotal"),
+      fieldValue("freight_charges"),
+      fieldValue("insurance"),
+      fieldValue("discount"),
+      fieldValue("taxes"),
+      fieldValue("total_invoice_value"),
+      fieldValue("customs_value") || plainValue(edited.customs_value),
+      sourceDocument.file_name || "",
+      sourceDocument.id || "",
 
       "Approved",
       draft.human_reviewed_at || ""
@@ -6709,8 +7491,11 @@ function exportApprovedDraftCSV() {
 
 /* CROSS-DOCUMENT MATCHING */
 
-async function loadCrossDocumentMatches(draft) {
-  const target = $("crossDocumentResults");
+async function loadCrossDocumentMatches(
+  draft,
+  targetId = "crossDocumentResults"
+) {
+  const target = $(targetId);
 
   if (!target) return;
 
@@ -6733,15 +7518,20 @@ async function loadCrossDocumentMatches(draft) {
 
     if (error) throw error;
 
-    if (!documents || documents.length < 2) {
+    if (!documents || documents.length === 0) {
+      target.textContent =
+        "No documents are linked to this shipment reference.";
+      return;
+    }
+
+    if (documents.length === 1) {
       target.innerHTML = `
         <p class="small muted">
           Only one document is currently saved for shipment
           <strong>${escapeHTML(shipmentRef)}</strong>.
         </p>
         <p class="small muted">
-          Upload another document using the same shipment reference
-          to prepare a cross-document comparison.
+          No cross-document comparison has been performed.
         </p>
       `;
       return;
@@ -6763,9 +7553,8 @@ async function loadCrossDocumentMatches(draft) {
       </ul>
 
       <p class="small muted">
-        Documents are available for comparison. Run the AI Document
-        Checker on each document to generate review findings.
-        No matching result is assumed until a comparison is completed.
+        This is a related-document list only. Extracted values have not
+        been compared and no consistency result is available.
       </p>
     `;
 
@@ -6837,23 +7626,28 @@ async function saveDataEntryDraft(event) {
 
   edited.items = items;
 
-  const { error } = await db
+  const { data: savedDraft, error } = await db
     .from("bf_data_entry_drafts")
     .update({
       edited_data: edited,
       review_status: "in_review",
       updated_at: new Date().toISOString()
     })
-    .eq("id", activeDataEntryDraft.id);
+    .eq("id", activeDataEntryDraft.id)
+    .select("id, review_status")
+    .single();
 
-  if (error) {
-    toast("Could not save corrections: " + error.message);
+  if (error || !savedDraft?.id || savedDraft.review_status !== "in_review") {
+    toast(
+      "Could not confirm saved corrections: " +
+      (error?.message || "Supabase did not return the updated draft.")
+    );
     return;
   }
 
   const savedId = activeDataEntryDraft.id;
 
-  toast("Shipment and item corrections saved successfully.");
+  toast("Draft corrections saved.");
 
   await loadDataEntryDrafts();
   await openDataEntryDraft(savedId);
@@ -6863,17 +7657,27 @@ async function saveDataEntryDraft(event) {
 async function approveDataEntryDraft() {
   if (!activeDataEntryDraft) return;
 
-  const { error } = await db
+  const { data: approvedDraft, error } = await db
     .from("bf_data_entry_drafts")
     .update({
       review_status: "approved",
       human_reviewed_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     })
-    .eq("id", activeDataEntryDraft.id);
+    .eq("id", activeDataEntryDraft.id)
+    .select("id, review_status, human_reviewed_at")
+    .single();
 
-  if (error) {
-    toast("Could not approve draft: " + error.message);
+  if (
+    error ||
+    !approvedDraft?.id ||
+    approvedDraft.review_status !== "approved" ||
+    !approvedDraft.human_reviewed_at
+  ) {
+    toast(
+      "Could not confirm draft approval: " +
+      (error?.message || "Supabase did not return the approved draft.")
+    );
     return;
   }
 
