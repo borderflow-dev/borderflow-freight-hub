@@ -1632,7 +1632,7 @@ pre{
         <p class="page-subtitle">Create and manage your freight shipment records.</p>
 
         <div class="card">
-          <h3 style="margin-top:0">Create shipment</h3>
+          <h3 id="shipmentFormTitle" style="margin-top:0">Create shipment</h3>
           <form id="shipmentForm">
             <div class="form-grid">
               <div class="field"><label>Shipment reference</label><input id="shipmentRef" required placeholder="BF001"></div>
@@ -1644,6 +1644,7 @@ pre{
             </div>
             <div class="field"><label>Cargo description</label><textarea id="cargoDescription" rows="3" required placeholder="Describe the cargo"></textarea></div>
             <button class="btn" type="submit" id="saveShipmentButton">Save shipment</button>
+            <button class="btn secondary" type="button" id="cancelShipmentEdit" hidden>Cancel editing</button>
           </form>
         </div>
 
@@ -1653,7 +1654,7 @@ pre{
             <label for="shipmentSearch">Search shipments</label>
             <input id="shipmentSearch" type="search" placeholder="Search reference, truck, driver, border or status">
           </div>
-          <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Truck</th><th>Border</th><th>Status</th><th>Update status</th></tr></thead><tbody id="shipmentsTable"><tr><td colspan="5" class="empty">Loading shipments...</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Truck</th><th>Border</th><th>Status</th><th>Update status</th><th>Action</th></tr></thead><tbody id="shipmentsTable"><tr><td colspan="6" class="empty">Loading shipments...</td></tr></tbody></table></div>
         </div>
       </section>
 
@@ -5536,14 +5537,14 @@ async function loadShipments(){
   const tableBody=$("shipmentsTable");
   if(!currentUser||!currentCompanyId){
     tableBody.innerHTML=
-      '<tr><td colspan="5" class="empty">Sign in to a company account to view shipments.</td></tr>';
+      '<tr><td colspan="6" class="empty">Sign in to a company account to view shipments.</td></tr>';
     shipmentsCache=[];
     updateShipmentStats();
     loadRecentShipments();
     return;
   }
 
-  tableBody.innerHTML='<tr><td colspan="5" class="empty">Loading...</td></tr>';
+  tableBody.innerHTML='<tr><td colspan="6" class="empty">Loading...</td></tr>';
 
   const {data,error}=await db
     .from("shipments")
@@ -5553,7 +5554,7 @@ async function loadShipments(){
 
   if(error){
     tableBody.innerHTML=
-      `<tr><td colspan="5" class="empty">${escapeHTML(error.message)}</td></tr>`;
+      `<tr><td colspan="6" class="empty">${escapeHTML(error.message)}</td></tr>`;
     return;
   }
 
@@ -5579,7 +5580,7 @@ function renderShipments(){
   );
 
   if(!filtered.length){
-    tableBody.innerHTML=`<tr><td colspan="5" class="empty">${
+    tableBody.innerHTML=`<tr><td colspan="6" class="empty">${
       search
         ?"No shipments match your search."
         :"No shipments saved yet. Create your first shipment above."
@@ -5602,11 +5603,50 @@ function renderShipments(){
             ).join("")}
           </select>
         </td>
+        <td>
+          <button type="button" class="btn secondary"
+            data-shipment-edit="${escapeHTML(item.id)}">Edit</button>
+        </td>
       </tr>
     `).join("");
 }
 
 $("shipmentSearch")?.addEventListener("input",renderShipments);
+
+let editingShipmentId=null;
+
+function resetShipmentForm(){
+  editingShipmentId=null;
+  $("shipmentForm").reset();
+  $("shipmentFormTitle").textContent="Create shipment";
+  $("saveShipmentButton").textContent="Save shipment";
+  $("cancelShipmentEdit").hidden=true;
+}
+
+function editShipment(id){
+  const shipment=shipmentsCache.find(item=>String(item.id)===String(id));
+  if(!shipment)return;
+
+  editingShipmentId=shipment.id;
+  $("shipmentRef").value=shipment.reference_no||"";
+  $("truckRegistration").value=shipment.truck_registration||"";
+  $("driverName").value=shipment.driver_name||"";
+  $("driverWhatsapp").value=shipment.driver_whatsapp||"";
+  $("borderPost").value=shipment.border_post||"";
+  $("corridor").value=shipment.corridor||"";
+  $("cargoDescription").value=shipment.cargo_description||"";
+  $("shipmentFormTitle").textContent="Edit shipment";
+  $("saveShipmentButton").textContent="Update shipment";
+  $("cancelShipmentEdit").hidden=false;
+  $("shipmentForm").scrollIntoView({behavior:"smooth"});
+}
+
+$("shipmentsTable")?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-shipment-edit]");
+  if(button)editShipment(button.dataset.shipmentEdit);
+});
+
+$("cancelShipmentEdit")?.addEventListener("click",resetShipmentForm);
 
 $("shipmentForm").addEventListener("submit",async event=>{
   event.preventDefault();
@@ -5620,8 +5660,6 @@ $("shipmentForm").addEventListener("submit",async event=>{
   const button=$("saveShipmentButton");
   setBusy(button,true,"Saving shipment...");
   const record={
-    user_id:currentUser.id,
-    company_id:currentCompanyId,
     reference_no:$("shipmentRef").value.trim(),
     truck_registration:$("truckRegistration").value.trim(),
     driver_name:$("driverName").value.trim(),
@@ -5629,17 +5667,38 @@ $("shipmentForm").addEventListener("submit",async event=>{
     border_post:$("borderPost").value,
     cargo_description:$("cargoDescription").value.trim(),
     corridor:$("corridor").value.trim(),
-    status:"Created",
     updated_at:new Date().toISOString()
   };
 
   try{
-    const {error}=await db.from("shipments").insert(record);
-    if(error)throw error;
+    let result;
+    if(editingShipmentId){
+      result=await db.from("shipments")
+        .update(record)
+        .eq("id",editingShipmentId)
+        .eq("company_id",currentCompanyId)
+        .select("id,company_id")
+        .maybeSingle();
+    }else{
+      result=await db.from("shipments")
+        .insert({
+          ...record,
+          user_id:currentUser.id,
+          company_id:currentCompanyId,
+          status:"Created"
+        })
+        .select("id,company_id")
+        .single();
+    }
 
-    $("shipmentForm").reset();
-    toast("Shipment saved successfully.");
-    await loadShipments();
+    if(result.error)throw result.error;
+    if(!result.data||result.data.company_id!==currentCompanyId){
+      throw new Error("Supabase did not confirm the shipment was saved for this company.");
+    }
+
+    const wasEditing=Boolean(editingShipmentId);
+    resetShipmentForm();
+    toast(wasEditing?"Shipment updated successfully.":"Shipment saved successfully.");
     await loadDashboard();
   }catch(error){
     toast("Could not save shipment: "+error.message,6000);
