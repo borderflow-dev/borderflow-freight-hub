@@ -9227,6 +9227,11 @@ async function loadAgents() {
 async function loadAgentTasks(){
   const list=$("agentTasksList");
 
+  if(!currentUser){
+    list.textContent="Please log in to view AI task history.";
+    return;
+  }
+
   try{
     const {data,error}=await db
       .from("agent_tasks")
@@ -9247,9 +9252,9 @@ async function loadAgentTasks(){
 
     list.innerHTML=tasks.map(task=>`
       <div class="card" style="margin-bottom:10px">
-        <strong>${task.task_title||"Untitled task"}</strong>
-        <p>${task.task_description||""}</p>
-        <small>Status: ${task.status||"Unknown"}</small>
+        <strong>${escapeHTML(task.task_title||"Untitled task")}</strong>
+        <p>${escapeHTML(task.task_description||"")}</p>
+        <small>Status: ${escapeHTML(task.status||"Unknown")}</small>
       </div>
     `).join("");
 
@@ -9296,7 +9301,10 @@ $("agentTaskForm").addEventListener("submit",async function(event){
     );
 
     if(error)throw error;
-    if(data&&data.error)throw new Error(data.error);
+    if(data?.error)throw new Error(data.error);
+    if(!data||data.success!==true){
+      throw new Error(data?.message||"The coordinator did not confirm task submission.");
+    }
 
     message.textContent="Task submitted. Check AI task history for the coordinator's report.";
 
