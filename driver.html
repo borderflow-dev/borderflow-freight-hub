@@ -162,8 +162,9 @@
   let trackingToken = null;
   let watchId = null;
   let trackingActive = false;
-  let lastUpdateTime = 0;
+  let lastLocationAttempt = 0;
   let sendingLocation = false;
+  let pendingLocationUpdate = Promise.resolve();
 
   const statusBox = document.getElementById("gpsStatus");
   const startButton = document.getElementById("startButton");
@@ -185,7 +186,7 @@
     history.replaceState(
       null,
       document.title,
-      window.location.pathname
+      window.location.pathname + window.location.search
     );
     showStatus("Private tracking link received. Please give consent.");
   } else {
@@ -194,21 +195,43 @@
   }
 
   async function sendRequest(action, extra = {}) {
-    const response = await fetch(FUNCTION_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": SUPABASE_ANON_KEY,
-        "Authorization": "Bearer " + SUPABASE_ANON_KEY
-      },
-      body: JSON.stringify({
-        action,
-        tracking_token: trackingToken,
-        ...extra
-      })
-    });
+    let response;
+    try {
+      response = await fetch(FUNCTION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({
+          ...extra,
+          action,
+          tracking_token: trackingToken,
+        })
+      });
+    } catch (error) {
+      throw new Error(
+        "Could not reach the BorderFlow tracking service. Check your internet connection and try again."
+      );
+    }
 
-    const result = await response.json();
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error(
+        "The tracking service returned an unreadable response (HTTP " +
+        response.status + ")."
+      );
+    }
+
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+      throw new Error(
+        "The tracking service returned an invalid response (HTTP " +
+        response.status + ")."
+      );
+    }
 
     if (!response.ok || result.error) {
       throw new Error(
@@ -266,8 +289,12 @@
       );
 
     } catch (error) {
-      startButton.disabled = false;
-      showStatus("Could not start tracking: " + error.message);
+      if (trackingActive) {
+        await stopTracking("Could not start GPS sharing.");
+      } else {
+        startButton.disabled = false;
+        showStatus("Could not start tracking: " + error.message);
+      }
     }
   }
 
@@ -277,46 +304,60 @@
     const now = Date.now();
 
     // Avoid sending location updates too frequently.
-    if (now - lastUpdateTime < 10000) return;
+    if (now - lastLocationAttempt < 10000) return;
 
     sendingLocation = true;
+    lastLocationAttempt = now;
 
-    try {
-      await sendRequest("update_location", {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy,
-        speed: position.coords.speed,
-        heading: position.coords.heading
-      });
+    pendingLocationUpdate = (async function () {
+      try {
+        await sendRequest("update_location", {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          speed: position.coords.speed,
+          heading: position.coords.heading
+        });
 
-      lastUpdateTime = now;
+        if (trackingActive) {
+          showStatus(
+            "GPS sharing is active. Last location update: " +
+            new Date().toLocaleTimeString()
+          );
+        }
 
-      showStatus(
-        "GPS sharing is active. Last location update: " +
-        new Date().toLocaleTimeString()
-      );
+      } catch (error) {
+        if (trackingActive) {
+          showStatus("Location update failed: " + error.message);
+        }
+      } finally {
+        sendingLocation = false;
+      }
+    })();
 
-    } catch (error) {
-      showStatus("Location update failed: " + error.message);
-    } finally {
-      sendingLocation = false;
-    }
+    await pendingLocationUpdate;
   }
 
   function handleLocationError(error) {
+    if (!trackingActive) return;
+
     const messages = {
       1: "Location permission was denied.",
       2: "Your device could not determine its location.",
       3: "Location request timed out."
     };
 
+    if (error.code === 1) {
+      void stopTracking("Location permission was denied.");
+      return;
+    }
+
     showStatus(
       messages[error.code] || "GPS location error."
     );
   }
 
-  async function stopTracking() {
+  async function stopTracking(reason = "") {
     if (!trackingActive) return;
 
     trackingActive = false;
@@ -327,16 +368,27 @@
     }
 
     stopButton.disabled = true;
-    showStatus("Stopping GPS sharing...");
+    showStatus(
+      reason
+        ? reason + " Stopping GPS sharing..."
+        : "Stopping GPS sharing..."
+    );
+
+    await pendingLocationUpdate;
 
     try {
       await sendRequest("stop_tracking");
 
-      showStatus("GPS sharing has been stopped successfully.");
+      showStatus(
+        reason
+          ? reason + " GPS sharing has been stopped successfully."
+          : "GPS sharing has been stopped successfully."
+      );
       startButton.disabled = true;
 
     } catch (error) {
       showStatus(
+        (reason ? reason + " " : "") +
         "GPS stopped on this device, but the server could not confirm it: " +
         error.message
       );

@@ -3548,6 +3548,7 @@ let borderflowGpsMarkers = [];
 let borderflowGpsChart = null;
 let borderflowShipmentChart = null;
 let borderflowGpsRefreshTimer = null;
+let borderflowGpsRefreshInProgress = false;
 let borderflowMapLibrariesPromise = null;
 /* GENERAL HELPERS */
 
@@ -3751,6 +3752,11 @@ function navigate(page) {
 
   target.classList.add("active");
 
+  if (borderflowGpsRefreshTimer !== null) {
+    clearInterval(borderflowGpsRefreshTimer);
+    borderflowGpsRefreshTimer = null;
+  }
+
   document.querySelectorAll(".nav-item[data-page]").forEach(button => {
     button.classList.toggle("active", button.dataset.page === page);
   });
@@ -3759,7 +3765,19 @@ function navigate(page) {
   $("sidebar").classList.remove("open");
 if (page === "overview") loadDashboard();
 if (page === "shipments") loadShipments();
-if (page === "tracking") loadTracking();
+if (page === "tracking") {
+  loadTracking();
+  borderflowGpsRefreshTimer = window.setInterval(() => {
+    if (
+      !document.hidden &&
+      currentUser &&
+      currentCompanyId &&
+      $("page-tracking").classList.contains("active")
+    ) {
+      refreshFleetGps();
+    }
+  }, 15000);
+}
 if (page === "data-entry") loadDataEntryDrafts();
   if (page === "customers") loadCustomers();
   if (page === "invoices") loadFintechDashboard();
@@ -7540,19 +7558,12 @@ async function loadTracking() {
    // LOAD REAL FLEET GPS DATA
 await loadFleetVehicles();
 
-const gpsLocations = await loadLiveFleetGps();
-
-renderBorderFlowGpsMap(gpsLocations);
-
-const gpsConnected = gpsLocations.filter(vehicle =>
-  vehicle.gps_status === "live"
-).length;
+await refreshFleetGps();
 
 // UPDATE FLEET STATISTICS
 $("trackingTotal").textContent = total;
 $("trackingBorder").textContent = atBorder;
 $("trackingCompleted").textContent = completed;
-$("trackingGps").textContent = gpsConnected;
     if (!shipments.length) {
 
       list.innerHTML = `
@@ -7896,13 +7907,12 @@ async function createFleetTrackingSession(vehicleId) {
       throw new Error("The server did not return a tracking token.");
     }
 
-    // Build a private driver link using the URL fragment.
-    const driverLink =
-      window.location.origin +
-      window.location.pathname +
-      window.location.search +
-      "#token=" +
-      encodeURIComponent(data.tracking_token);
+    // Keep the private token in the URL fragment, not in the request URL.
+    const driverUrl = new URL("driver.html", window.location.href);
+    driverUrl.hash = new URLSearchParams({
+      token: data.tracking_token
+    }).toString();
+    const driverLink = driverUrl.href;
 
     if (output) {
       output.textContent = "";
@@ -7965,7 +7975,13 @@ async function createFleetTrackingSession(vehicleId) {
 async function loadLiveFleetGps() {
   const status = $("gpsMapStatus");
 
-  if (!currentUser || !currentCompanyId) return [];
+  if (!currentUser || !currentCompanyId) {
+    return {
+      locations: [],
+      statusMessage: "Sign in to a company account to view GPS locations.",
+      failed: true
+    };
+  }
 
   if (status) status.textContent = "Checking GPS connections...";
 
@@ -7979,33 +7995,66 @@ async function loadLiveFleetGps() {
 
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
-
-    const locations = data?.locations || [];
-
-    if ($("trackingGps")) {
-      $("trackingGps").textContent = data.connected ?? 0;
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("The tracking service returned an invalid response.");
     }
 
-    if (status) {
-      status.textContent = locations.length
+    const locations = data?.locations ?? [];
+    if (!Array.isArray(locations)) {
+      throw new Error("The tracking service returned an invalid location list.");
+    }
+
+    return {
+      locations,
+      statusMessage: locations.length
         ? `${data.connected ?? 0} live GPS connections. ${locations.length} tracking sessions found.`
-        : "No driver GPS locations received yet.";
-    }
-
-    return locations;
+        : "No driver GPS locations received yet.",
+      failed: false
+    };
 
   } catch (error) {
     console.error("Live GPS loading error:", error);
 
+    const statusMessage = "GPS connection error: " + error.message;
     if (status) {
-      status.textContent = "GPS connection error: " + error.message;
+      status.textContent = statusMessage;
     }
 
-    return [];
+    return {
+      locations: [],
+      statusMessage,
+      failed: true
+    };
   }
 }
 
-  
+async function refreshFleetGps() {
+  if (borderflowGpsRefreshInProgress || !currentUser || !currentCompanyId) {
+    return;
+  }
+
+  borderflowGpsRefreshInProgress = true;
+
+  try {
+    const result = await loadLiveFleetGps();
+    const liveCount = result.locations.filter(vehicle =>
+      vehicle?.gps_status === "live" && hasValidGpsCoordinates(vehicle)
+    ).length;
+
+    if ($("trackingGps")) {
+      $("trackingGps").textContent = liveCount;
+    }
+
+    renderBorderFlowGpsMap(
+      result.locations,
+      result.statusMessage,
+      result.failed
+    );
+  } finally {
+    borderflowGpsRefreshInProgress = false;
+  }
+}
+
 async function loadBorderFlowMapLibraries() {
   if (window.L) return true;
 
@@ -8064,17 +8113,54 @@ async function initialiseBorderFlowMap() {
   } catch (error) {
     console.error("Map initialisation error:", error);
     mapElement.textContent = "Map could not load. Check your internet connection.";
+    const status = $("gpsMapStatus");
+    if (status) {
+      status.textContent = "Map unavailable. Check your internet connection.";
+    }
     return null;
   }
 }
   
-function renderBorderFlowGpsMap(locations) {
+function hasValidGpsCoordinates(vehicle) {
+  if (!vehicle) return false;
+
+  const latitudeValue = vehicle.latitude;
+  const longitudeValue = vehicle.longitude;
+
+  if (
+    (typeof latitudeValue !== "number" && typeof latitudeValue !== "string") ||
+    (typeof longitudeValue !== "number" && typeof longitudeValue !== "string") ||
+    (typeof latitudeValue === "string" && !latitudeValue.trim()) ||
+    (typeof longitudeValue === "string" && !longitudeValue.trim())
+  ) {
+    return false;
+  }
+
+  const latitude = Number(latitudeValue);
+  const longitude = Number(longitudeValue);
+
+  return (
+    Number.isFinite(latitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    Number.isFinite(longitude) &&
+    longitude >= -180 &&
+    longitude <= 180
+  );
+}
+
+function renderBorderFlowGpsMap(locations, statusMessage, failed = false) {
   const mapElement = $("borderflowFleetMap");
 
   if (!mapElement) return;
 
   if (!Array.isArray(locations)) {
     locations = [];
+  }
+
+  const statusElement = $("gpsMapStatus");
+  if (statusElement && statusMessage) {
+    statusElement.textContent = statusMessage;
   }
 
   initialiseBorderFlowMap().then((map) => {
@@ -8088,16 +8174,7 @@ function renderBorderFlowGpsMap(locations) {
     borderflowGpsMarkers = [];
 
     // Only show vehicles with valid GPS coordinates
-    const validLocations = locations.filter((vehicle) => {
-      return (
-        Number.isFinite(Number(vehicle.latitude)) &&
-        Number.isFinite(Number(vehicle.longitude)) &&
-        Number(vehicle.latitude) >= -90 &&
-        Number(vehicle.latitude) <= 90 &&
-        Number(vehicle.longitude) >= -180 &&
-        Number(vehicle.longitude) <= 180
-      );
-    });
+    const validLocations = locations.filter(hasValidGpsCoordinates);
 
     validLocations.forEach((vehicle) => {
       const marker = L.marker([
@@ -8114,8 +8191,15 @@ function renderBorderFlowGpsMap(locations) {
       const status = String(vehicle.gps_status || "unknown")
         .replace(/[&<>"']/g, "");
 
-      const speed = Number.isFinite(Number(vehicle.speed_kmh))
-        ? `${Number(vehicle.speed_kmh)} km/h`
+      const speedValue = vehicle.speed_kmh;
+      const speedNumber =
+        speedValue === null ||
+        speedValue === undefined ||
+        (typeof speedValue === "string" && !speedValue.trim())
+          ? NaN
+          : Number(speedValue);
+      const speed = Number.isFinite(speedNumber)
+        ? `${speedNumber} km/h`
         : "Unavailable";
 
       marker.bindPopup(
@@ -8139,12 +8223,14 @@ function renderBorderFlowGpsMap(locations) {
       map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
     }
 
-    const statusElement = $("gpsMapStatus");
-
     if (statusElement) {
-      statusElement.textContent = validLocations.length
-        ? `${validLocations.length} vehicle(s) with GPS locations`
-        : "Waiting for vehicles to share GPS locations";
+      if (failed) {
+        statusElement.textContent = statusMessage;
+      } else {
+        statusElement.textContent = validLocations.length
+          ? `${validLocations.length} vehicle(s) with GPS locations`
+          : "Waiting for vehicles to share GPS locations";
+      }
     }
   });
 }
@@ -9068,7 +9154,8 @@ initialise();
   let watchId = null;
   let active = false;
   let sending = false;
-  let lastSent = 0;
+  let lastLocationAttempt = 0;
+  let pendingLocationUpdate = Promise.resolve();
 
   if (token) {
     screen.style.display = "block";
@@ -9085,9 +9172,9 @@ initialise();
   async function request(action, extra = {}) {
     const { data, error } = await db.functions.invoke("smart-processor", {
       body: {
+        ...extra,
         action: action,
         tracking_token: token,
-        ...extra
       }
     });
 
@@ -9128,6 +9215,13 @@ initialise();
       watchId = navigator.geolocation.watchPosition(
         sendLocation,
         function (error) {
+          if (!active) return;
+
+          if (error.code === 1) {
+            void window.bfStopDriverGps("Location permission was denied.");
+            return;
+          }
+
           status.textContent = "Location error: " + error.message;
         },
         {
@@ -9139,36 +9233,48 @@ initialise();
 
       status.textContent = "GPS sharing started. Waiting for location...";
     } catch (error) {
-      startButton.disabled = false;
-      status.textContent = "Could not start: " + error.message;
+      if (active) {
+        await window.bfStopDriverGps("Could not start GPS sharing.");
+      } else {
+        startButton.disabled = false;
+        status.textContent = "Could not start: " + error.message;
+      }
     }
   };
 
   async function sendLocation(position) {
-    if (!active || sending || Date.now() - lastSent < 10000) return;
+    if (!active || sending || Date.now() - lastLocationAttempt < 10000) return;
 
     sending = true;
+    lastLocationAttempt = Date.now();
 
-    try {
-      await request("update_location", {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy,
-        speed: position.coords.speed,
-        heading: position.coords.heading
-      });
+    pendingLocationUpdate = (async function () {
+      try {
+        await request("update_location", {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          speed: position.coords.speed,
+          heading: position.coords.heading
+        });
 
-      lastSent = Date.now();
-      status.textContent = "GPS sharing active. Last update: " +
-        new Date().toLocaleTimeString();
-    } catch (error) {
-      status.textContent = "Location update failed: " + error.message;
-    } finally {
-      sending = false;
-    }
+        if (active) {
+          status.textContent = "GPS sharing active. Last update: " +
+            new Date().toLocaleTimeString();
+        }
+      } catch (error) {
+        if (active) {
+          status.textContent = "Location update failed: " + error.message;
+        }
+      } finally {
+        sending = false;
+      }
+    })();
+
+    await pendingLocationUpdate;
   }
 
-  window.bfStopDriverGps = async function () {
+  window.bfStopDriverGps = async function (reason = "") {
     if (!active) return;
 
     active = false;
@@ -9179,13 +9285,20 @@ initialise();
     }
 
     stopButton.disabled = true;
-    status.textContent = "Stopping GPS sharing...";
+    status.textContent = reason
+      ? reason + " Stopping GPS sharing..."
+      : "Stopping GPS sharing...";
+
+    await pendingLocationUpdate;
 
     try {
       await request("stop_tracking");
-      status.textContent = "GPS sharing has been stopped.";
+      status.textContent = reason
+        ? reason + " GPS sharing has been stopped."
+        : "GPS sharing has been stopped.";
     } catch (error) {
       status.textContent =
+        (reason ? reason + " " : "") +
         "GPS stopped on this device, but server confirmation failed: " +
         error.message;
     }
