@@ -6773,14 +6773,12 @@ async function saveDataEntryDraft(event) {
 
   const edited = { ...original };
 
-  // Save general shipment information
   for (const [key, value] of formData.entries()) {
     if (!key.startsWith("item_")) {
       edited[key] = value.trim();
     }
   }
 
-  // Preserve and update individual goods
   const items = Array.isArray(original.items)
     ? original.items.map(item => ({ ...item }))
     : [];
@@ -6789,14 +6787,17 @@ async function saveDataEntryDraft(event) {
     description: ["description", "goods_description", "item_description"],
     hs_code: ["hs_code", "hsCode"],
     quantity: ["quantity", "qty"],
+    unit: ["unit", "unit_of_measure", "uom"],
     packages: ["packages", "package_count", "cartons"],
     net_weight: ["net_weight", "netWeight"],
-    gross_weight: ["gross_weight", "grossWeight"]
+    gross_weight: ["gross_weight", "grossWeight"],
+    unit_value: ["unit_value", "unit_price", "unitPrice", "price_per_unit"],
+    line_value: ["line_value", "line_amount", "line_total", "total_price"]
   };
 
   for (const [key, value] of formData.entries()) {
     const match = key.match(
-      /^item_(\d+)_(description|hs_code|quantity|packages|net_weight|gross_weight)$/
+      /^item_(\d+)_(description|hs_code|quantity|unit|packages|net_weight|gross_weight|unit_value|line_value)$/
     );
 
     if (!match) continue;
@@ -6818,7 +6819,6 @@ async function saveDataEntryDraft(event) {
 
   edited.items = items;
 
-  // Save everything to Supabase
   const { error } = await db
     .from("bf_data_entry_drafts")
     .update({
@@ -6840,8 +6840,6 @@ async function saveDataEntryDraft(event) {
   await loadDataEntryDrafts();
   await openDataEntryDraft(savedId);
 }
-
-
 /* HUMAN REVIEW APPROVAL */
 
 async function approveDataEntryDraft() {
