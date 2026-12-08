@@ -4,10 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="BorderFlow freight, customs and AI trade document intelligence platform.">
+<meta name="description" content="BorderFlow AI Document Checker helps freight teams review trade documents and identify information that needs attention.">
 
 <meta name="theme-color" content="#101d35">
-<title>BorderFlow | Freight & Customs</title>
+<title>BorderFlow | AI Document Checker</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
 
@@ -38,6 +38,7 @@ body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--light);color:v
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
+#bf-voice-assistant{display:none!important}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 
@@ -269,7 +270,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
   max-width:1100px;
   margin:auto;
   display:grid;
-  grid-template-columns:repeat(3,1fr);
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:18px;
 }
 .feature{
@@ -482,6 +483,13 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
   border-radius:8px;
 }
 .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.overview-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.overview-company-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.overview-value{font-size:15px;font-weight:750;margin:7px 0 3px;overflow-wrap:anywhere}
+.overview-quick-action{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
+.activity-item{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--border)}
+.activity-item:last-child{border-bottom:0}
+.activity-name{font-weight:700;font-size:13px;overflow-wrap:anywhere}
 .stat-card{background:white;border:1px solid var(--border);border-radius:13px;padding:18px}
 .stat-card .stat-label{font-size:12px;color:var(--muted);font-weight:700}
 .stat-card .stat-value{font-size:27px;font-weight:800;margin:9px 0 3px}
@@ -551,6 +559,7 @@ pre{
 
 @media(max-width:1000px){
   .grid-4{grid-template-columns:repeat(2,1fr)}
+  .overview-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .two-col{grid-template-columns:1fr}
   .photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -562,6 +571,8 @@ pre{
   .top-header{padding:0 15px}
   .content{padding:18px}
   .grid-4{grid-template-columns:1fr 1fr;gap:10px}
+  .overview-company-grid{grid-template-columns:1fr}
+  .overview-quick-action{align-items:flex-start;flex-direction:column}
   .feature-strip{grid-template-columns:1fr}
   .topbar{padding:0 17px;height:70px}
   .topbar .brand{font-size:19px}
@@ -1061,14 +1072,14 @@ pre{
       <div class="hero-kicker">Freight · Customs · Document Intelligence</div>
 
       <h1>
-        Moving trade forward.<br>
-        <span class="blue">Across every border.</span>
+        Check trade documents.<br>
+        <span class="blue">Move with confidence.</span>
       </h1>
 
       <p>
-        One digital workspace for freight operators and clearing agents.
-        Organise shipments, manage trade documents and use AI to identify
-        potential document problems before they slow down your operations.
+        Upload invoices, packing lists and transport documents. BorderFlow
+        extracts information, checks clear arithmetic and highlights
+        inconsistencies or missing details for human review.
       </p>
 
       <div class="hero-buttons">
@@ -1077,9 +1088,8 @@ pre{
       </div>
 
       <div class="hero-note">
-        BorderFlow AI supports document review and operational organisation.
-        It does not replace customs authorities, official declarations or
-        professional judgement.
+        BorderFlow supports document review; it does not replace customs
+        authorities, official declarations or professional judgement.
       </div>
     </div>
 
@@ -1094,19 +1104,19 @@ pre{
 
   <section class="feature-section">
     <div class="feature-heading">
-      <span class="tag">THE BORDERFLOW WORKSPACE</span>
-      <h2>Trade operations, organised.</h2>
-      <p class="muted">Tools to help freight teams manage documents and shipments in one place.</p>
+      <span class="tag">AI DOCUMENT CHECKER</span>
+      <h2>One focused workflow for trade documents.</h2>
+      <p class="muted">Extract, review and organise trade-document information with clear human-review steps.</p>
     </div>
 
     <div class="feature-strip">
       <div class="feature">
         <div class="feature-icon">AI</div>
         <strong>Document Intelligence</strong>
-        <p class="muted small">Extract text and identify missing information, calculation concerns and inconsistencies.</p>
+        <p class="muted small">Extract text, verify clear arithmetic and surface missing information or cross-document conflicts.</p>
       </div>
 
-      <div class="feature">
+      <div class="feature hidden">
         <div class="feature-icon">↗</div>
         <strong>Shipment Management</strong>
         <p class="muted small">Record trucks, drivers, cargo, border posts and shipment progress.</p>
@@ -1115,14 +1125,14 @@ pre{
       <div class="feature">
         <div class="feature-icon">▣</div>
         <strong>Document Library</strong>
-        <p class="muted small">Keep uploaded trade documents and AI review reports organised.</p>
+        <p class="muted small">Keep uploaded trade documents and saved AI review reports organised.</p>
       </div>
     </div>
   </section>
 
   <!-- ALL TEN BORDERFLOW PICTURES -->
 
-  <section class="photo-section">
+  <section class="photo-section hidden">
     <div class="photo-heading">
       <span class="tag">THE REAL BORDER CHALLENGE</span>
       <h2>Understanding the movement of African freight.</h2>
@@ -1374,21 +1384,8 @@ pre{
     <div class="nav-label">WORKSPACE</div>
     <button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span>Overview</button>
     <button class="nav-item" data-page="checker"><span class="nav-icon">✦</span>AI Document Checker</button>
-    <button class="nav-item" data-page="data-entry">
-  <span class="nav-icon">⌨</span>AI Data Entry Assistant
-</button>
     <button class="nav-item" data-page="library"><span class="nav-icon">▣</span>Document Library</button>
-    <button class="nav-item" data-page="shipments"><span class="nav-icon">▤</span>Shipments</button>
-    <button class="nav-item" data-page="tracking"><span class="nav-icon">⌖</span>Tracking</button>
-    <button class="nav-item" data-page="agents">
-  <span class="nav-icon">🤖</span>AI Agents
-</button>
-
-    <div class="nav-label">OPERATIONS</div>
-    <button class="nav-item" data-page="customs"><span class="nav-icon">◇</span>Customs Management</button>
-    <button class="nav-item" data-page="customers"><span class="nav-icon">♙</span>Customers</button>
-    <button class="nav-item" data-page="invoices"><span class="nav-icon">▧</span>Invoices & Payments</button>
-    <button class="nav-item" data-page="reports"><span class="nav-icon">▥</span>Reports & Analytics</button>
+    <button class="nav-item" data-page="data-entry"><span class="nav-icon">⌨</span>Data Entry &amp; Review</button>
 
     <div class="nav-label">ACCOUNT</div>
     <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Settings</button>
@@ -1418,25 +1415,60 @@ pre{
       <!-- OVERVIEW -->
 
       <section class="page active" id="page-overview">
-        <h1 class="page-title">Overview</h1>
-        <p class="page-subtitle">Your freight and document operations at a glance.</p>
+        <h1 class="page-title">Welcome to BorderFlow</h1>
+        <p class="page-subtitle">A focused workspace for freight and customs document review.</p>
 
-        <div class="grid-4">
-          <div class="stat-card"><span class="stat-icon">▤</span><div class="stat-label">Total shipments</div><div class="stat-value" id="statShipments">0</div><div class="small muted">Saved shipment records</div></div>
-          <div class="stat-card"><span class="stat-icon">▣</span><div class="stat-label">Documents</div><div class="stat-value" id="statDocuments">0</div><div class="small muted">Uploaded documents</div></div>
-          <div class="stat-card"><span class="stat-icon">✦</span><div class="stat-label">AI checks</div><div class="stat-value" id="statChecks">0</div><div class="small muted">Saved AI reports</div></div>
-          <div class="stat-card"><span class="stat-icon">!</span><div class="stat-label">Needs review</div><div class="stat-value" id="statReview">0</div><div class="small muted">Reports requiring attention</div></div>
+        <div class="overview-company-grid">
+          <div class="card">
+            <div class="small muted">Signed-in account</div>
+            <div class="overview-value" id="overviewWelcomeName">Loading account…</div>
+            <div class="small muted" id="overviewUserEmail">—</div>
+          </div>
+          <div class="card">
+            <div class="small muted">Company workspace</div>
+            <div class="overview-value" id="overviewCompanyRole">—</div>
+            <div class="small muted">Workspace ID: <span id="overviewCompanyId">—</span></div>
+          </div>
         </div>
 
-        <div class="two-col">
-          <div class="card">
-            <div class="section-head"><h3>Recent shipments</h3><button class="btn secondary" onclick="navigate('shipments')">View shipments</button></div>
-            <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Border post</th><th>Status</th></tr></thead><tbody id="recentShipments"><tr><td colspan="3" class="empty">Loading shipments...</td></tr></tbody></table></div>
+        <div class="card overview-quick-action">
+          <div>
+            <h2 style="margin:0 0 6px;font-size:18px">Check a trade document</h2>
+            <p class="small muted" style="margin:0">Upload an invoice, packing list or supporting document for extraction and review.</p>
           </div>
-          <div class="card">
-            <div class="section-head"><h3>Recent documents</h3><button class="btn secondary" onclick="navigate('library')">View library</button></div>
-            <div id="recentDocuments" class="empty">Loading documents...</div>
+          <button class="btn" type="button" onclick="navigate('checker')">Open AI Document Checker</button>
+        </div>
+
+        <div class="grid-4 overview-stat-grid">
+          <div class="stat-card">
+            <span class="stat-icon">▣</span>
+            <div class="stat-label">Uploaded documents</div>
+            <div class="stat-value" id="statDocuments">—</div>
+            <div class="small muted">Records in your document library</div>
           </div>
+          <div class="stat-card">
+            <span class="stat-icon">✓</span>
+            <div class="stat-label">Completed checks</div>
+            <div class="stat-value" id="statChecks">—</div>
+            <div class="small muted">Saved validation reports</div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon">!</span>
+            <div class="stat-label">Reports needing review</div>
+            <div class="stat-value" id="statReview">—</div>
+            <div class="small muted">Non-pass results require attention</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h3>Recent document activity</h3>
+              <p class="small muted" style="margin:5px 0 0">Latest uploads visible to your account.</p>
+            </div>
+            <button class="btn secondary" type="button" onclick="navigate('library')">Open Document Library</button>
+          </div>
+          <div id="recentDocuments" class="empty">Loading documents…</div>
         </div>
       </section>
 
@@ -1501,7 +1533,7 @@ pre{
 <!-- AI DATA ENTRY ASSISTANT -->
 
 <section class="page" id="page-data-entry">
-  <h1 class="page-title">AI Data Entry Assistant</h1>
+  <h1 class="page-title">Data Entry &amp; Review</h1>
   <p class="page-subtitle">
     Turn extracted trade-document information into editable shipment records.
   </p>
@@ -3392,6 +3424,21 @@ pre{
     </div>
 
     <div class="field">
+      <label>Profile name</label>
+      <input id="settingsProfileName" readonly>
+    </div>
+
+    <div class="field">
+      <label>Company workspace ID</label>
+      <input id="settingsCompanyId" readonly>
+    </div>
+
+    <div class="field">
+      <label>Workspace role</label>
+      <input id="settingsCompanyRole" readonly>
+    </div>
+
+    <div class="field">
       <label>User ID</label>
       <input id="settingsUserId" readonly>
     </div>
@@ -3610,9 +3657,14 @@ function formatDate(value){
 
 function statusClass(status){
   const value=String(status||"").toLowerCase();
-  if(value.includes("passed")||value.includes("cleared"))return "green";
-  if(value.includes("failed"))return "red";
+  if(value.includes("pass")||value.includes("cleared"))return "green";
+  if(value.includes("error")||value.includes("failed"))return "red";
   return "orange";
+}
+
+function isDocumentCheckPass(status){
+  const value=String(status||"").trim().toLowerCase();
+  return value==="pass"||value==="passed";
 }
 
 /* LANDING AND AUTHENTICATION */
@@ -3706,7 +3758,7 @@ $("settingsLogout").addEventListener("click",logout);
 const pageTitles = {
   overview: "Overview",
   checker: "AI Document Checker",
-  "data-entry": "AI Data Entry Assistant",
+  "data-entry": "Data Entry & Review",
   agents: "AI Agents",
   library: "Document Library",
   shipments: "Shipments",
@@ -3717,6 +3769,19 @@ const pageTitles = {
   reports: "Reports & Analytics",
   settings: "Settings"
 };
+
+const launchVisiblePages = new Set([
+  "overview",
+  "checker",
+  "library",
+  "data-entry",
+  "settings"
+]);
+
+// Enable these features only after their backend changes pass authenticated integration tests.
+const dataEntryApprovalEnabled = false;
+const approvedRecordSavingEnabled = false;
+const dataEntryAssistantEnabled = false;
 
 const pagePermissionSections = {
   overview: "overview",
@@ -3744,12 +3809,19 @@ function canAccessPage(page) {
 function applyPagePermissions() {
   document.querySelectorAll(".nav-item[data-page]").forEach(button => {
     const page = button.dataset.page;
-    button.classList.toggle("hidden", !canAccessPage(page));
+    button.classList.toggle(
+      "hidden",
+      !launchVisiblePages.has(page) || !canAccessPage(page)
+    );
   });
 }
 
 function navigate(page) {
   if (!pageTitles[page]) return;
+  if (!launchVisiblePages.has(page)) {
+    toast("This section is not available in the Document Checker launch workspace.");
+    return;
+  }
 
   if (!canAccessPage(page)) {
     toast("Your account does not have permission to open this section.");
@@ -3883,7 +3955,7 @@ async function openWorkspace(user) {
       pageAccess[permission.section] = permission.access_level;
     });
 
-    const allowedPages = Object.keys(pagePermissionSections)
+    const allowedPages = [...launchVisiblePages]
       .filter(page => canAccessPage(page));
 
     if (allowedPages.length === 0) {
@@ -3894,11 +3966,21 @@ async function openWorkspace(user) {
 
     // 4. Display the user's account details
     const email = user.email || "BorderFlow user";
+    const profileName = user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      email;
 
     $("userEmail").textContent = email;
     $("userAvatar").textContent = email.charAt(0).toUpperCase();
     $("settingsEmail").value = email;
+    $("settingsProfileName").value = profileName;
+    $("settingsCompanyId").value = currentCompanyId;
+    $("settingsCompanyRole").value = currentRole;
     $("settingsUserId").value = user.id;
+    $("overviewWelcomeName").textContent = profileName;
+    $("overviewUserEmail").textContent = email;
+    $("overviewCompanyRole").textContent = currentRole;
+    $("overviewCompanyId").textContent = currentCompanyId;
 
     // 5. Show only permitted navigation pages
     applyPagePermissions();
@@ -5917,6 +5999,9 @@ const DOCUMENT_FIELD_GROUPS = [
       { key: "exporter_address", label: "Exporter address", aliases: ["seller_address", "shipper_address"], paths: [["parties", "exporter", "address"], ["parties", "shipper", "address"]] },
       { key: "importer_name", label: "Importer name", aliases: ["importer", "buyer_name"], paths: [["parties", "importer", "name"], ["parties", "buyer", "name"]] },
       { key: "importer_address", label: "Importer address", aliases: ["buyer_address"], paths: [["parties", "importer", "address"], ["parties", "buyer", "address"]] },
+      { key: "importer_contact_name", label: "Importer contact", aliases: ["buyer_contact_name"], paths: [["parties", "importer", "contact_name"]] },
+      { key: "importer_email", label: "Importer email", aliases: ["buyer_email"], paths: [["parties", "importer", "email"]] },
+      { key: "importer_phone", label: "Importer phone", aliases: ["buyer_phone"], paths: [["parties", "importer", "phone"]] },
       { key: "consignee", label: "Consignee", aliases: ["consignee_name"], paths: [["parties", "consignee", "name"]] },
       { key: "notify_party", label: "Notify party", aliases: ["notify_party_name"], paths: [["parties", "notify_party", "name"]] },
       { key: "clearing_agent", label: "Clearing agent", aliases: ["customs_agent"], paths: [["parties", "clearing_agent", "name"]] }
@@ -5947,7 +6032,8 @@ const DOCUMENT_FIELD_GROUPS = [
       { key: "taxes", label: "Taxes", aliases: ["tax", "duties"] },
       { key: "total_invoice_value", label: "Total invoice value", aliases: ["total_amount", "invoice_total"] },
       { key: "customs_value", label: "Customs value", aliases: [] },
-      { key: "currency", label: "Currency", aliases: ["currency_code"] }
+      { key: "currency", label: "Currency", aliases: ["currency_code"] },
+      { key: "due_date", label: "Invoice due date", aliases: ["invoice_due_date"] }
     ]
   },
   {
@@ -6124,132 +6210,51 @@ function normalizeSupportedDocumentType(value) {
   return null;
 }
 
-function hasStructuredExtractedValues(fields) {
-  if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
-    return false;
-  }
-
-  return DOCUMENT_FIELD_DEFINITIONS.some(definition =>
-    hasMeaningfulExtractedValue(
-      getDocumentFieldValue(fields, definition)
-    )
-  ) || (
-    Array.isArray(fields.items) &&
-    fields.items.some(hasMeaningfulExtractedValue)
-  );
-}
-
 async function saveDataEntryDraftFromDocument({
   aiData,
-  aiResult,
-  extractedData,
-  savedDocument,
-  shipmentRef,
-  documentType,
-  fileName
+  savedDocument
 }) {
-  const sourceDocument = {
-    id: savedDocument.id,
-    file_name: fileName,
-    document_type: documentType
-  };
+  if (aiData?.draft_saved === false) {
+    throw new Error(
+      aiData.draft_error ||
+      "The report was saved, but the backend did not confirm a review draft."
+    );
+  }
+
   const returnedDraftId =
     aiData?.draft_id ||
     aiData?.draft?.id ||
-    aiResult?.draft_id;
+    aiData?.report?.draft_id;
 
   if (returnedDraftId) {
     const { data, error } = await db
       .from("bf_data_entry_drafts")
-      .select("id, extracted_data")
+      .select("id")
       .eq("id", returnedDraftId)
+      .eq("user_id", currentUser.id)
       .single();
 
     if (error) throw error;
     if (!data?.id) {
       throw new Error("The AI service returned a draft that could not be verified.");
     }
-
-    const existingData =
-      data.extracted_data &&
-      typeof data.extracted_data === "object" &&
-      !Array.isArray(data.extracted_data)
-        ? data.extracted_data
-        : extractedData;
-    const existingSource =
-      existingData.source_document &&
-      typeof existingData.source_document === "object" &&
-      !Array.isArray(existingData.source_document)
-        ? existingData.source_document
-        : {};
-    const { error: sourceUpdateError } = await db
-      .from("bf_data_entry_drafts")
-      .update({
-        document_type: documentType,
-        extracted_data: {
-          ...existingData,
-          source_document: {
-            ...existingSource,
-            ...sourceDocument
-          }
-        },
-        updated_at: new Date().toISOString()
-      })
-      .eq("id", data.id);
-
-    if (sourceUpdateError) throw sourceUpdateError;
     return data.id;
   }
-  if (!hasStructuredExtractedValues(extractedData)) return null;
 
-  const { data: existingDrafts, error: lookupError } = await db
+  const { data: existingDraft, error: lookupError } = await db
     .from("bf_data_entry_drafts")
-    .select("id, extracted_data")
-    .eq("shipment_ref", shipmentRef)
-    .eq("document_type", documentType)
-    .order("created_at", { ascending: false })
-    .limit(50);
+    .select("id")
+    .eq("user_id", currentUser.id)
+    .eq("source_document_id", savedDocument.id)
+    .maybeSingle();
 
   if (lookupError) throw lookupError;
-
-  const existingDraft = (existingDrafts || []).find(draft =>
-    draft.extracted_data?.source_document?.id === savedDocument.id
-  );
   if (existingDraft) return existingDraft.id;
 
-  const draftExtractedData = {
-    ...extractedData,
-    source_document: sourceDocument,
-    applicable_fields: Array.isArray(aiResult.applicable_fields)
-      ? aiResult.applicable_fields
-      : extractedData.applicable_fields || [],
-    missing_fields: Array.isArray(aiResult.missing_fields)
-      ? aiResult.missing_fields
-      : extractedData.missing_fields || []
-  };
-
-  const { data, error } = await db
-    .from("bf_data_entry_drafts")
-    .insert({
-      user_id: currentUser.id,
-      shipment_ref: shipmentRef,
-      document_type: documentType,
-      extracted_data: draftExtractedData,
-      review_status: "needs_review",
-      updated_at: new Date().toISOString()
-    })
-    .select("id")
-    .single();
-
-  if (error) throw error;
-  if (!data?.id) {
-    throw new Error("The database did not confirm the saved data-entry draft.");
-  }
-
-  return data.id;
+  throw new Error("The saved report has no confirmed data-entry draft. Retry the saved checking request.");
 }
 
-function renderAnalysisDraftAction(draftId, draftError) {
+function renderAnalysisDraftAction(draftId, draftError, retryRequest = null) {
   const container = $("analysisDraftAction");
   if (!container) return;
 
@@ -6282,9 +6287,127 @@ function renderAnalysisDraftAction(draftId, draftError) {
   const message = document.createElement("p");
   message.className = "small muted";
   message.textContent = draftError
-    ? "AI analysis completed, but the review draft could not be saved: " + draftError.message
+    ? (retryRequest?.reportSaved
+        ? "The checking report is saved, but the review draft was not confirmed: "
+        : "The report save was not confirmed. Retrying uses the same request ID: ") +
+      draftError.message
     : "The AI returned no structured values to save as a data-entry draft.";
   container.appendChild(message);
+
+  if (retryRequest) {
+    const retryButton = document.createElement("button");
+    retryButton.className = "btn secondary";
+    retryButton.type = "button";
+    retryButton.textContent = "Retry document check and draft save";
+    retryButton.addEventListener("click", () =>
+      retrySavedDocumentCheck(retryRequest.documentId, retryRequest.requestId, retryButton)
+    );
+    container.appendChild(retryButton);
+  }
+}
+
+function documentCheckStorageKey(documentId) {
+  return "borderflow:document-check:" + currentUser.id + ":" + documentId;
+}
+
+async function invokeDocumentCheck(document) {
+  const { data, error } = await db.functions.invoke(AI_FUNCTION, {
+    body: {
+      action: "check_document",
+      request_id: document.requestId,
+      document_id: document.id,
+      shipment_ref: document.shipmentRef,
+      document_type: document.documentType,
+      extracted_text: document.extractedText
+    }
+  });
+
+  if (error) {
+    let message = error.message || "AI function request failed.";
+    if (error.context) {
+      try {
+        const details = await error.context.json();
+        if (details.error) message = details.error;
+      } catch {}
+    }
+    throw new Error(message);
+  }
+
+  const result = data?.report ?? data?.result;
+  if (
+    !data?.success ||
+    data?.report_saved !== true ||
+    !result ||
+    typeof result !== "object" ||
+    Array.isArray(result)
+  ) {
+    throw new Error(
+      data?.error || "The AI service did not confirm that its report was saved."
+    );
+  }
+  return data;
+}
+
+async function retrySavedDocumentCheck(documentId, requestId, button) {
+  if (!currentUser) return toast("Please log in first.");
+  setBusy(button, true, "Retrying document check...");
+
+  try {
+    const { data: source, error: sourceError } = await db
+      .from("bf_documents")
+      .select("id,shipment_ref,document_type,file_name,extracted_text")
+      .eq("id", documentId)
+      .eq("user_id", currentUser.id)
+      .single();
+    if (sourceError || !source) {
+      throw new Error(sourceError?.message || "The saved source document could not be retrieved.");
+    }
+
+    const aiData = await invokeDocumentCheck({
+      id: source.id,
+      requestId,
+      shipmentRef: source.shipment_ref,
+      documentType: source.document_type,
+      extractedText: source.extracted_text
+    });
+    const report = aiData.report ?? aiData.result;
+    let draftId = null;
+    let draftError = null;
+    try {
+      draftId = await saveDataEntryDraftFromDocument({
+        aiData,
+        savedDocument: source
+      });
+    } catch (error) {
+      draftError = error;
+    }
+
+    if (draftId) localStorage.removeItem(documentCheckStorageKey(documentId));
+    displayAnalysis(report, source.extracted_text || "", {
+      documentId,
+      fileName: source.file_name,
+      documentType: source.document_type
+    });
+    renderAnalysisDraftAction(
+      draftId,
+      draftError,
+      draftId ? null : { documentId, requestId, reportSaved: true }
+    );
+    $("documentProgress").textContent = draftError
+      ? "The saved report was retrieved, but draft saving still needs a retry: " + draftError.message
+      : "The saved report and review draft are confirmed.";
+    if (draftId) toast("Saved checking report and review draft confirmed.");
+    else toast("The report is saved, but draft saving still failed.", 7000);
+    await loadDocuments();
+    await loadReports();
+    await loadDataEntryDrafts();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The retry failed.";
+    $("documentProgress").textContent = "Document check retry failed: " + message;
+    toast("Document check retry failed: " + message, 7000);
+  } finally {
+    setBusy(button, false);
+  }
 }
 
 
@@ -6322,6 +6445,9 @@ $("documentForm").addEventListener("submit",async event=>{
 
   let storagePath=null;
   let savedDocument=null;
+  let extractedText="";
+  let requestId=null;
+  let requestKey=null;
   let processingStage="upload";
   let analysisConfirmed=false;
 
@@ -6365,10 +6491,16 @@ $("documentForm").addEventListener("submit",async event=>{
     }
 
     savedDocument=documentRecord;
+    requestKey=documentCheckStorageKey(savedDocument.id);
+    requestId=localStorage.getItem(requestKey);
+    if(!requestId||!/^[0-9a-f-]{36}$/i.test(requestId)){
+      requestId=crypto.randomUUID();
+      localStorage.setItem(requestKey,requestId);
+    }
     processingStage="extraction";
 
     $("documentProgress").textContent="Extracting document text...";
-    const extractedText=await extractDocumentText(file);
+    extractedText=await extractDocumentText(file);
 
     if(!extractedText||extractedText.length<5){
       throw new Error("Very little text was extracted. Please use a clearer document.");
@@ -6395,44 +6527,14 @@ $("documentForm").addEventListener("submit",async event=>{
     $("documentProgress").textContent=
       "Document and extracted text saved. Sending text to BorderFlow AI...";
 
-    const {data:aiData,error:aiError}=await db.functions.invoke(
-      AI_FUNCTION,
-      {
-        body:{
-          action:"check_document",
-          document_id:savedDocument.id,
-          shipment_ref:shipmentRef,
-          document_type:documentType,
-          extracted_text:extractedText
-        }
-      }
-    );
-
-    if(aiError){
-      let message=aiError.message||"AI function request failed.";
-      if(aiError.context){
-        try{
-          const details=await aiError.context.json();
-          if(details.error)message=details.error;
-        }catch{}
-      }
-      throw new Error(
-        "Your document was uploaded and saved, but AI checking failed: "+message
-      );
-    }
-
-  const aiResult = aiData?.result ?? aiData?.report;
-
-if(
-  !aiData?.success ||
-  !aiResult ||
-  typeof aiResult !== "object" ||
-  Array.isArray(aiResult)
-){
-  throw new Error(
-    aiData?.error || "The AI service did not return a valid report."
-  );
-}
+    const aiData=await invokeDocumentCheck({
+      id:savedDocument.id,
+      requestId,
+      shipmentRef,
+      documentType,
+      extractedText
+    });
+    const aiResult=aiData.report ?? aiData.result;
 
     analysisConfirmed=true;
 
@@ -6475,31 +6577,35 @@ if(
     try{
       draftId=await saveDataEntryDraftFromDocument({
         aiData,
-        aiResult,
-        extractedData,
-        savedDocument,
-        shipmentRef,
-        documentType:finalDocumentType,
-        fileName:file.name
+        savedDocument
       });
     }catch(error){
       draftError=error;
       console.error("Data-entry draft creation:",error);
     }
 
+    if(draftId&&requestKey)localStorage.removeItem(requestKey);
     displayAnalysis(aiResult, extractedText, {
       documentId:savedDocument.id,
       fileName:file.name,
       documentType:finalDocumentType,
       detectedDocumentType
     });
-    renderAnalysisDraftAction(draftId,draftError);
+    renderAnalysisDraftAction(
+      draftId,
+      draftError,
+      draftId ? null : {
+        documentId:savedDocument.id,
+        requestId,
+        reportSaved:true
+      }
+    );
 
     if(draftError){
       $("documentProgress").textContent=
-        "AI analysis completed, but the review draft could not be saved: "+
+        "AI analysis report was saved, but the review draft could not be confirmed: "+
         draftError.message+statusWarning;
-      toast("AI analysis completed, but the data-entry draft was not saved.",7000);
+      toast("Report saved; data-entry draft needs a retry.",7000);
     }else if(draftId){
       $("documentProgress").textContent=
         "AI analysis completed and the review draft was saved."+statusWarning;
@@ -6535,6 +6641,14 @@ if(
 
     $("documentProgress").textContent=message;
     toast(message,7000);
+    if(savedDocument&&requestId&&extractedText.length>=5){
+      $("analysisResult").classList.remove("hidden");
+      renderAnalysisDraftAction(null,new Error(message),{
+        documentId:savedDocument.id,
+        requestId,
+        reportSaved:false
+      });
+    }
   }finally{
     setBusy(button,false);
   }
@@ -6724,16 +6838,24 @@ function displayAnalysis(result, extractedText = "", source = {}) {
 
   const findingHTML = findings.length
     ? findings.map(item => {
-        const priority = String(
-          item.priority || item.severity || "medium"
-        ).toLowerCase();
+        const severity = String(
+          item.severity || item.priority || "NEEDS HUMAN REVIEW"
+        );
+        const priority = severity.toLowerCase().includes("error")
+          ? "high"
+          : severity.toLowerCase().includes("warning")
+            ? "medium"
+            : "review";
 
         return `
           <div class="finding ${safe(priority)}">
-            <strong>${safe(priority.toUpperCase())} priority: ${safe(
-              item.title || item.issue || "Issue identified"
+            <strong>${safe(severity.toUpperCase())}: ${safe(
+              item.code
+                ? String(item.code).replace(/_/g, " ")
+                : item.title || item.issue || "Issue identified"
             )}</strong>
             <p>${safe(
+              item.message ||
               item.description ||
               item.recommendation ||
               "Please review this finding."
@@ -6746,7 +6868,7 @@ function displayAnalysis(result, extractedText = "", source = {}) {
   $("analysisFindings").innerHTML = `
     ${fieldHTML}
     ${goodsHTML}
-    <h4>AI Findings</h4>
+    <h4>Document Checker Findings</h4>
     ${findingHTML}
   `;
 
@@ -6958,7 +7080,8 @@ async function loadDocuments(){
   if(!currentUser)return;
 
   const body=$("documentsTable");
-  body.innerHTML='<tr><td colspan="5" class="empty">Loading...</td></tr>';
+  $("statDocuments").textContent="Loading…";
+  body.innerHTML='<tr><td colspan="6" class="empty">Loading...</td></tr>';
 
   const {data,error}=await db
     .from("bf_documents")
@@ -6966,8 +7089,11 @@ async function loadDocuments(){
     .order("created_at",{ascending:false});
 
   if(error){
+    documentsCache=[];
+    $("statDocuments").textContent="Unavailable";
+    $("recentDocuments").textContent="Document activity could not be loaded.";
     body.innerHTML=
-      `<tr><td colspan="5" class="empty">${escapeHTML(error.message)}</td></tr>`;
+      `<tr><td colspan="6" class="empty">${escapeHTML(error.message)}</td></tr>`;
     return;
   }
 
@@ -6979,12 +7105,26 @@ async function loadDocuments(){
 
   $("recentDocuments").innerHTML=documentsCache.length
     ?documentsCache.slice(0,5).map(doc=>`
-      <div style="padding:11px 0;border-bottom:1px solid var(--border)">
-        <strong style="font-size:13px">${escapeHTML(doc.file_name||"Document")}</strong>
-        <div class="small muted">${escapeHTML(doc.shipment_ref||"No reference")} · ${escapeHTML(doc.document_type||"Other")}</div>
+      <div class="activity-item">
+        <div>
+          <div class="activity-name">${escapeHTML(doc.file_name||"Document")}</div>
+          <div class="small muted">
+            ${escapeHTML(doc.shipment_ref||"No shipment reference")}
+            · ${escapeHTML(doc.document_type||"Other")}
+            · ${formatDate(doc.created_at)}
+          </div>
+        </div>
+        <span class="tag ${statusClass(doc.status)}">${escapeHTML(doc.status||"Uploaded")}</span>
       </div>
     `).join("")
-    :"No documents uploaded yet.";
+    :`<div class="empty">
+        No documents uploaded yet.
+        <div style="margin-top:12px">
+          <button class="btn secondary" type="button" onclick="navigate('checker')">
+            Upload your first document
+          </button>
+        </div>
+      </div>`;
 }
   
 /* AI DATA ENTRY ASSISTANT */
@@ -7064,6 +7204,135 @@ async function loadDataEntryDrafts() {
   }
 }
 
+function getDraftFieldText(data, key) {
+  const definition = DOCUMENT_FIELD_DEFINITIONS.find(field => field.key === key);
+  return definition
+    ? getExtractedFieldValue(getDocumentFieldValue(data, definition)).trim()
+    : "";
+}
+
+async function loadApprovedRecordSaveOptions(draft) {
+  const target = $("approvedRecordSaveOptions");
+  if (!target || !currentUser) return;
+  if (!approvedRecordSavingEnabled) {
+    target.textContent =
+      "Database saving is disabled until the transactional save migration is applied and verified.";
+    return;
+  }
+
+  const fields = draft.edited_data && Object.keys(draft.edited_data).length
+    ? draft.edited_data
+    : draft.extracted_data || {};
+  const shipmentRef = String(
+    draft.shipment_ref || getDraftFieldText(fields, "shipment_reference")
+  ).trim();
+  const importerName = getDraftFieldText(fields, "importer_name");
+  const importerEmail = getExtractedFieldValue(
+    fields.importer_email || fields.buyer_email || fields.customer_email || ""
+  ).trim();
+  const invoiceNumber = getDraftFieldText(fields, "invoice_number");
+
+  const customerPromise = db
+    .from("bf_customers")
+    .select("id,company_name,contact_name,email")
+    .eq("user_id", currentUser.id)
+    .limit(1000);
+  const shipmentPromise = shipmentRef
+    ? db.from("bf_shipments")
+        .select("id,shipment_ref,origin_city,destination_city,border_post,cargo_description")
+        .eq("user_id", currentUser.id)
+        .eq("shipment_ref", shipmentRef)
+        .limit(10)
+    : Promise.resolve({ data: [], error: null });
+  const invoicePromise = invoiceNumber
+    ? db.from("bf_invoices")
+        .select("id,invoice_number,customer_name,total,currency,status")
+        .eq("user_id", currentUser.id)
+        .eq("invoice_number", invoiceNumber)
+        .limit(10)
+    : Promise.resolve({ data: [], error: null });
+
+  const [customersResult, shipmentsResult, invoicesResult] = await Promise.all([
+    customerPromise,
+    shipmentPromise,
+    invoicePromise
+  ]);
+  const queryError = customersResult.error || shipmentsResult.error || invoicesResult.error;
+  if (queryError) {
+    target.textContent = "Could not load matching records: " + queryError.message;
+    return;
+  }
+
+  const normalize = value => String(value || "").trim().toLowerCase();
+  const customers = (customersResult.data || []).filter(customer =>
+    (importerName && normalize(customer.company_name) === normalize(importerName)) ||
+    (importerEmail && normalize(customer.email) === normalize(importerEmail))
+  );
+  const shipments = shipmentsResult.data || [];
+  const invoices = invoicesResult.data || [];
+  const customerOptions = customers.map(customer =>
+    `<option value="${escapeHTML(customer.id)}">${escapeHTML(customer.company_name)}${customer.email ? " · " + escapeHTML(customer.email) : ""}</option>`
+  ).join("");
+  const shipmentOptions = shipments.map(shipment =>
+    `<option value="${escapeHTML(shipment.id)}">${escapeHTML(shipment.shipment_ref)}</option>`
+  ).join("");
+  const invoiceOptions = invoices.map(invoice =>
+    `<option value="${escapeHTML(invoice.id)}">${escapeHTML(invoice.invoice_number)} · ${escapeHTML(invoice.currency)} ${escapeHTML(invoice.total)}</option>`
+  ).join("");
+
+  target.innerHTML = `
+    <div class="form-grid">
+      <div class="field">
+        <label for="saveCustomerMode">Customer action</label>
+        <select id="saveCustomerMode">
+          <option value="skip">Do not save or link customer</option>
+          ${customers.length ? '<option value="existing">Match an existing customer</option>' : ""}
+          ${importerName ? '<option value="create">Create a new customer</option>' : ""}
+        </select>
+        ${customers.length ? `
+          <select id="saveCustomerId" style="margin-top:8px">
+            ${customerOptions}
+          </select>
+        ` : ""}
+        ${importerName ? `
+          <label class="small" style="display:block;margin-top:8px">
+            <input id="confirmCreateCustomer" type="checkbox">
+            I confirm this is a new customer and authorize its creation.
+          </label>
+        ` : ""}
+      </div>
+      <div class="field">
+        <label for="saveShipmentMode">AI shipment record action (${escapeHTML(shipmentRef || "no reference")})</label>
+        <select id="saveShipmentMode">
+          <option value="skip">Do not save shipment</option>
+          ${shipmentRef ? '<option value="create">Create a new bf_shipments record</option>' : ""}
+          ${shipments.length ? '<option value="update">Fill blank fields on an existing record</option>' : ""}
+        </select>
+        ${shipments.length ? `
+          <select id="saveShipmentId" style="margin-top:8px">
+            ${shipmentOptions}
+          </select>
+        ` : ""}
+      </div>
+      <div class="field">
+        <label for="saveInvoiceMode">Invoice action</label>
+        <select id="saveInvoiceMode">
+          <option value="skip">Do not save invoice</option>
+          ${invoiceNumber ? '<option value="create">Create a new draft invoice</option>' : ""}
+          ${invoices.length ? '<option value="existing">Match an existing invoice</option>' : ""}
+        </select>
+        ${invoices.length ? `
+          <select id="saveInvoiceId" style="margin-top:8px">
+            ${invoiceOptions}
+          </select>
+        ` : ""}
+        <span class="small muted">
+          A newly created invoice is always saved with status Draft and no invented line items.
+        </span>
+      </div>
+    </div>
+  `;
+}
 
 
 /* ITEM DETAILS EDITOR */
@@ -7133,6 +7402,51 @@ function renderItemDetails(items) {
 
 let activeDataEntryDraft = null;
 
+async function loadDraftApprovalHistory(draftId) {
+  const target = $("draftApprovalHistory");
+  if (!target || !currentUser) return;
+
+  const { data, error } = await db
+    .from("bf_data_entry_actions")
+    .select("action_type,actor_user_id,created_at,previous_data,updated_data,document_ids")
+    .eq("draft_id", draftId)
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: false })
+    .limit(25);
+
+  if (error) {
+    console.error("Approval history lookup failed:", error.message);
+    target.textContent =
+      "Approval history could not be verified. The audit log migration may not be installed or accessible.";
+    return;
+  }
+
+  const entries = data || [];
+  target.innerHTML = entries.length
+    ? entries.map(entry => `
+        <div class="activity-item">
+          <div>
+            <div class="activity-name">${escapeHTML(
+              String(entry.action_type || "action").replace(/_/g, " ")
+            )}</div>
+            <div class="small muted">
+              Reviewer / actor: ${escapeHTML(entry.actor_user_id || "Not recorded")}
+            </div>
+            <details class="small" style="margin-top:7px">
+              <summary>View recorded values and document references</summary>
+              <pre>${escapeHTML(JSON.stringify({
+                previous_data: entry.previous_data,
+                updated_data: entry.updated_data,
+                document_ids: entry.document_ids
+              }, null, 2))}</pre>
+            </details>
+          </div>
+          <span class="small muted">${formatDate(entry.created_at)}</span>
+        </div>
+      `).join("")
+    : "No approval or draft actions are recorded yet.";
+}
+
 async function openDataEntryDraft(id) {
   const editor = $("dataEntryEditor");
 
@@ -7149,7 +7463,9 @@ async function openDataEntryDraft(id) {
 
     activeDataEntryDraft = data;
 
-    const fields = data.edited_data || data.extracted_data || {};
+    const fields = data.edited_data && Object.keys(data.edited_data).length
+      ? data.edited_data
+      : data.extracted_data || {};
     const applicableFields = Array.isArray(fields.applicable_fields)
       ? fields.applicable_fields
       : [];
@@ -7192,6 +7508,13 @@ async function openDataEntryDraft(id) {
         </span>
       </p>
 
+      <div class="card" style="margin:12px 0">
+        <h3>Approval history</h3>
+        <div id="draftApprovalHistory" class="small muted">
+          Loading approval history…
+        </div>
+      </div>
+
       <form id="draftEditForm">
         ${editableGroups.length ? editableGroups.map(group => `
           <div class="card" style="margin-top:14px">
@@ -7199,7 +7522,11 @@ async function openDataEntryDraft(id) {
             <div class="form-grid">
               ${group.fields.map(definition => {
                 const field = getDocumentFieldValue(fields, definition);
-                const evidence = getExtractedFieldEvidence(field);
+                const evidence =
+                  getExtractedFieldEvidence(field) ||
+                  getExtractedFieldEvidence(
+                    getDocumentFieldValue(data.extracted_data || {}, definition)
+                  );
                 const fieldSource =
                   field?.source_document?.file_name ||
                   sourceDocument.file_name ||
@@ -7233,11 +7560,18 @@ async function openDataEntryDraft(id) {
           Save corrections
         </button>
 
-               <button class="btn secondary" type="button"
-          id="approveDraftButton">
-          Mark reviewed and approve
+        <button class="btn secondary" type="button"
+          id="approveDraftButton" ${dataEntryApprovalEnabled ? "" : "disabled"}>
+          ${dataEntryApprovalEnabled ? "Mark reviewed and approve" : "Approval unavailable"}
         </button>
       </form>
+
+      ${dataEntryApprovalEnabled ? "" : `
+        <p class="small muted">
+          Human approval is temporarily disabled until the approval audit migration
+          and authenticated save workflow are applied and verified in a safe environment.
+        </p>
+      `}
 
       ${data.review_status === "approved" ? `
         <button class="btn" type="button"
@@ -7255,8 +7589,9 @@ async function openDataEntryDraft(id) {
       <div class="card" style="margin-top:20px">
         <h3>Related shipment documents</h3>
         <p class="small muted">
-          This section lists documents linked to the same saved shipment
-          reference. It does not compare extracted values or confirm consistency.
+          Saved checker reports compare unambiguous values across documents
+          linked to this shipment reference. Unavailable or uncertain values
+          remain marked for human review.
         </p>
 
         <div id="draftCrossDocumentResults">
@@ -7266,6 +7601,57 @@ async function openDataEntryDraft(id) {
         </div>
       </div>
 
+      <div class="card" style="margin-top:20px">
+        <h3>Ask the AI Data Entry Assistant</h3>
+        <p class="small muted">
+          The assistant reads this draft, its linked documents, saved checks,
+          and relevant records you own. It cannot approve or save records.
+        </p>
+        ${dataEntryAssistantEnabled ? "" : `
+          <p class="small muted">
+            Assistant-assisted field mapping is unavailable until the updated
+            authenticated Edge Function is deployed and integration-tested.
+          </p>
+        `}
+        <form id="dataEntryAssistantForm">
+          <div class="field">
+            <label for="dataEntryAssistantQuestion">Question or clarification request</label>
+            <textarea id="dataEntryAssistantQuestion" rows="3"
+              placeholder="What information is missing or conflicting?"></textarea>
+          </div>
+          <button class="btn secondary" id="dataEntryAssistantButton" type="submit"
+            ${dataEntryAssistantEnabled ? "" : "disabled"}>
+            ${dataEntryAssistantEnabled ? "Ask about this draft" : "Assistant unavailable"}
+          </button>
+        </form>
+        <div id="dataEntryAssistantResponse" class="small muted"
+          style="white-space:pre-wrap;margin-top:12px" aria-live="polite"></div>
+      </div>
+
+      ${data.review_status === "approved" ? `
+        <div class="card" style="margin-top:20px" id="approvedRecordSavePanel">
+          <h3>Explicitly save approved records</h3>
+          <p class="small muted">
+            Choose the records to save. Values come from the human-reviewed draft.
+            Customer creation requires confirmation. Shipment and invoice saves
+            target only the AI tables, not the existing Shipment Management screen.
+            No customs system is submitted to.
+          </p>
+          <div id="approvedRecordSaveOptions" class="small muted">
+            ${approvedRecordSavingEnabled
+              ? "Loading matching records..."
+              : "Database saving is disabled until the transactional save migration is applied and verified."}
+          </div>
+          <button class="btn" type="button" id="saveApprovedDataEntryButton"
+            style="margin-top:14px;background:#168653"
+            ${approvedRecordSavingEnabled ? "" : "disabled"}>
+            ${approvedRecordSavingEnabled ? "Save selected records to BorderFlow" : "Database save unavailable"}
+          </button>
+          <div id="approvedRecordSaveResult" class="small muted"
+            style="white-space:pre-wrap;margin-top:12px" aria-live="polite"></div>
+        </div>
+      ` : ""}
+
       <p class="footer-note">
         Check every value against the original documents.
         Approval here means human review within BorderFlow,
@@ -7274,14 +7660,23 @@ async function openDataEntryDraft(id) {
     `;
     $("draftEditForm").addEventListener("submit", saveDataEntryDraft);
     $("approveDraftButton").addEventListener("click", approveDataEntryDraft);
+    $("dataEntryAssistantForm").addEventListener("submit", askDataEntryAssistant);
 
     const exportButton = $("exportApprovedDraftButton");
 
     if (exportButton) {
       exportButton.addEventListener("click", exportApprovedDraftCSV);
     }
+    const saveApprovedButton = $("saveApprovedDataEntryButton");
+    if (saveApprovedButton) {
+      saveApprovedButton.addEventListener("click", saveApprovedDataEntryRecords);
+    }
 
     await loadCrossDocumentMatches(data, "draftCrossDocumentResults");
+    await loadDraftApprovalHistory(data.id);
+    if (data.review_status === "approved" && approvedRecordSavingEnabled) {
+      await loadApprovedRecordSaveOptions(data);
+    }
 
   } catch (error) {
     console.error("Draft opening error:", error);
@@ -7289,6 +7684,213 @@ async function openDataEntryDraft(id) {
   }
 }
 
+async function askDataEntryAssistant(event) {
+  event.preventDefault();
+  if (!currentUser || !activeDataEntryDraft) {
+    return toast("Open a saved data-entry draft first.");
+  }
+  if (!dataEntryAssistantEnabled) {
+    $("dataEntryAssistantResponse").textContent =
+      "The updated authenticated assistant is not enabled in this deployment.";
+    return;
+  }
+
+  const button = $("dataEntryAssistantButton");
+  const response = $("dataEntryAssistantResponse");
+  const question = $("dataEntryAssistantQuestion").value.trim();
+  response.textContent = "Reading this draft and its authenticated records...";
+  setBusy(button, true, "Reviewing draft...");
+
+  try {
+    const { data, error } = await db.functions.invoke("borderflow-assistant", {
+      body: {
+        action: "data_entry_assist",
+        draft_id: activeDataEntryDraft.id,
+        message: question
+      }
+    });
+    if (error) {
+      let message = error.message || "Assistant request failed.";
+      if (error.context) {
+        try {
+          const details = await error.context.json();
+          if (details.message) message = details.message;
+        } catch {}
+      }
+      throw new Error(message);
+    }
+    if (!data?.success || data.mode !== "data_entry") {
+      throw new Error(data?.message || "The assistant did not return a data-entry response.");
+    }
+
+    const suggestions = Array.isArray(data.field_suggestions)
+      ? data.field_suggestions
+      : [];
+    const missing = Array.isArray(data.missing_fields) ? data.missing_fields : [];
+    const conflicts = Array.isArray(data.conflicts) ? data.conflicts : [];
+    response.innerHTML = `
+      <p>${escapeHTML(data.answer || "No assistant response was returned.")}</p>
+      ${suggestions.length ? `
+        <h4>Field mappings with sources</h4>
+        <ul>${suggestions.map(item => `
+          <li>
+            <strong>${escapeHTML(item.target_table)}.${escapeHTML(item.target_field)}</strong>:
+            ${escapeHTML(getExtractedFieldValue(item.value))}
+            <span class="muted"> · Source document ${escapeHTML(item.source_document_id || "not linked")},
+              field ${escapeHTML(item.source_field || "unknown")},
+              type ${escapeHTML(item.source_type || "unknown")}
+              ${item.evidence ? " · Evidence: " + escapeHTML(item.evidence) : ""}
+            </span>
+          </li>
+        `).join("")}</ul>
+      ` : ""}
+      ${missing.length ? `<p><strong>Missing:</strong> ${escapeHTML(missing.join(", "))}</p>` : ""}
+      ${conflicts.length ? `
+        <p><strong>Saved checking conflicts:</strong></p>
+        <ul>${conflicts.slice(0, 20).map(item =>
+          `<li>${escapeHTML(JSON.stringify(item.finding || item))}</li>`
+        ).join("")}</ul>
+      ` : ""}
+      <p class="small muted">
+        Suggestions do not change the draft or database. Review and edit the fields above.
+      </p>
+    `;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Assistant request failed.";
+    response.textContent = "The assistant could not complete this request: " + message;
+    toast("Data-entry assistant failed: " + message, 7000);
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+async function saveApprovedDataEntryRecords() {
+  const draft = activeDataEntryDraft;
+  const resultElement = $("approvedRecordSaveResult");
+  const button = $("saveApprovedDataEntryButton");
+  if (!draft || !currentUser || !resultElement) return;
+  if (!approvedRecordSavingEnabled) {
+    resultElement.textContent =
+      "No database changes were made. Approved-record saving is not enabled until its transactional migration is verified.";
+    return;
+  }
+  if (
+    draft.review_status !== "approved" ||
+    draft.human_reviewed_by !== currentUser.id
+  ) {
+    return toast("This draft must be approved by your account before database saving.");
+  }
+
+  const customerMode = $("saveCustomerMode")?.value || "skip";
+  const shipmentMode = $("saveShipmentMode")?.value || "skip";
+  const invoiceMode = $("saveInvoiceMode")?.value || "skip";
+  if (customerMode === "skip" && shipmentMode === "skip" && invoiceMode === "skip") {
+    return toast("Choose at least one approved record to save.");
+  }
+  if (customerMode === "create" && !$("confirmCreateCustomer")?.checked) {
+    return toast("Confirm customer creation before saving.");
+  }
+
+  const selection = {
+    customer_mode: customerMode,
+    customer_id: customerMode === "existing"
+      ? $("saveCustomerId")?.value || null
+      : null,
+    customer_confirmed: customerMode === "create"
+      ? Boolean($("confirmCreateCustomer")?.checked)
+      : false,
+    shipment_mode: shipmentMode,
+    shipment_id: shipmentMode === "update"
+      ? $("saveShipmentId")?.value || null
+      : null,
+    invoice_mode: invoiceMode,
+    invoice_id: invoiceMode === "existing"
+      ? $("saveInvoiceId")?.value || null
+      : null
+  };
+  const targets = [
+    customerMode !== "skip" ? "customer" : "",
+    shipmentMode !== "skip" ? "AI shipment" : "",
+    invoiceMode !== "skip" ? "invoice" : ""
+  ].filter(Boolean);
+  if (!window.confirm(
+    "Save the approved draft information to " + targets.join(", ") +
+    "? These writes do not submit any customs declaration."
+  )) return;
+
+  resultElement.textContent = "Saving approved records in one database transaction...";
+  setBusy(button, true, "Saving approved records...");
+
+  try {
+    const { data, error } = await db.rpc("bf_save_approved_data_entry", {
+      p_draft_id: draft.id,
+      p_selection: selection
+    });
+    if (error) throw error;
+    if (!data?.success) {
+      throw new Error("The database did not confirm the requested save.");
+    }
+
+    const reads = [];
+    if (data.customer_id) {
+      reads.push(db.from("bf_customers")
+        .select("id,company_name,email")
+        .eq("id", data.customer_id)
+        .eq("user_id", currentUser.id)
+        .single()
+        .then(result => ({ label: "Customer", ...result })));
+    }
+    if (data.shipment_id) {
+      reads.push(db.from("bf_shipments")
+        .select("id,shipment_ref,status")
+        .eq("id", data.shipment_id)
+        .eq("user_id", currentUser.id)
+        .single()
+        .then(result => ({ label: "AI shipment", ...result })));
+    }
+    if (data.invoice_id) {
+      reads.push(db.from("bf_invoices")
+        .select("id,invoice_number,total,currency,status")
+        .eq("id", data.invoice_id)
+        .eq("user_id", currentUser.id)
+        .single()
+        .then(result => ({ label: "Invoice", ...result })));
+    }
+
+    const verified = await Promise.all(reads);
+    const failedRead = verified.find(item => item.error || !item.data?.id);
+    if (failedRead) {
+      resultElement.textContent =
+        "The database transaction returned success, but a saved row could not be re-read for confirmation. " +
+        "Record IDs: " + JSON.stringify({
+          customer_id: data.customer_id,
+          shipment_id: data.shipment_id,
+          invoice_id: data.invoice_id
+        }) + ". Verify access before retrying.";
+      toast("Save returned success; a confirmation read failed. Do not retry blindly.", 9000);
+      return;
+    }
+
+    resultElement.textContent = "Verified saved database records:\n" + verified.map(item => {
+      const record = item.data;
+      if (item.label === "Customer") {
+        return `Customer: ${record.company_name} (${record.id})`;
+      }
+      if (item.label === "AI shipment") {
+        return `bf_shipments: ${record.shipment_ref} · ${record.status} (${record.id})`;
+      }
+      return `Draft invoice: ${record.invoice_number} · ${record.currency} ${record.total} · ${record.status} (${record.id})`;
+    }).join("\n");
+    toast("Approved records saved and retrieved from BorderFlow.");
+    await loadDataEntryDrafts();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Database save failed.";
+    resultElement.textContent = "No save was confirmed: " + message;
+    toast("Approved-record save failed: " + message, 8000);
+  } finally {
+    setBusy(button, false);
+  }
+}
 
 
 
@@ -7590,11 +8192,51 @@ async function loadCrossDocumentMatches(
           <strong>${escapeHTML(shipmentRef)}</strong>.
         </p>
         <p class="small muted">
-          No cross-document comparison has been performed.
+          Cross-document comparison becomes available after another linked
+          document has a saved checker report.
         </p>
       `;
       return;
     }
+
+    const documentIds = documents.map(doc => doc.id);
+    const { data: checks, error: checksError } = await db
+      .from("bf_document_checks")
+      .select("document_id,overall_status,summary,findings,raw_result,created_at")
+      .eq("user_id", currentUser.id)
+      .in("document_id", documentIds)
+      .order("created_at", { ascending: false });
+    if (checksError) throw checksError;
+
+    const latestByDocument = new Map();
+    const allFindings = [];
+    for (const check of checks || []) {
+      if (!latestByDocument.has(check.document_id)) {
+        latestByDocument.set(check.document_id, check);
+      }
+      const reportFindings = Array.isArray(check.raw_result?.findings)
+        ? check.raw_result.findings
+        : Array.isArray(check.findings)
+          ? check.findings
+          : [];
+      for (const item of reportFindings) {
+        const code = String(item?.code || "");
+        if (
+          code.startsWith("cross_document_") ||
+          code.startsWith("item_quantity_") ||
+          code === "related_document_unchecked"
+        ) {
+          allFindings.push(item);
+        }
+      }
+    }
+
+    const uniqueFindings = Array.from(new Map(
+      allFindings.map(item => [
+        String(item.code) + "|" + String(item.field || "") + "|" + String(item.message || ""),
+        item
+      ])
+    ).values());
 
     target.innerHTML = `
       <p>
@@ -7607,13 +8249,29 @@ async function loadCrossDocumentMatches(
           <li>
             ${escapeHTML(doc.document_type || "Other")}
             — ${escapeHTML(doc.file_name || "Unnamed document")}
+            · Check: ${escapeHTML(latestByDocument.get(doc.id)?.overall_status || "Not checked")}
           </li>
         `).join("")}
       </ul>
 
+      ${uniqueFindings.length ? `
+        <h4>Saved cross-document findings</h4>
+        <ul>${uniqueFindings.map(item => `
+          <li>
+            <span class="tag ${statusClass(item.severity)}">${escapeHTML(item.severity || "Review")}</span>
+            ${escapeHTML(item.message || item.description || "Review this finding.")}
+          </li>
+        `).join("")}</ul>
+      ` : `
+        <p class="small muted">
+          No saved cross-document mismatch was reported. This does not mean
+          every field was comparable; review missing and uncertain findings
+          in each saved report.
+        </p>
+      `}
       <p class="small muted">
-        This is a related-document list only. Extracted values have not
-        been compared and no consistency result is available.
+        Numeric checks use only clearly interpreted values; no currency or
+        weight-unit conversion is applied. Human review remains required.
       </p>
     `;
 
@@ -7632,10 +8290,10 @@ async function saveDataEntryDraft(event) {
   const form = $("draftEditForm");
   const formData = new FormData(form);
 
-  const original =
-    activeDataEntryDraft.edited_data ||
-    activeDataEntryDraft.extracted_data ||
-    {};
+  const original = activeDataEntryDraft.edited_data &&
+    Object.keys(activeDataEntryDraft.edited_data).length
+    ? activeDataEntryDraft.edited_data
+    : activeDataEntryDraft.extracted_data || {};
 
   const edited = { ...original };
 
@@ -7690,9 +8348,12 @@ async function saveDataEntryDraft(event) {
     .update({
       edited_data: edited,
       review_status: "in_review",
+      human_reviewed_at: null,
+      human_reviewed_by: null,
       updated_at: new Date().toISOString()
     })
     .eq("id", activeDataEntryDraft.id)
+    .eq("user_id", currentUser.id)
     .select("id, review_status")
     .single();
 
@@ -7713,25 +8374,77 @@ async function saveDataEntryDraft(event) {
 }
 /* HUMAN REVIEW APPROVAL */
 
+function dataEntryDraftHasUnsavedChanges() {
+  const form = $("draftEditForm");
+  if (!form || !activeDataEntryDraft) return false;
+  const original = activeDataEntryDraft.edited_data &&
+    Object.keys(activeDataEntryDraft.edited_data).length
+    ? activeDataEntryDraft.edited_data
+    : activeDataEntryDraft.extracted_data || {};
+  const formData = new FormData(form);
+  const itemAliases = {
+    description: ["description", "goods_description", "item_description"],
+    hs_code: ["hs_code", "hsCode"],
+    quantity: ["quantity", "qty"],
+    unit: ["unit", "unit_of_measure", "uom"],
+    packages: ["packages", "package_count", "cartons"],
+    net_weight: ["net_weight", "netWeight"],
+    gross_weight: ["gross_weight", "grossWeight"],
+    unit_value: ["unit_value", "unit_price", "unitPrice", "price_per_unit"],
+    line_value: ["line_value", "line_amount", "line_total", "total_price"]
+  };
+
+  for (const [key, value] of formData.entries()) {
+    if (key.startsWith("item_")) {
+      const match = key.match(/^item_(\d+)_(description|hs_code|quantity|unit|packages|net_weight|gross_weight|unit_value|line_value)$/);
+      if (!match) continue;
+      const item = original.items?.[Number(match[1])] || {};
+      const currentKey = itemAliases[match[2]].find(alias =>
+        Object.prototype.hasOwnProperty.call(item, alias)
+      ) || itemAliases[match[2]][0];
+      if (String(value).trim() !== getExtractedFieldValue(item[currentKey]).trim()) return true;
+      continue;
+    }
+
+    const definition = DOCUMENT_FIELD_DEFINITIONS.find(field => field.key === key);
+    if (!definition) continue;
+    const existing = getDocumentFieldValue(original, definition);
+    if (String(value).trim() !== getExtractedFieldValue(existing).trim()) return true;
+  }
+  return false;
+}
+
 async function approveDataEntryDraft() {
   if (!activeDataEntryDraft) return;
+  if (!currentUser) return toast("Please log in before approving a draft.");
+  if (!dataEntryApprovalEnabled) {
+    return toast(
+      "Approval is disabled until the approval audit migration is applied and verified."
+    );
+  }
+  if (dataEntryDraftHasUnsavedChanges()) {
+    return toast("Save your corrections before approving this draft.");
+  }
 
   const { data: approvedDraft, error } = await db
     .from("bf_data_entry_drafts")
     .update({
       review_status: "approved",
       human_reviewed_at: new Date().toISOString(),
+      human_reviewed_by: currentUser.id,
       updated_at: new Date().toISOString()
     })
     .eq("id", activeDataEntryDraft.id)
-    .select("id, review_status, human_reviewed_at")
+    .eq("user_id", currentUser.id)
+    .select("id, review_status, human_reviewed_at, human_reviewed_by")
     .single();
 
   if (
     error ||
     !approvedDraft?.id ||
     approvedDraft.review_status !== "approved" ||
-    !approvedDraft.human_reviewed_at
+    !approvedDraft.human_reviewed_at ||
+    approvedDraft.human_reviewed_by !== currentUser.id
   ) {
     toast(
       "Could not confirm draft approval: " +
@@ -7754,6 +8467,8 @@ async function loadReports(){
   if(!currentUser)return;
 
   const container=$("reportsList");
+  $("statChecks").textContent="Loading…";
+  $("statReview").textContent="Loading…";
   container.textContent="Loading reports...";
 
   const {data,error}=await db
@@ -7762,6 +8477,9 @@ async function loadReports(){
     .order("created_at",{ascending:false});
 
   if(error){
+    reportsCache=[];
+    $("statChecks").textContent="Unavailable";
+    $("statReview").textContent="Unavailable";
     container.textContent="Could not load reports: "+error.message;
     return;
   }
@@ -7769,7 +8487,7 @@ async function loadReports(){
   reportsCache=data||[];
 
   const reviewCount=reportsCache.filter(report=>
-    report.overall_status!=="Passed"
+    !isDocumentCheckPass(report.overall_status)
   ).length;
 
   $("statChecks").textContent=reportsCache.length;
@@ -8006,7 +8724,7 @@ function renderAnalyticsDashboard() {
   const expenseTotal = selectedExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
 
   const reviewCount = checks.filter(check =>
-    String(check.overall_status || "").toLowerCase() !== "passed"
+    !isDocumentCheckPass(check.overall_status)
   ).length;
 
   const values = {
@@ -8147,7 +8865,7 @@ function renderAnalyticsCharts(data) {
   );
 
   const passed = data.checks.filter(item =>
-    String(item.overall_status || "").toLowerCase() === "passed"
+    isDocumentCheckPass(item.overall_status)
   ).length;
 
   const needsReview = data.checks.length - passed;
@@ -8236,7 +8954,7 @@ function renderAnalyticsInsights(data) {
 
   const successfulCount = data.successfulPayments.length;
   const reviewCount = data.checks.filter(check =>
-    String(check.overall_status || "").toLowerCase() !== "passed"
+    !isDocumentCheckPass(check.overall_status)
   ).length;
 
   const currency = data.currency;
@@ -8254,7 +8972,7 @@ function renderAnalyticsInsights(data) {
     </div>
     <div class="reports-insight">
       <strong>AI checks needing review</strong>
-      <p>${reviewCount} saved check(s) are not marked as Passed.</p>
+      <p>${reviewCount} saved check(s) require review or have a warning/error.</p>
     </div>
     <div class="reports-insight">
       <strong>Financial difference</strong>
@@ -9165,11 +9883,7 @@ async function addFleetVehicle() {
 async function loadDashboard() {
   if (!currentUser) return;
 
-  await Promise.all([
-    loadShipments(),
-    loadDocuments(),
-    loadReports()
-  ]);
+  await Promise.all([loadDocuments(), loadReports()]);
 }
 
 
@@ -10279,7 +10993,7 @@ initialise();
 }
 </style>
 
-<section class="bf-gallery" id="borderflow-video-gallery">
+<section class="bf-gallery hidden" id="borderflow-video-gallery">
 
   <div class="bf-gallery-header">
     <span class="bf-gallery-label">BorderFlow in action</span>
@@ -10295,7 +11009,7 @@ initialise();
 
     <!-- CLEARING AGENTS -->
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="clearent%20agent%201.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10306,7 +11020,7 @@ initialise();
     </article>
 
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="clearent%20agent%202.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10317,7 +11031,7 @@ initialise();
     </article>
 
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="clearent%20agent%203.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10328,7 +11042,7 @@ initialise();
     </article>
 
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="clearent%20agent%204.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10339,7 +11053,7 @@ initialise();
     </article>
 
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="clearent%20agent%205.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10351,7 +11065,7 @@ initialise();
 
     <!-- TRUCK OPERATIONS -->
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="truck%201.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10362,7 +11076,7 @@ initialise();
     </article>
 
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="truck%202.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10373,7 +11087,7 @@ initialise();
     </article>
 
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="17899033-hd_1920_1080_24fps.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10385,7 +11099,7 @@ initialise();
 
     <!-- ADDITIONAL FIELD VIDEOS -->
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="live%20(2)_compressed%20(1).mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10396,7 +11110,7 @@ initialise();
     </article>
 
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="2.%20owner.jpg.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10407,7 +11121,7 @@ initialise();
     </article>
 
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="video3_compressed%20-%20Copy.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
@@ -10418,7 +11132,7 @@ initialise();
     </article>
 
     <article class="bf-video-card">
-      <video controls preload="metadata">
+      <video controls preload="none">
         <source src="video4_compressed.mp4" type="video/mp4">
       </video>
       <div class="bf-video-info">
