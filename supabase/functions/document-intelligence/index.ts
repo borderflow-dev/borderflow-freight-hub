@@ -4,6 +4,7 @@ import {
   buildDeterministicReport,
   sha256Hex,
 } from "../_shared/document-check-validation.mjs";
+import { normalizeExtractedDocumentData } from "../_shared/document-evidence.mjs";
 import {
   getGroqErrorMessage,
   getGroqContent,
@@ -47,7 +48,7 @@ function safeArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-function normalizeReport(raw: Record<string, unknown>) {
+function normalizeReport(raw: Record<string, unknown>, extractedText: string) {
   const extracted = safeObject(raw.extracted_data);
 
   const fields = [
@@ -115,7 +116,7 @@ function normalizeReport(raw: Record<string, unknown>) {
     "other_fields",
   ];
 
-  const normalized: Record<string, unknown> = {};
+  const normalized: Record<string, unknown> = { ...extracted };
 
   for (const field of fields) {
     normalized[field] = extracted[field] ?? null;
@@ -123,11 +124,24 @@ function normalizeReport(raw: Record<string, unknown>) {
 
   return {
     ...raw,
-    extracted_data: normalized,
+    extracted_data: normalizeExtractedDocumentData(normalized, extractedText),
     findings: safeArray(raw.findings),
-    missing_fields: safeArray(raw.missing_fields),
+    missing_fields: [
+      ...safeArray(raw.missing_fields),
+      ...safeArray(raw.applicable_fields),
+      ...Object.entries(normalized)
+        .filter(([, value]) =>
+          value && typeof value === "object" && !Array.isArray(value) &&
+          String((value as Record<string, unknown>).status || "").toLowerCase() === "missing"
+        )
+        .map(([field]) => field),
+    ],
     warnings: safeArray(raw.warnings),
     agents: [],
+    specialist_reviews: {
+      status: "unavailable",
+      message: "No specialist review was run for this document check.",
+    },
   };
 }
 
@@ -662,9 +676,15 @@ Use this structure:
 
 Extract quantities, package counts, weights with their stated units, currency,
 invoice totals, references, and item-level values exactly as shown.
+Do not classify an address as a buyer, importer, exporter, seller, shipper or
+consignee name. Street names, house numbers, postal codes, cities and countries
+belong in address fields. If the actual party name is absent, use null and list
+the name as missing; never infer a name from its address.
 Do not treat absent charges as zero. Do not compare monetary values across
 different or missing currencies. Do not claim that a specialist agent ran;
 the application performs deterministic checks after this extraction.
+The application verifies evidence against OCR text and will report when source
+evidence for a value cannot be established.
 Use an empty agents array unless a specialist was actually invoked.
 For findings, use objects with a description and severity where possible.
 Use null when information is absent. Do not guess.
@@ -774,7 +794,7 @@ Return the JSON report only.
         request_id: requestId,
       }, 502);
     }
-    const normalizedReport = normalizeReport(rawReport);
+    const normalizedReport = normalizeReport(rawReport, extractedText);
     const report = buildDeterministicReport(
       normalizedReport,
       { id: documentId, document_type: documentType },

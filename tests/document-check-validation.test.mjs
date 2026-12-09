@@ -8,6 +8,7 @@ import {
   parseDecimal,
   sha256Hex,
 } from "../supabase/functions/_shared/document-check-validation.mjs";
+import { normalizeExtractedDocumentData } from "../supabase/functions/_shared/document-evidence.mjs";
 
 test("invoice line arithmetic uses exact parsed values", () => {
   const findings = checkInvoiceArithmetic({
@@ -140,6 +141,49 @@ test("missing review fields require a human review outcome", () => {
   assert.equal(report.overall_status, "NEEDS HUMAN REVIEW");
   assert.equal(report.human_review_required, true);
   assert.ok(report.missing_fields.includes("currency"));
+  assert.equal(report.missing_field_count, report.missing_fields.length);
+});
+
+test("address text is not accepted as a buyer name and evidence is OCR-backed", () => {
+  const address = "Hafenstrasse 12 20457 Hamburg Germany";
+  const extracted = normalizeExtractedDocumentData({
+    buyer_name: address,
+    invoice_number: "INV-4",
+    buyer_email: "buyer@example.test",
+  }, `Buyer\n${address}\nInvoice No. INV-4`);
+
+  assert.equal(extracted.buyer_name, null);
+  assert.equal(extracted.buyer_address.value, address);
+  assert.match(extracted.buyer_address.evidence, /Hafenstrasse 12 20457 Hamburg Germany/);
+  assert.equal(extracted.invoice_number.evidence_status, "verified_in_ocr");
+  assert.equal(extracted.buyer_email.evidence, null);
+  assert.equal(extracted.buyer_email.evidence_status, "not_established_in_ocr");
+
+  const companyName = normalizeExtractedDocumentData(
+    { buyer_name: "Road Freight Ltd" },
+    "Buyer: Road Freight Ltd",
+  );
+  assert.equal(companyName.buyer_name.value, "Road Freight Ltd");
+});
+
+test("missing aliases are canonicalized and counted once", () => {
+  const report = buildDeterministicReport(
+    {
+      extracted_data: {
+        invoice_number: "INV-4",
+        buyer_name: null,
+        buyer_address: "Hafenstrasse 12 20457 Hamburg Germany",
+      },
+      missing_fields: ["buyer_name", "Importer name", "buyer"],
+    },
+    { id: "doc-1", document_type: "Commercial Invoice" },
+    [],
+    [],
+  );
+
+  assert.equal(report.missing_fields.filter(field => field === "buyer_name").length, 1);
+  assert.equal(report.missing_field_count, report.missing_fields.length);
+  assert.equal(report.human_review_required, true);
 });
 
 test("identical file bytes produce a duplicate warning without blocking the report", async () => {

@@ -1,3 +1,5 @@
+import { normalizeMissingFields } from "./document-evidence.mjs";
+
 const FIELD_ALIASES = {
   shipment_reference: ["shipment_reference", "shipment_ref", "reference_no"],
   invoice_number: ["invoice_number", "invoice_no"],
@@ -29,6 +31,21 @@ const REQUIRED_REVIEW_FIELDS = {
   "transport document": ["shipper", "consignee"],
   "delivery note": ["goods_description"],
 };
+
+const REPORT_FIELD_ALIASES = {
+  seller_name: ["seller_name", "exporter", "exporter_name", "seller"],
+  buyer_name: ["buyer_name", "importer", "importer_name", "buyer"],
+  shipper: ["shipper", "shipper_name", "exporter"],
+  consignee: ["consignee", "consignee_name", "importer"],
+  exporter: ["exporter", "exporter_name", "seller_name"],
+  importer: ["importer", "importer_name", "buyer_name"],
+  goods_description: ["goods_description", "description", "items"],
+  country_of_origin: ["country_of_origin", "origin_country"],
+  ...FIELD_ALIASES,
+};
+const REPORT_FIELD_DEFINITIONS = Object.entries(REPORT_FIELD_ALIASES).map(
+  ([key, aliases]) => ({ key, label: key, aliases }),
+);
 
 function unwrap(value) {
   if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -604,17 +621,7 @@ function requiredFieldsForDocumentType(documentType) {
 }
 
 function isPresent(data, field) {
-  const aliases = {
-    seller_name: ["seller_name", "exporter", "exporter_name", "seller"],
-    buyer_name: ["buyer_name", "importer", "importer_name", "buyer"],
-    shipper: ["shipper", "shipper_name", "exporter"],
-    consignee: ["consignee", "consignee_name", "importer"],
-    exporter: ["exporter", "exporter_name", "seller_name"],
-    importer: ["importer", "importer_name", "buyer_name"],
-    goods_description: ["goods_description", "description", "items"],
-    country_of_origin: ["country_of_origin", "origin_country"],
-    ...FIELD_ALIASES,
-  }[field] || [field];
+  const aliases = REPORT_FIELD_ALIASES[field] || [field];
   const value = firstValue(data, aliases);
   return Array.isArray(value) ? value.length > 0 : value !== null;
 }
@@ -649,24 +656,24 @@ function buildDeterministicReport(rawReport, currentDocument, relatedDocuments, 
   }
   if (relatedDocuments.length) findings.push(...compareShipmentDocuments(documents));
 
-  const missing = new Set();
+  const missing = [];
   for (const field of requiredFieldsForDocumentType(currentDocument.document_type)) {
-    if (!isPresent(extractedData, field)) missing.add(field);
+    if (!isPresent(extractedData, field)) missing.push(field);
   }
-  for (const value of Array.isArray(rawReport?.missing_fields) ? rawReport.missing_fields : []) {
-    const label = typeof value === "string"
-      ? value
-      : value && typeof value === "object"
-        ? value.field || value.name || value.label
-        : "";
-    if (typeof label === "string" && label.trim()) missing.add(label.trim());
-  }
-  if (missing.size) {
+  const normalizedMissing = normalizeMissingFields({
+    missingFields: [
+      ...missing,
+      ...(Array.isArray(rawReport?.missing_fields) ? rawReport.missing_fields : []),
+    ],
+    extractedData,
+    canonicalFields: REPORT_FIELD_DEFINITIONS,
+  });
+  if (normalizedMissing.length) {
     findings.push(finding(
       "document_fields_missing",
       "NEEDS HUMAN REVIEW",
-      `Review fields not extracted or supplied: ${Array.from(missing).join(", ")}.`,
-      { fields: Array.from(missing) },
+      `Review fields not extracted or supplied: ${normalizedMissing.join(", ")}.`,
+      { fields: normalizedMissing },
     ));
   }
 
@@ -733,7 +740,8 @@ function buildDeterministicReport(rawReport, currentDocument, relatedDocuments, 
     summary: deterministicSummary,
     findings,
     consistency_checks: consistencyChecks,
-    missing_fields: Array.from(missing),
+    missing_fields: normalizedMissing,
+    missing_field_count: normalizedMissing.length,
     overall_status: outcome,
     human_review_required: true,
     deterministic_checks: {

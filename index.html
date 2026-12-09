@@ -6541,6 +6541,16 @@ async function invokeDocumentCheck(document) {
   return data;
 }
 
+function setDocumentProgressText(message, append = false) {
+  const progress = $("documentProgress");
+  if (!progress) {
+    console.warn("Document retry status element #documentProgress is unavailable.");
+    return false;
+  }
+  progress.textContent = append ? progress.textContent + message : message;
+  return true;
+}
+
 async function retrySavedDocumentCheck(documentId, requestId, button) {
   if (!currentUser) return toast("Please log in first.");
   setBusy(button, true, "Retrying document check...");
@@ -6604,12 +6614,14 @@ async function retrySavedDocumentCheck(documentId, requestId, button) {
       draftError,
       draftId ? null : { documentId, requestId, reportSaved: true }
     );
-    $("documentProgress").textContent = draftError
+    setDocumentProgressText(draftError
       ? "The saved report was retrieved, but draft saving still needs a retry: " + draftError.message
-      : "The saved report and review draft are confirmed.";
+      : "The saved report and review draft are confirmed.");
     if (!statusConfirmed) {
-      $("documentProgress").textContent +=
-        " The document status was not confirmed; the report remains saved.";
+      setDocumentProgressText(
+        " The document status was not confirmed; the report remains saved.",
+        true
+      );
     }
     if (draftId) toast("Saved checking report and review draft confirmed.");
     else toast("The report is saved, but draft saving still failed.", 7000);
@@ -6618,7 +6630,7 @@ async function retrySavedDocumentCheck(documentId, requestId, button) {
     await loadDataEntryDrafts();
   } catch (error) {
     const message = error instanceof Error ? error.message : "The retry failed.";
-    $("documentProgress").textContent = "Document check retry failed: " + message;
+    setDocumentProgressText("Document check retry failed: " + message);
     toast("Document check retry failed: " + message, 7000);
   } finally {
     setBusy(button, false);
@@ -6937,6 +6949,27 @@ function displayAnalysis(result, extractedText = "", source = {}) {
     : Array.isArray(fields.missing_fields)
       ? fields.missing_fields
       : [];
+  const missingFieldDefinitions = DOCUMENT_FIELD_DEFINITIONS.filter(definition =>
+    fieldListIncludes(missingFields, definition) &&
+    !hasMeaningfulExtractedValue(getDocumentFieldValue(fields, definition))
+  );
+  const missingFieldLabels = missingFieldDefinitions.map(definition => definition.label);
+  const missingFieldNames = missingFields.map(item => {
+    if (typeof item === "string") return item;
+    if (!item || typeof item !== "object") return "";
+    return item.field || item.name || item.key || item.label || item.description || "";
+  }).filter(Boolean);
+  const unknownMissingLabels = missingFieldNames.filter(name =>
+    !DOCUMENT_FIELD_DEFINITIONS.some(definition =>
+      fieldListIncludes([name], definition)
+    )
+  );
+  const normalizedMissingLabels = Array.from(new Map(
+    [...missingFieldLabels, ...unknownMissingLabels].map(label => [
+      String(label).trim().toLowerCase(),
+      String(label).trim()
+    ])
+  ).values());
 
   const fieldRows = DOCUMENT_FIELD_DEFINITIONS
     .map(definition => {
@@ -6971,7 +7004,9 @@ function displayAnalysis(result, extractedText = "", source = {}) {
           ? field.status
           : null;
       const fieldStatus = String(
-        reportedStatus || (hasValue ? "found" : "missing")
+        !hasValue && isExplicitlyMissing
+          ? "missing"
+          : reportedStatus || (hasValue ? "found" : "missing")
       ).toLowerCase().replace(/\s+/g, "_");
 
       return {
@@ -6991,7 +7026,7 @@ function displayAnalysis(result, extractedText = "", source = {}) {
     .filter(Boolean);
 
   const foundCount = fieldRows.filter(f => f.status === "found").length;
-  const missingCount = fieldRows.filter(f => f.status === "missing").length;
+  const missingCount = normalizedMissingLabels.length;
   const unreadableCount = fieldRows.filter(f => f.status === "unreadable").length;
 
   const sourceDocument = source.fileName
@@ -7031,7 +7066,13 @@ function displayAnalysis(result, extractedText = "", source = {}) {
               <td>${safe(field.value)}</td>
               <td>${safe(field.status.replace(/_/g, " "))}</td>
               <td>${safe(field.sourceDocument)}</td>
-              <td>${safe(show(field.evidence))}</td>
+              <td>${safe(
+                show(field.evidence) !== "Not found"
+                  ? show(field.evidence)
+                  : field.status === "missing"
+                    ? "No extracted value"
+                    : "Evidence not established in OCR"
+              )}</td>
             </tr>
           `).join("") : `
             <tr><td colspan="6">No supported structured fields were returned by the AI.</td></tr>
@@ -7108,20 +7149,13 @@ function displayAnalysis(result, extractedText = "", source = {}) {
     ${findingHTML}
   `;
 
-  const missing = Array.isArray(result.missing_fields)
-    ? result.missing_fields
-    : [];
-
   $("analysisMissing").innerHTML = `
     <h4>Missing or Unreadable Information</h4>
     ${
-      missing.length
-        ? "<ul>" + missing.map(item => {
-            const label = typeof item === "object"
-              ? item.field || item.name || item.description || JSON.stringify(item)
-              : item;
-            return `<li>${safe(label)}</li>`;
-          }).join("") + "</ul>"
+      normalizedMissingLabels.length
+        ? `<p class="muted small">Missing fields: ${normalizedMissingLabels.length}</p><ul>` +
+          normalizedMissingLabels.map(label => `<li>${safe(label)}</li>`).join("") +
+          "</ul>"
         : "<p class='muted small'>No missing fields were specifically reported by the AI.</p>"
     }
   `;
@@ -7132,6 +7166,10 @@ function displayAnalysis(result, extractedText = "", source = {}) {
 
   $("analysisConsistency").innerHTML = `
     <h4>Consistency Checks</h4>
+    <div class="finding review">
+      <strong>HUMAN REVIEW REQUIRED</strong>
+      <p>Verify uncertain customs fields, HS codes, and all declaration information before use. This AI document check is not customs clearance or approval.</p>
+    </div>
     ${
       checks.length
         ? checks.map(check => {
@@ -7160,11 +7198,21 @@ function displayAnalysis(result, extractedText = "", source = {}) {
   /* SPECIALIST AGENT RESULTS */
 
   const agents = Array.isArray(result.agents) ? result.agents : [];
+  const specialistReviews = result.specialist_reviews || {};
+  const specialistResultsAvailable =
+    String(specialistReviews.status || "").toLowerCase() === "completed" &&
+    agents.some(agent =>
+      agent && typeof agent === "object" &&
+      (agent.summary || agent.result || agent.findings)
+    );
 
-  if (agents.length) {
+  if (specialistResultsAvailable) {
     $("analysisConsistency").innerHTML += `
       <h4>BorderFlow Specialist Reviews</h4>
-      ${agents.map((agent, index) => `
+      ${agents.filter(agent =>
+        agent && typeof agent === "object" &&
+        (agent.summary || agent.result || agent.findings)
+      ).map((agent, index) => `
         <div class="finding">
           <strong>${safe(
             String(
@@ -7183,6 +7231,11 @@ function displayAnalysis(result, extractedText = "", source = {}) {
           ${agent.summary ? `<p>${safe(agent.summary)}</p>` : ""}
         </div>
       `).join("")}
+    `;
+  } else {
+    $("analysisConsistency").innerHTML += `
+      <h4>BorderFlow Specialist Reviews</h4>
+      <p class="muted small">Unavailable — no specialist review was run for this document check.</p>
     `;
   }
 
