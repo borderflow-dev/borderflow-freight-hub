@@ -568,10 +568,10 @@ Authenticated user: ${authenticated ? "YES" : "NO"}
 ${
   authenticated
     ? `The user has a verified BorderFlow session.
-You may help with general workspace questions, but this function
-does not automatically retrieve private shipment documents.
-Use the dedicated authenticated specialist workflow for shipment
-analysis and private document retrieval.`
+    You may answer only from the authenticated workspace context supplied
+    with the request. If private document context is absent or insufficient,
+    say that it was not available. Never claim to have inspected a document
+    that was not included in the supplied context.`
     : `The user is visiting the public assistant without a verified session.
 Answer general educational and freight questions only.
 Do not claim to access private shipments, customer records,
@@ -752,6 +752,58 @@ serve(async (req) => {
 
     // 4. Build conversation
     const history = prepareHistory(body.history);
+    let workspaceContext: Record<string, unknown> | null = null;
+
+    if (auth.authenticated && auth.userId) {
+      const authorization = req.headers.get("Authorization") || "";
+      const workspaceClient = createClient(supabaseUrl, supabaseKey, {
+        global: { headers: { Authorization: authorization } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      const [documentResult, checkResult] = await Promise.all([
+        workspaceClient
+          .from("bf_documents")
+          .select("id,file_name,shipment_ref,document_type,status,extracted_text,created_at")
+          .eq("user_id", auth.userId)
+          .order("created_at", { ascending: false })
+          .limit(20),
+        workspaceClient
+          .from("bf_document_checks")
+          .select("id,document_id,overall_status,summary,findings,raw_result,created_at")
+          .eq("user_id", auth.userId)
+          .order("created_at", { ascending: false })
+          .limit(20),
+      ]);
+
+      if (!documentResult.error && !checkResult.error) {
+        workspaceContext = {
+          documents: (documentResult.data || []).map((document: Record<string, unknown>) => ({
+            id: document.id,
+            file_name: document.file_name,
+            shipment_ref: document.shipment_ref,
+            document_type: document.document_type,
+            status: document.status,
+            created_at: document.created_at,
+            extracted_text: clean(document.extracted_text, 4000),
+          })),
+          checking_reports: (checkResult.data || []).map((check: Record<string, unknown>) => ({
+            id: check.id,
+            document_id: check.document_id,
+            overall_status: check.overall_status,
+            summary: check.summary,
+            findings: check.findings,
+            raw_result: check.raw_result,
+            created_at: check.created_at,
+          })),
+        };
+      } else {
+        console.error("Workspace context lookup failed:", {
+          documents: documentResult.error?.message,
+          checks: checkResult.error?.message,
+        });
+      }
+    }
 
     const messages = [
       {
@@ -761,7 +813,9 @@ serve(async (req) => {
       ...history,
       {
         role: "user",
-        content: message,
+        content: workspaceContext
+          ? `USER REQUEST:\n${message}\n\nAUTHENTICATED BORDERFLOW WORKSPACE CONTEXT:\n${JSON.stringify(workspaceContext).slice(0, 30000)}`
+          : message,
       },
     ];
 

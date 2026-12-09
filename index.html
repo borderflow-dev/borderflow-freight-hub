@@ -14,6 +14,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="document-check-response.js"></script>
 
 <style>
 :root{
@@ -1385,7 +1386,9 @@ pre{
     <button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span>Overview</button>
     <button class="nav-item" data-page="checker"><span class="nav-icon">✦</span>AI Document Checker</button>
     <button class="nav-item" data-page="library"><span class="nav-icon">▣</span>Document Library</button>
-    <button class="nav-item" data-page="data-entry"><span class="nav-icon">⌨</span>Data Entry &amp; Review</button>
+    <button class="nav-item" data-page="assistant"><span class="nav-icon">AI</span>AI Assistant</button>
+    <button class="nav-item" data-page="whatsapp"><span class="nav-icon">WA</span>WhatsApp Operations</button>
+    <button class="nav-item" data-page="customs"><span class="nav-icon">▧</span>Customs Declaration Preparation</button>
 
     <div class="nav-label">ACCOUNT</div>
     <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Settings</button>
@@ -1528,6 +1531,26 @@ pre{
           <p class="footer-note">AI document review is an assistance tool. A qualified person must verify findings before making customs or financial decisions.</p>
         </div>
       </section>
+
+      <!-- AI ASSISTANT -->
+
+      <section class="page" id="page-assistant">
+        <h1 class="page-title">AI Assistant</h1>
+        <p class="page-subtitle">Ask about freight documents, checking reports and next review steps.</p>
+
+        <div class="card">
+          <div id="assistantMessages" style="min-height:220px;max-height:420px;overflow:auto;padding:4px 2px 18px">
+            <div class="muted small">Ask BorderFlow about your uploaded documents or freight documentation questions.</div>
+          </div>
+          <form id="assistantForm">
+            <div class="field">
+              <label for="assistantInput">Your question</label>
+              <textarea id="assistantInput" rows="3" maxlength="5000" required placeholder="Example: Summarise the report for my latest commercial invoice"></textarea>
+            </div>
+            <button class="btn" id="assistantSend" type="submit">Send question</button>
+          </form>
+        </div>
+      </section>
       
       
 <!-- AI DATA ENTRY ASSISTANT -->
@@ -1655,6 +1678,98 @@ pre{
           <div class="section-head"><h3>Saved AI reports</h3><button class="btn secondary" onclick="loadReports()">Refresh</button></div>
           <div id="reportsList" class="empty">Loading reports...</div>
         </div>
+      </section>
+
+      <!-- WHATSAPP OPERATIONS -->
+
+      <section class="page" id="page-whatsapp">
+        <h1 class="page-title">WhatsApp Operations</h1>
+        <p class="page-subtitle">Monitor WhatsApp document intake, processing jobs and registered company numbers.</p>
+
+        <div class="grid-4">
+          <div class="stat-card">
+            <div class="stat-label">Connected account</div>
+            <div class="stat-value" id="whatsappConnectionStatus">Not configured</div>
+            <div class="small muted" id="whatsappConnectionDetail">Meta credentials have not been verified.</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Incoming messages</div>
+            <div class="stat-value" id="whatsappMessageCount">—</div>
+            <div class="small muted">Inbound WhatsApp messages</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Processing jobs</div>
+            <div class="stat-value" id="whatsappJobCount">—</div>
+            <div class="small muted">Queued and active jobs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Failed jobs</div>
+            <div class="stat-value" id="whatsappFailedCount">—</div>
+            <div class="small muted">Jobs requiring recovery</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Documents received</div>
+            <div class="stat-value" id="whatsappDocumentCount">—</div>
+            <div class="small muted">WhatsApp source documents</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Completed checks</div>
+            <div class="stat-value" id="whatsappCompletedCount">—</div>
+            <div class="small muted">Persisted completed reports</div>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-top:18px">
+          <div class="card">
+            <div class="section-head">
+              <h3>Registered company numbers</h3>
+              <button class="btn secondary" type="button" onclick="loadWhatsAppOperations()">Refresh</button>
+            </div>
+            <form id="whatsappRegistrationForm" class="form-grid" style="margin-bottom:14px">
+              <div class="field">
+                <label for="whatsappRegistrationNumber">WhatsApp number</label>
+                <input id="whatsappRegistrationNumber" placeholder="+263771234567" required>
+              </div>
+              <div class="field">
+                <label for="whatsappRegistrationName">Display name</label>
+                <input id="whatsappRegistrationName" placeholder="Clearing agent">
+              </div>
+              <div class="field">
+                <label for="whatsappRegistrationUser">Authorised user ID</label>
+                <input id="whatsappRegistrationUser" placeholder="Optional auth user UUID">
+              </div>
+              <div class="field" style="align-self:end">
+                <button class="btn" type="submit">Add sender</button>
+              </div>
+            </form>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Number</th><th>Name</th><th>Status</th></tr></thead>
+                <tbody id="whatsappRegistrations"><tr><td colspan="3" class="empty">Loading registrations...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head"><h3>Recent processing activity</h3></div>
+            <div id="whatsappRecentActivity" class="empty">Loading activity...</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <div class="section-head"><h3>Recent WhatsApp messages</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Direction</th><th>Sender</th><th>Type</th><th>Status</th></tr></thead>
+              <tbody id="whatsappMessageList"><tr><td colspan="5" class="empty">Loading messages...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="footer-note">
+          Production WhatsApp access requires a verified Meta WhatsApp Business account, phone number ID,
+          webhook verify token, app secret and access token. Live delivery must be tested in Meta's environment.
+        </p>
       </section>
 
       <!-- SHIPMENTS -->
@@ -2205,6 +2320,7 @@ pre{
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
         <button class="cm-button" id="cmSave" type="submit">Save declaration draft</button>
+        <button class="cm-button secondary" id="cmPrepare" type="button">Prepare from shipment documents</button>
         <button class="cm-button secondary" id="cmCancel" type="button" style="display:none">Cancel editing</button>
         <button class="cm-button secondary" id="cmReset" type="reset">Clear form</button>
       </div>
@@ -2271,6 +2387,9 @@ pre{
 
   const $ = id => document.getElementById(id);
 
+  window.addEventListener('DOMContentLoaded', function() {
+  const $ = id => document.getElementById(id);
+  const db = window.borderflowDb;
   let shipments = [];
   let declarations = [];
   let documents = [];
@@ -2313,11 +2432,24 @@ pre{
 
     $('cmListMessage').textContent = 'Loading your customs data...';
 
+    const {data: userResult, error: userError} = await db.auth.getUser();
+    if (userError && userError.name !== 'AuthSessionMissingError') {
+      console.error('Customs authentication check failed:', userError);
+      $('cmListMessage').textContent = 'Could not verify your session. Please sign in again.';
+      return;
+    }
+
+    if (!userResult.user) {
+      $('cmListMessage').textContent = 'Sign in to view your customs data.';
+      return;
+    }
+
+    const userId = userResult.user.id;
     const results = await Promise.all([
-      db.from('bf_shipments').select('id,shipment_ref,origin_city,destination_city,truck_registration,status'),
-      db.from('bf_customs_declarations').select('*').order('created_at', {ascending:false}),
-      db.from('bf_documents').select('id,shipment_ref,document_type,file_name,status'),
-      db.from('bf_document_checks').select('id,document_id,overall_status,summary,findings')
+      db.from('bf_shipments').select('id,shipment_ref,origin_city,destination_city,truck_registration,status').eq('user_id', userId),
+      db.from('bf_customs_declarations').select('*').eq('user_id', userId).order('created_at', {ascending:false}),
+      db.from('bf_documents').select('id,shipment_ref,document_type,file_name,status').eq('user_id', userId),
+      db.from('bf_document_checks').select('id,document_id,overall_status,summary,findings').eq('user_id', userId)
     ]);
 
     const errors = results.filter(result => result.error);
@@ -2466,6 +2598,7 @@ pre{
         result = await db.from('bf_customs_declarations')
           .update(data)
           .eq('id',editingId)
+          .eq('user_id',userResult.user.id)
           .select()
           .single();
       } else {
@@ -2524,8 +2657,55 @@ pre{
   $('cmReset').addEventListener('click',() => setTimeout(resetForm,0));
   $('cmSearch').addEventListener('input',renderDeclarations);
   $('cmRefresh').addEventListener('click',loadData);
+  $('cmPrepare').addEventListener('click', async function() {
+    const shipmentRef = $('cmShipment').value;
+    if (!shipmentRef) {
+      message('Select a shipment before preparing a declaration.', true);
+      return;
+    }
 
+    $('cmPrepare').disabled = true;
+    message('Preparing a Zimbabwe declaration draft from shipment records...');
+    try {
+      const { data, error } = await db.functions.invoke('declaration-preparation', {
+        body: { shipment_ref: shipmentRef },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Declaration preparation failed.');
+
+      const draft = data.draft || {};
+      $('cmShipment').value = draft.shipment_ref || shipmentRef;
+      $('cmType').value = draft.declaration_type || 'Import';
+      $('cmOrigin').value = draft.origin_country || '';
+      $('cmDestination').value = draft.destination_country || '';
+      $('cmOffice').value = draft.customs_office || '';
+      $('cmHsCode').value = draft.hs_code || '';
+      $('cmGoods').value = draft.goods_description || '';
+      $('cmPackages').value = draft.package_count ?? '';
+      $('cmCurrency').value = draft.currency || '';
+      $('cmGross').value = draft.gross_weight_kg ?? '';
+      $('cmNet').value = draft.net_weight_kg ?? '';
+      $('cmValue').value = draft.goods_value ?? '';
+      $('cmNotes').value = (data.review_flags || []).join('\n');
+
+      const missing = data.missing_fields || [];
+      message(
+        missing.length
+          ? `Draft prepared for review. Missing fields: ${missing.join(', ')}.`
+          : 'Declaration draft prepared for human review.',
+        missing.length > 0
+      );
+      await loadData();
+    } catch (error) {
+      message(error.message || 'Declaration preparation failed.', true);
+    } finally {
+      $('cmPrepare').disabled = false;
+    }
+  });
+
+  window.borderflowLoadCustomsData = loadData;
   loadData();
+  });
 })();
 </script>
 
@@ -3758,6 +3938,8 @@ $("settingsLogout").addEventListener("click",logout);
 const pageTitles = {
   overview: "Overview",
   checker: "AI Document Checker",
+  assistant: "AI Assistant",
+  whatsapp: "WhatsApp Operations",
   "data-entry": "Data Entry & Review",
   agents: "AI Agents",
   library: "Document Library",
@@ -3774,6 +3956,9 @@ const launchVisiblePages = new Set([
   "overview",
   "checker",
   "library",
+  "assistant",
+  "whatsapp",
+  "customs",
   "data-entry",
   "settings"
 ]);
@@ -3786,6 +3971,8 @@ const dataEntryAssistantEnabled = false;
 const pagePermissionSections = {
   overview: "overview",
   checker: "document_checker",
+  assistant: "document_checker",
+  whatsapp: "whatsapp_operations",
   "data-entry": "document_checker",
   agents: "ai_agents",
   library: "document_library",
@@ -3850,6 +4037,7 @@ function navigate(page) {
   $("sidebar").classList.remove("open");
 if (page === "overview") loadDashboard();
 if (page === "shipments") loadShipments();
+if (page === "customs") window.borderflowLoadCustomsData?.();
 if (page === "tracking") {
   loadTracking();
   borderflowGpsRefreshTimer = window.setInterval(() => {
@@ -3872,6 +4060,9 @@ if (page === "data-entry") loadDataEntryDrafts();
     loadDocuments();
     loadReports();
   }
+    if (page === "whatsapp") {
+      loadWhatsAppOperations();
+    }
 
   if (page === "agents") {
     loadAgents();
@@ -5589,6 +5780,7 @@ async function loadAgentTasks(){
   const {data,error}=await db
     .from("agent_tasks")
     .select("id,task_title,status,created_at")
+    .eq("user_id",currentUser.id)
     .order("created_at",{ascending:false})
     .limit(20);
 
@@ -5856,8 +6048,14 @@ async function extractPdfText(file) {
   const buffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
 
+  if (pdf.numPages > 30) {
+    throw new Error(
+      "This PDF has more than the 30-page OCR limit. Split it into smaller parts and upload them separately."
+    );
+  }
+
   let extractedPages = [];
-  const pagesToRead = Math.min(pdf.numPages, 30);
+  const pagesToRead = pdf.numPages;
 
   for (let pageNumber = 1; pageNumber <= pagesToRead; pageNumber++) {
     $("documentProgress").textContent =
@@ -6333,13 +6531,8 @@ async function invokeDocumentCheck(document) {
     throw new Error(message);
   }
 
-  const result = data?.report ?? data?.result;
   if (
-    !data?.success ||
-    data?.report_saved !== true ||
-    !result ||
-    typeof result !== "object" ||
-    Array.isArray(result)
+    !globalThis.BorderFlowDocumentCheckResponse?.hasPersistedReport(data, document.id)
   ) {
     throw new Error(
       data?.error || "The AI service did not confirm that its report was saved."
@@ -6371,6 +6564,24 @@ async function retrySavedDocumentCheck(documentId, requestId, button) {
       extractedText: source.extracted_text
     });
     const report = aiData.report ?? aiData.result;
+    const retryStatus = String(report?.overall_status || "").toUpperCase() === "PASS"
+      ? "Completed"
+      : "Needs Review";
+    const { data: checkedDocument, error: statusError } = await db
+      .from("bf_documents")
+      .update({ status: retryStatus })
+      .eq("id", source.id)
+      .eq("user_id", currentUser.id)
+      .select("id,status")
+      .single();
+    const statusConfirmed =
+      !statusError &&
+      checkedDocument?.id === source.id &&
+      checkedDocument.status === retryStatus;
+    if (!statusConfirmed) {
+      console.error("Document status update after retry:", statusError);
+    }
+
     let draftId = null;
     let draftError = null;
     try {
@@ -6396,6 +6607,10 @@ async function retrySavedDocumentCheck(documentId, requestId, button) {
     $("documentProgress").textContent = draftError
       ? "The saved report was retrieved, but draft saving still needs a retry: " + draftError.message
       : "The saved report and review draft are confirmed.";
+    if (!statusConfirmed) {
+      $("documentProgress").textContent +=
+        " The document status was not confirmed; the report remains saved.";
+    }
     if (draftId) toast("Saved checking report and review draft confirmed.");
     else toast("The report is saved, but draft saving still failed.", 7000);
     await loadDocuments();
@@ -6491,6 +6706,14 @@ $("documentForm").addEventListener("submit",async event=>{
     }
 
     savedDocument=documentRecord;
+    const {error:processingError}=await db
+      .from("bf_documents")
+      .update({status:"Processing"})
+      .eq("id",savedDocument.id)
+      .eq("user_id",currentUser.id);
+    if(processingError){
+      throw new Error("The uploaded document could not be moved to Processing: "+processingError.message);
+    }
     requestKey=documentCheckStorageKey(savedDocument.id);
     requestId=localStorage.getItem(requestKey);
     if(!requestId||!/^[0-9a-f-]{36}$/i.test(requestId)){
@@ -6551,11 +6774,13 @@ $("documentForm").addEventListener("submit",async event=>{
     processingStage="presenting result";
 
     let statusWarning="";
+    const resultStatus=String(aiResult.overall_status||"").toUpperCase();
+    const finalStatus=resultStatus==="PASS"?"Completed":"Needs Review";
     const {data:completedDocument,error:completionError}=await db
       .from("bf_documents")
       .update({
         document_type:finalDocumentType,
-        status:"Checked"
+        status:finalStatus
       })
       .eq("id",savedDocument.id)
       .select("id, status")
@@ -6564,11 +6789,11 @@ $("documentForm").addEventListener("submit",async event=>{
     if(
       completionError ||
       !completedDocument?.id ||
-      completedDocument.status !== "Checked"
+      completedDocument.status !== finalStatus
     ){
       statusWarning=
         " AI analysis succeeded, but the saved document status could not be updated: "+
-        (completionError?.message || "Supabase did not confirm the Checked status.");
+        (completionError?.message || "Supabase did not confirm the processing status.");
       if(completionError)console.error("Document status update:",completionError);
     }
 
@@ -6627,6 +6852,17 @@ $("documentForm").addEventListener("submit",async event=>{
     console.error("Document workflow:",error);
     let message=error.message||"Document processing failed.";
 
+    if(savedDocument){
+      const {error:failedStatusError}=await db
+        .from("bf_documents")
+        .update({status:"Failed"})
+        .eq("id",savedDocument.id)
+        .eq("user_id",currentUser.id);
+      if(failedStatusError){
+        console.error("Could not persist Failed document status:",failedStatusError);
+      }
+    }
+
     if(savedDocument && !analysisConfirmed){
       const failedStage=processingStage==="extraction"
         ?"Text extraction failed."
@@ -6634,7 +6870,7 @@ $("documentForm").addEventListener("submit",async event=>{
           ?"Extracted text could not be saved."
           :"AI checking failed.";
       message=failedStage+" "+message+
-        ' The original remains saved with status "Uploaded"; no checked status was recorded.';
+        ' The original remains saved with status "Failed"; no completed report was recorded.';
     }else if(analysisConfirmed){
       message="AI analysis was confirmed, but a follow-up step failed: "+message;
     }
@@ -6966,6 +7202,184 @@ function displayAnalysis(result, extractedText = "", source = {}) {
 
 
 
+/* WHATSAPP OPERATIONS */
+
+async function loadWhatsAppOperations() {
+  if (!currentUser || !currentCompanyId) return;
+
+  $("whatsappRegistrations").innerHTML =
+    '<tr><td colspan="3" class="empty">Loading registrations...</td></tr>';
+  $("whatsappMessageList").innerHTML =
+    '<tr><td colspan="5" class="empty">Loading messages...</td></tr>';
+  $("whatsappRecentActivity").textContent = "Loading activity...";
+
+  try {
+    const [registrations, messages, jobs, documents] = await Promise.all([
+      db.from("bf_whatsapp_sender_registrations")
+        .select("whatsapp_number,display_name,role,active")
+        .eq("company_id", currentCompanyId)
+        .order("created_at", { ascending: false }),
+      db.from("bf_whatsapp_messages")
+        .select("created_at,direction,sender_number,message_type,delivery_status")
+        .eq("company_id", currentCompanyId)
+        .order("created_at", { ascending: false })
+        .limit(50),
+      db.from("bf_whatsapp_jobs")
+        .select("id,status,job_type,attempts,error_message,created_at,completed_at")
+        .eq("company_id", currentCompanyId)
+        .order("created_at", { ascending: false })
+        .limit(100),
+      db.from("bf_documents")
+        .select("id,status")
+        .eq("company_id", currentCompanyId)
+        .eq("source_channel", "whatsapp"),
+    ]);
+
+    if (registrations.error) throw registrations.error;
+    if (messages.error) throw messages.error;
+    if (jobs.error) throw jobs.error;
+    if (documents.error) throw documents.error;
+
+    const registrationsRows = registrations.data || [];
+    $("whatsappRegistrations").innerHTML = registrationsRows.length
+      ? registrationsRows.map(row => `
+        <tr>
+          <td>${escapeHTML(row.whatsapp_number || "—")}</td>
+          <td>${escapeHTML(row.display_name || "—")}</td>
+          <td>
+            <span class="tag ${row.active ? "green" : "red"}">${row.active ? "Active" : "Disabled"}</span>
+            <button type="button" class="btn secondary"
+              data-whatsapp-toggle="${escapeHTML(row.whatsapp_number)}"
+              data-whatsapp-active="${row.active ? "true" : "false"}"
+              style="margin-left:7px">${row.active ? "Disable" : "Enable"}</button>
+          </td>
+        </tr>
+      `).join("")
+      : '<tr><td colspan="3" class="empty">No company numbers registered.</td></tr>';
+
+    const messageRows = messages.data || [];
+    $("whatsappMessageCount").textContent = messageRows.length;
+    $("whatsappMessageList").innerHTML = messageRows.length
+      ? messageRows.map(row => `
+        <tr>
+          <td>${formatDate(row.created_at)}</td>
+          <td>${escapeHTML(row.direction || "—")}</td>
+          <td>${escapeHTML(row.sender_number || "—")}</td>
+          <td>${escapeHTML(row.message_type || "—")}</td>
+          <td><span class="tag ${statusClass(row.delivery_status)}">${escapeHTML(row.delivery_status || "received")}</span></td>
+        </tr>
+      `).join("")
+      : '<tr><td colspan="5" class="empty">No WhatsApp messages received yet.</td></tr>';
+
+    const jobRows = jobs.data || [];
+    const activeJobs = jobRows.filter(row => ["Queued", "Processing"].includes(row.status)).length;
+    const failedJobs = jobRows.filter(row => row.status === "Failed").length;
+    const documentRows = documents.data || [];
+    const completedJobs = jobRows.filter(row => row.status === "Completed").length;
+    $("whatsappJobCount").textContent = activeJobs;
+    $("whatsappFailedCount").textContent = failedJobs;
+    $("whatsappDocumentCount").textContent = documentRows.length;
+    $("whatsappCompletedCount").textContent = completedJobs;
+
+    $("whatsappRecentActivity").innerHTML = jobRows.length
+      ? jobRows.slice(0, 8).map(row => `
+        <div class="activity-item">
+          <div>
+            <div class="activity-name">${escapeHTML(row.job_type || "Processing job")}</div>
+            <div class="small muted">${formatDate(row.created_at)} · ${escapeHTML(row.error_message || "")}</div>
+          </div>
+          <span class="tag ${statusClass(row.status)}">${escapeHTML(row.status || "Queued")}</span>
+        </div>
+      `).join("")
+      : '<div class="empty">No processing jobs yet.</div>';
+
+    $("whatsappConnectionStatus").textContent =
+      registrationsRows.length ? "Registered" : "Needs setup";
+    $("whatsappConnectionDetail").textContent =
+      registrationsRows.length
+        ? `${registrationsRows.length} authorised sender registration(s)`
+        : "No sender numbers registered.";
+  } catch (error) {
+    $("whatsappRegistrations").innerHTML =
+      `<tr><td colspan="3" class="empty">${escapeHTML(error.message || "Could not load WhatsApp operations.")}</td></tr>`;
+    $("whatsappMessageList").innerHTML =
+      '<tr><td colspan="5" class="empty">Could not load WhatsApp messages.</td></tr>';
+    $("whatsappRecentActivity").textContent = "Could not load processing activity.";
+  }
+}
+
+async function saveWhatsAppRegistration(event) {
+  event.preventDefault();
+  if (!currentUser || !currentCompanyId) {
+    toast("Please sign in to a company account.");
+    return;
+  }
+  if (!["owner", "admin", "administrator"].includes(String(currentRole || "").toLowerCase())) {
+    toast("Only company administrators can manage WhatsApp senders.");
+    return;
+  }
+
+  const number = $("whatsappRegistrationNumber").value.replace(/\D/g, "");
+  const displayName = $("whatsappRegistrationName").value.trim();
+  const authorisedUser = $("whatsappRegistrationUser").value.trim();
+
+  if (number.length < 8 || number.length > 15) {
+    toast("Enter a valid WhatsApp phone number with country code.");
+    return;
+  }
+
+  try {
+    const row = {
+      company_id: currentCompanyId,
+      whatsapp_number: number,
+      display_name: displayName || null,
+      authorised_user_id: authorisedUser || null,
+      active: true,
+      role: currentRole,
+    };
+    const { error } = await db
+      .from("bf_whatsapp_sender_registrations")
+      .upsert(row, { onConflict: "company_id,whatsapp_number" });
+    if (error) throw error;
+
+    $("whatsappRegistrationForm").reset();
+    toast("WhatsApp sender registered.");
+    await loadWhatsAppOperations();
+  } catch (error) {
+    toast("Could not save sender registration: " + (error.message || "Permission denied."));
+  }
+}
+
+async function setWhatsAppRegistrationActive(number, active) {
+  if (!currentCompanyId) return;
+  if (!["owner", "admin", "administrator"].includes(String(currentRole || "").toLowerCase())) {
+    toast("Only company administrators can manage WhatsApp senders.");
+    return;
+  }
+
+  try {
+    const { error } = await db
+      .from("bf_whatsapp_sender_registrations")
+      .update({ active: !active })
+      .eq("company_id", currentCompanyId)
+      .eq("whatsapp_number", number);
+    if (error) throw error;
+    toast(active ? "WhatsApp sender disabled." : "WhatsApp sender enabled.");
+    await loadWhatsAppOperations();
+  } catch (error) {
+    toast("Could not update sender registration: " + (error.message || "Permission denied."));
+  }
+}
+
+$("whatsappRegistrationForm")?.addEventListener("submit", saveWhatsAppRegistration);
+$("whatsappRegistrations")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-whatsapp-toggle]");
+  if (!button) return;
+  setWhatsAppRegistrationActive(
+    button.dataset.whatsappToggle,
+    button.dataset.whatsappActive === "true"
+  );
+});
 
 /* DOCUMENT LIBRARY */
 
@@ -7022,6 +7436,10 @@ function renderDocuments(){
         <td>
           <button type="button" class="btn secondary"
             data-document-view="${escapeHTML(doc.id)}">View</button>
+          <button type="button" class="btn secondary"
+            data-document-download="${escapeHTML(doc.id)}" style="margin-left:6px">Download</button>
+          <button type="button" class="btn danger"
+            data-document-delete="${escapeHTML(doc.id)}" style="margin-left:6px">Delete</button>
         </td>
       </tr>
     `).join("")
@@ -7068,12 +7486,82 @@ async function viewLibraryDocument(id){
   }
 }
 
+async function downloadLibraryDocument(id){
+  if(!currentUser){
+    toast("Please log in to download documents.");
+    return;
+  }
+
+  const doc=documentsCache.find(item=>String(item.id)===String(id));
+  if(!doc?.storage_path){
+    toast("This document does not have a saved storage path.");
+    return;
+  }
+
+  try{
+    const {data,error}=await db.storage
+      .from(STORAGE_BUCKET)
+      .createSignedUrl(doc.storage_path,300);
+    if(error)throw error;
+    if(!data?.signedUrl)throw new Error("Storage did not return a download link.");
+
+    const link=document.createElement("a");
+    link.href=data.signedUrl;
+    link.download=doc.file_name||"borderflow-document";
+    link.rel="noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }catch(error){
+    toast("Could not download document: "+(error.message||"Storage access failed."));
+  }
+}
+
+async function deleteLibraryDocument(id){
+  if(!currentUser){
+    toast("Please log in to delete documents.");
+    return;
+  }
+
+  const doc=documentsCache.find(item=>String(item.id)===String(id));
+  if(!doc)return;
+  if(!window.confirm(`Delete "${doc.file_name||"this document"}" and its stored original?`)){
+    return;
+  }
+
+  try{
+    const {error:documentError}=await db
+      .from("bf_documents")
+      .delete()
+      .eq("id",doc.id)
+      .eq("user_id",currentUser.id);
+    if(documentError)throw documentError;
+
+    if(doc.storage_path){
+      const {error:storageError}=await db.storage
+        .from(STORAGE_BUCKET)
+        .remove([doc.storage_path]);
+      if(storageError)throw storageError;
+    }
+
+    toast("Document deleted.");
+    await loadDocuments();
+    await loadReports();
+  }catch(error){
+    toast("Could not delete document: "+(error.message||"Permission denied."));
+  }
+}
+
 $("libraryDocumentSearch")?.addEventListener("input",renderDocuments);
 $("libraryDocumentType")?.addEventListener("change",renderDocuments);
 $("libraryDocumentStatus")?.addEventListener("change",renderDocuments);
 $("documentsTable")?.addEventListener("click",event=>{
-  const button=event.target.closest("[data-document-view]");
-  if(button)viewLibraryDocument(button.dataset.documentView);
+  const viewButton=event.target.closest("[data-document-view]");
+  const downloadButton=event.target.closest("[data-document-download]");
+  const deleteButton=event.target.closest("[data-document-delete]");
+  if(viewButton)viewLibraryDocument(viewButton.dataset.documentView);
+  if(downloadButton)downloadLibraryDocument(downloadButton.dataset.documentDownload);
+  if(deleteButton)deleteLibraryDocument(deleteButton.dataset.documentDelete);
 });
 
 async function loadDocuments(){
@@ -9950,6 +10438,7 @@ async function loadAgentTasks(){
     const {data,error}=await db
       .from("agent_tasks")
       .select("id,task_title,task_description,status,created_at")
+      .eq("user_id",currentUser.id)
       .order("created_at",{ascending:false})
       .limit(10);
 
@@ -10049,6 +10538,75 @@ document.querySelectorAll(".photo-card img").forEach(img=>{
 });
 
 initialise();
+
+/* BORDERFLOW AI ASSISTANT PAGE */
+(function initialiseAssistantPage(){
+  const form=$("assistantForm");
+  const input=$("assistantInput");
+  const send=$("assistantSend");
+  const messages=$("assistantMessages");
+  if(!form||!input||!send||!messages)return;
+
+  const history=[];
+
+  function addAssistantMessage(author,text){
+    const row=document.createElement("div");
+    row.style.cssText="border-radius:10px;padding:12px 14px;margin:8px 0;white-space:pre-wrap;line-height:1.55";
+    if(author==="You"){
+      row.style.background="#edf3ff";
+      row.style.marginLeft="15%";
+    }else{
+      row.style.background="#f5f7fb";
+      row.style.marginRight="15%";
+    }
+    const label=document.createElement("strong");
+    label.textContent=author;
+    row.append(label,document.createElement("br"),document.createTextNode(text));
+    messages.appendChild(row);
+    messages.scrollTop=messages.scrollHeight;
+  }
+
+  form.addEventListener("submit",async event=>{
+    event.preventEvent?.();
+    event.preventDefault();
+    if(!currentUser){
+      toast("Please log in to use the BorderFlow Assistant.");
+      return;
+    }
+
+    const question=input.value.trim();
+    if(!question)return;
+    input.value="";
+    addAssistantMessage("You",question);
+    setBusy(send,true,"Thinking...");
+
+    try{
+      const {data,error}=await db.functions.invoke("borderflow-assistant",{
+        body:{
+          message:question,
+          history
+        }
+      });
+      if(error)throw error;
+      if(!data?.success||!data.answer){
+        throw new Error(data?.message||"The assistant did not return a response.");
+      }
+      addAssistantMessage("BorderFlow",data.answer);
+      history.push(
+        {role:"user",content:question},
+        {role:"assistant",content:data.answer}
+      );
+      if(history.length>20)history.splice(0,history.length-20);
+    }catch(error){
+      const message=error.message||"The assistant service is unavailable.";
+      addAssistantMessage("BorderFlow","I could not complete that request. "+message);
+      toast("AI Assistant request failed: "+message,7000);
+    }finally{
+      setBusy(send,false);
+      input.focus();
+    }
+  });
+})();
 
 
 /* BORDERFLOW VOICE ASSISTANT — MULTILINGUAL */

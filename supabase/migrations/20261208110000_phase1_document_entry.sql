@@ -51,6 +51,62 @@ begin
 end
 $$;
 
+do $$
+begin
+  if exists (
+    select 1
+      from public.bf_data_entry_drafts d
+      left join public.bf_documents doc
+        on doc.id = d.source_document_id
+     where d.source_document_id is not null
+       and (doc.id is null or doc.user_id is distinct from d.user_id)
+  ) then
+    raise exception 'Existing draft source documents must belong to the same user';
+  end if;
+end
+$$;
+
+-- Backfill only drafts with one source document owned by the same user.
+update public.bf_data_entry_drafts d
+   set source_document_id = d.document_ids[1]
+ where d.source_document_id is null
+   and cardinality(d.document_ids) = 1
+   and exists (
+     select 1
+       from public.bf_documents doc
+      where doc.id = d.document_ids[1]
+        and doc.user_id = d.user_id
+   );
+
+do $$
+begin
+  if exists (
+    select 1
+      from public.bf_data_entry_drafts d
+     where d.source_document_id is null
+       and cardinality(d.document_ids) = 1
+       and not exists (
+         select 1
+           from public.bf_documents doc
+          where doc.id = d.document_ids[1]
+            and doc.user_id = d.user_id
+       )
+  ) then
+    raise exception 'A single-document draft has no source document owned by the same user';
+  end if;
+
+  if exists (
+    select 1
+      from public.bf_data_entry_drafts
+     where source_document_id is not null
+     group by user_id, source_document_id
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate draft source documents must be resolved before indexing';
+  end if;
+end
+$$;
+
 create unique index if not exists bf_data_entry_drafts_user_source_document_idx
   on public.bf_data_entry_drafts (user_id, source_document_id)
   where source_document_id is not null;
@@ -62,6 +118,17 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
+  if new.source_document_id is not null
+     and not exists (
+       select 1
+         from public.bf_documents doc
+        where doc.id = new.source_document_id
+          and doc.user_id = new.user_id
+     ) then
+    raise exception 'Draft source document must belong to the same user'
+      using errcode = '42501';
+  end if;
+
   if tg_op = 'INSERT' then
     if new.review_status = 'approved' then
       raise exception 'A new draft cannot be inserted as approved' using errcode = '42501';
@@ -113,13 +180,33 @@ create table if not exists public.bf_data_entry_actions (
   user_id uuid not null references auth.users(id) on delete cascade,
   actor_user_id uuid references auth.users(id) on delete set null,
   action_type text not null check (
-    action_type in ('draft_created', 'draft_edited', 'approved', 'records_saved')
+    action_type in (
+      'draft_created',
+      'draft_edited',
+      'approved',
+      'approval_invalidated',
+      'records_saved'
+    )
   ),
   previous_data jsonb,
   updated_data jsonb,
   document_ids uuid[] not null default '{}'::uuid[],
   created_at timestamptz not null default now()
 );
+
+alter table public.bf_data_entry_actions
+  drop constraint if exists bf_data_entry_actions_action_type_check;
+alter table public.bf_data_entry_actions
+  add constraint bf_data_entry_actions_action_type_check
+  check (
+    action_type in (
+      'draft_created',
+      'draft_edited',
+      'approved',
+      'approval_invalidated',
+      'records_saved'
+    )
+  );
 
 alter table public.bf_data_entry_actions enable row level security;
 
@@ -131,8 +218,11 @@ create policy bf_data_entry_actions_select_own
   to authenticated
   using (user_id = auth.uid());
 
-revoke all on public.bf_data_entry_actions from anon, authenticated;
+revoke all on public.bf_data_entry_actions from public, anon, authenticated;
 grant select on public.bf_data_entry_actions to authenticated;
+
+create index if not exists bf_data_entry_actions_user_draft_created_idx
+  on public.bf_data_entry_actions (user_id, draft_id, created_at desc);
 
 create or replace function public.bf_audit_data_entry_draft()
 returns trigger
@@ -153,6 +243,9 @@ begin
       jsonb_build_object(
         'extracted_data', new.extracted_data,
         'edited_data', new.edited_data,
+        'approved_data', new.approved_data,
+        'source_document_id', new.source_document_id,
+        'document_ids', new.document_ids,
         'review_status', new.review_status
       ),
       new.document_ids
@@ -162,6 +255,9 @@ begin
 
   if old.edited_data is distinct from new.edited_data then
     v_action_type := 'draft_edited';
+  elsif old.review_status = 'approved'
+        and new.review_status = 'in_review' then
+    v_action_type := 'approval_invalidated';
   elsif old.review_status is distinct from new.review_status
         and new.review_status = 'approved' then
     v_action_type := 'approved';
@@ -181,20 +277,24 @@ begin
   v_previous := jsonb_build_object(
     'extracted_data', old.extracted_data,
     'edited_data', old.edited_data,
+    'approved_data', old.approved_data,
     'review_status', old.review_status,
     'human_reviewed_by', old.human_reviewed_by,
     'human_reviewed_at', old.human_reviewed_at,
     'source_document_id', old.source_document_id,
+    'document_ids', old.document_ids,
     'shipment_ref', old.shipment_ref,
     'document_type', old.document_type
   );
   v_updated := jsonb_build_object(
     'extracted_data', new.extracted_data,
     'edited_data', new.edited_data,
+    'approved_data', new.approved_data,
     'review_status', new.review_status,
     'human_reviewed_by', new.human_reviewed_by,
     'human_reviewed_at', new.human_reviewed_at,
     'source_document_id', new.source_document_id,
+    'document_ids', new.document_ids,
     'shipment_ref', new.shipment_ref,
     'document_type', new.document_type
   );
@@ -216,6 +316,19 @@ drop trigger if exists bf_data_entry_drafts_audit
 create trigger bf_data_entry_drafts_audit
   after insert or update on public.bf_data_entry_drafts
   for each row execute function public.bf_audit_data_entry_draft();
+
+update public.bf_data_entry_drafts
+   set review_status = 'in_review',
+       human_reviewed_at = null,
+       human_reviewed_by = null,
+       approved_data = null
+ where review_status = 'approved'
+   and (
+     human_reviewed_by is null
+     or human_reviewed_at is null
+     or approved_data is null
+     or approved_data is distinct from edited_data
+   );
 
 create or replace function public.bf_save_approved_data_entry(
   p_draft_id uuid,
@@ -261,6 +374,8 @@ declare
   v_shipment_after jsonb;
   v_invoice_before jsonb;
   v_invoice_after jsonb;
+  v_existing_invoice_total numeric;
+  v_existing_invoice_currency text;
 begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '28000';
@@ -280,6 +395,8 @@ begin
   end if;
   if v_draft.review_status <> 'approved'
      or v_draft.human_reviewed_by is distinct from v_user_id
+     or v_draft.human_reviewed_at is null
+     or v_draft.approved_data is null
      or v_draft.approved_data is distinct from v_draft.edited_data then
     raise exception 'The draft must be approved by the current user before saving'
       using errcode = '42501';
@@ -486,11 +603,16 @@ begin
     ));
     if v_total_text is null
        or v_total_text !~ '^[+-]?[0-9]+([.][0-9]+)?$'
+       or v_currency is null
        or v_currency !~ '^[A-Z]{3}$' then
       raise exception 'A clearly parsed invoice total and explicit currency are required'
         using errcode = '22023';
     end if;
     v_total := v_total_text::numeric;
+    if v_total < 0 then
+      raise exception 'Negative invoice totals are not supported; keep credit notes in the reviewed draft until a supported credit-note representation exists'
+        using errcode = '22023';
+    end if;
     v_due_date := null;
     if coalesce(nullif(v_data ->> 'due_date', ''), nullif(v_data ->> 'invoice_due_date', '')) is not null then
       begin
@@ -509,8 +631,8 @@ begin
       exception when invalid_text_representation then
         raise exception 'A valid invoice selection is required' using errcode = '22023';
       end;
-      select to_jsonb(i)
-        into v_invoice_before
+      select to_jsonb(i), i.total, upper(i.currency)
+        into v_invoice_before, v_existing_invoice_total, v_existing_invoice_currency
         from public.bf_invoices i
        where i.id = v_invoice_id
          and i.user_id = v_user_id
@@ -521,6 +643,11 @@ begin
       if not found then
         raise exception 'Selected invoice not found or does not match the reviewed invoice number'
           using errcode = 'P0002';
+      end if;
+      if v_existing_invoice_total is distinct from v_total
+         or v_existing_invoice_currency is distinct from v_currency then
+        raise exception 'Selected invoice total or currency does not match the approved draft'
+          using errcode = '22023';
       end if;
       v_invoice_after := v_invoice_before;
     else
@@ -575,7 +702,7 @@ begin
 end;
 $$;
 
-revoke all on function public.bf_save_approved_data_entry(uuid, jsonb) from public, anon;
+revoke all on function public.bf_save_approved_data_entry(uuid, jsonb) from public, anon, authenticated;
 grant execute on function public.bf_save_approved_data_entry(uuid, jsonb) to authenticated;
 
 commit;

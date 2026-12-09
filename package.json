@@ -1,0 +1,11 @@
+{
+  "name": "borderflow-freight-hub",
+  "private": true,
+  "scripts": {
+    "dev": "npx servor . index.html 5173",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "servor": "^4.0.2"
+  }
+}
