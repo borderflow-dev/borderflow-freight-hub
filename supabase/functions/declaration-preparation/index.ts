@@ -54,12 +54,25 @@ Deno.serve(async (req: Request) => {
 
   const { data: memberships, error: membershipError } = await supabase
     .from("company_members")
-    .select("company_id")
+    .select("company_id, role")
     .eq("user_id", authData.user.id)
     .limit(2);
   if (membershipError) return response({ success: false, error: "Company membership could not be verified." }, 500);
-  if (!memberships?.length || memberships.length !== 1) {
+  if (!memberships?.length || memberships.length !== 1 || !memberships[0].company_id) {
     return response({ success: false, error: "A unique company workspace is required." }, 403);
+  }
+  const { data: permission, error: permissionError } = await supabase
+    .from("borderflow_permissions")
+    .select("access_level")
+    .eq("role", memberships[0].role)
+    .eq("section", "customs_management")
+    .maybeSingle();
+  if (permissionError) {
+    console.error("Customs preparation permission lookup failed:", permissionError);
+    return response({ success: false, error: "Customs permissions could not be verified." }, 503);
+  }
+  if (permission?.access_level !== "full") {
+    return response({ success: false, error: "Your company role does not allow customs draft preparation." }, 403);
   }
   const companyId = memberships[0].company_id;
 

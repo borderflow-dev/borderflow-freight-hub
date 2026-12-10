@@ -314,8 +314,10 @@
         await sendRequest("update_location", {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-          speed: position.coords.speed,
+          accuracy_m: position.coords.accuracy,
+          speed_kmh: position.coords.speed == null
+            ? null
+            : position.coords.speed * 3.6,
           heading: position.coords.heading
         });
 

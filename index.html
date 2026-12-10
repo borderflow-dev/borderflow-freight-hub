@@ -1388,7 +1388,11 @@ pre{
     <button class="nav-item" data-page="library"><span class="nav-icon">▣</span>Document Library</button>
     <button class="nav-item" data-page="assistant"><span class="nav-icon">AI</span>AI Assistant</button>
     <button class="nav-item" data-page="whatsapp"><span class="nav-icon">WA</span>WhatsApp Operations</button>
+    <button class="nav-item" data-page="shipments"><span class="nav-icon">▱</span>Shipments</button>
+    <button class="nav-item" data-page="customers"><span class="nav-icon">♙</span>Customers</button>
     <button class="nav-item" data-page="customs"><span class="nav-icon">▧</span>Customs Declaration Preparation</button>
+    <button class="nav-item" data-page="agents"><span class="nav-icon">✧</span>AI Agents</button>
+    <button class="nav-item" data-page="reports"><span class="nav-icon">▤</span>Reports & Analytics</button>
 
     <div class="nav-label">ACCOUNT</div>
     <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Settings</button>
@@ -1460,6 +1464,18 @@ pre{
             <div class="stat-label">Reports needing review</div>
             <div class="stat-value" id="statReview">—</div>
             <div class="small muted">Non-pass results require attention</div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon">▱</span>
+            <div class="stat-label">Company shipments</div>
+            <div class="stat-value" id="overviewShipmentCount">—</div>
+            <div class="small muted">Shipment records in this workspace</div>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon">✧</span>
+            <div class="stat-label">Open agent tasks</div>
+            <div class="stat-value" id="overviewAgentTaskCount">—</div>
+            <div class="small muted">Tasks awaiting completion or review</div>
           </div>
         </div>
 
@@ -1688,7 +1704,7 @@ pre{
 
         <div class="grid-4">
           <div class="stat-card">
-            <div class="stat-label">Connected account</div>
+            <div class="stat-label">Meta Cloud API status</div>
             <div class="stat-value" id="whatsappConnectionStatus">Not configured</div>
             <div class="small muted" id="whatsappConnectionDetail">Meta credentials have not been verified.</div>
           </div>
@@ -1708,6 +1724,11 @@ pre{
             <div class="small muted">Jobs requiring recovery</div>
           </div>
           <div class="stat-card">
+            <div class="stat-label">Failed report deliveries</div>
+            <div class="stat-value" id="whatsappFailedDeliveryCount">—</div>
+            <div class="small muted">Saved reports not delivered</div>
+          </div>
+          <div class="stat-card">
             <div class="stat-label">Documents received</div>
             <div class="stat-value" id="whatsappDocumentCount">—</div>
             <div class="small muted">WhatsApp source documents</div>
@@ -1717,6 +1738,35 @@ pre{
             <div class="stat-value" id="whatsappCompletedCount">—</div>
             <div class="small muted">Persisted completed reports</div>
           </div>
+        </div>
+
+        <div id="whatsappAdminSetup" class="card hidden" style="margin-top:18px">
+          <div class="section-head"><h3>Meta administrator setup</h3></div>
+          <p class="small muted">
+            Credentials are never entered or displayed in this dashboard. Configure them as
+            Supabase Edge Function secrets, then verify the API status here.
+          </p>
+          <div class="grid-4">
+            <div><strong>Meta API</strong><div id="whatsappApiConfigStatus" class="small muted">Not checked</div></div>
+            <div><strong>Webhook verification</strong><div id="whatsappWebhookConfigStatus" class="small muted">Not checked</div></div>
+            <div><strong>Document processing</strong><div id="whatsappProcessingConfigStatus" class="small muted">Not checked</div></div>
+            <div><strong>Operations database</strong><div id="whatsappSchemaStatus" class="small muted">Not checked</div></div>
+          </div>
+          <p class="small">Webhook callback URL: <code id="whatsappWebhookCallback"></code></p>
+          <p class="small muted">
+            Required secrets: <code>WHATSAPP_ACCESS_TOKEN</code>,
+            <code>WHATSAPP_PHONE_NUMBER_ID</code>,
+            <code>WHATSAPP_BUSINESS_ACCOUNT_ID</code>,
+            <code>META_APP_SECRET</code>,
+            <code>WHATSAPP_VERIFY_TOKEN</code>,
+            <code>WHATSAPP_INTERNAL_SECRET</code> and <code>GROQ_API_KEY</code>.
+            Subscribe the WhatsApp Business Account to message webhooks in Meta and verify
+            a real inbound message and outbound report before launch.
+          </p>
+          <p class="small muted">
+            API verification does not confirm webhook subscription or live message delivery.
+            No credentials or external Meta account are currently provisioned by this screen.
+          </p>
         </div>
 
         <div class="two-col" style="margin-top:18px">
@@ -1760,8 +1810,8 @@ pre{
           <div class="section-head"><h3>Recent WhatsApp messages</h3></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Direction</th><th>Sender</th><th>Type</th><th>Status</th></tr></thead>
-              <tbody id="whatsappMessageList"><tr><td colspan="5" class="empty">Loading messages...</td></tr></tbody>
+              <thead><tr><th>Date</th><th>Direction</th><th>Sender</th><th>Type</th><th>Message / attachment</th><th>Status</th></tr></thead>
+              <tbody id="whatsappMessageList"><tr><td colspan="6" class="empty">Loading messages...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -2445,11 +2495,22 @@ pre{
     }
 
     const userId = userResult.user.id;
+    const {data: memberships, error: membershipError} = await db
+      .from('company_members')
+      .select('company_id')
+      .eq('user_id', userId)
+      .limit(2);
+    if (membershipError || memberships?.length !== 1 || !memberships[0].company_id) {
+      $('cmListMessage').textContent = 'A unique company workspace could not be verified.';
+      return;
+    }
+    const companyId = memberships[0].company_id;
+    const companyOrLegacy = `company_id.eq.${companyId},and(company_id.is.null,user_id.eq.${userId})`;
     const results = await Promise.all([
-      db.from('bf_shipments').select('id,shipment_ref,origin_city,destination_city,truck_registration,status').eq('user_id', userId),
-      db.from('bf_customs_declarations').select('*').eq('user_id', userId).order('created_at', {ascending:false}),
-      db.from('bf_documents').select('id,shipment_ref,document_type,file_name,status').eq('user_id', userId),
-      db.from('bf_document_checks').select('id,document_id,overall_status,summary,findings').eq('user_id', userId)
+      db.from('bf_shipments').select('id,shipment_ref,origin_city,destination_city,truck_registration,status').or(companyOrLegacy),
+      db.from('bf_customs_declarations').select('*').or(companyOrLegacy).order('created_at', {ascending:false}),
+      db.from('bf_documents').select('id,shipment_ref,document_type,file_name,status').or(companyOrLegacy),
+      db.from('bf_document_checks').select('id,document_id,overall_status,summary,findings').or(companyOrLegacy)
     ]);
 
     const errors = results.filter(result => result.error);
@@ -2591,6 +2652,15 @@ pre{
       if (userError || !userResult.user) {
         throw new Error('Please sign in again before saving.');
       }
+      const {data: memberships, error: membershipError} = await db
+        .from('company_members')
+        .select('company_id')
+        .eq('user_id', userResult.user.id)
+        .limit(2);
+      if (membershipError || memberships?.length !== 1 || !memberships[0].company_id) {
+        throw new Error('A unique company workspace could not be verified.');
+      }
+      data.company_id = memberships[0].company_id;
 
       let result;
 
@@ -2598,7 +2668,6 @@ pre{
         result = await db.from('bf_customs_declarations')
           .update(data)
           .eq('id',editingId)
-          .eq('user_id',userResult.user.id)
           .select()
           .single();
       } else {
@@ -3958,7 +4027,11 @@ const launchVisiblePages = new Set([
   "library",
   "assistant",
   "whatsapp",
+  "shipments",
+  "customers",
   "customs",
+  "agents",
+  "reports",
   "data-entry",
   "settings"
 ]);
@@ -4343,7 +4416,6 @@ async function loadCustomers() {
         created_at,
         updated_at
       `)
-      .eq("user_id", currentUser.id)
       .order("company_name", { ascending: true });
 
     if (error) throw error;
@@ -4535,6 +4607,7 @@ async function saveCustomer(event) {
 
   try {
     const customerData = {
+      company_id: currentCompanyId,
       company_name: companyName,
       contact_name: contactName,
       phone: phone || null,
@@ -4552,7 +4625,6 @@ async function saveCustomer(event) {
         .from("bf_customers")
         .update(customerData)
         .eq("id", editingCustomerId)
-        .eq("user_id", currentUser.id)
         .select("id")
         .maybeSingle();
 
@@ -4618,7 +4690,6 @@ async function deleteCustomer(customerId) {
       .from("bf_customers")
       .delete()
       .eq("id", customerId)
-      .eq("user_id", currentUser.id)
       .select("id");
 
     if (error) throw error;
@@ -4754,7 +4825,6 @@ async function openCustomerProfile(customerId) {
     const { data: shipments, error: shipmentError } = await db
       .from("bf_shipments")
       .select("shipment_ref, truck_registration, origin_city, destination_city, status")
-      .eq("user_id", currentUser.id)
       .eq("customer_id", customer.id);
 
     if (shipmentError) throw shipmentError;
@@ -4784,7 +4854,6 @@ async function openCustomerProfile(customerId) {
       const { data, error } = await db
         .from("bf_documents")
         .select("file_name, shipment_ref, document_type, status")
-        .eq("user_id", currentUser.id)
         .in("shipment_ref", shipmentRefs);
 
       if (error) throw error;
@@ -4807,7 +4876,6 @@ async function openCustomerProfile(customerId) {
     const { data: invoices, error: invoiceError } = await db
       .from("bf_invoices")
       .select("invoice_number, total, due_date, status")
-      .eq("user_id", currentUser.id)
       .eq("customer_id", customer.id);
 
     if (invoiceError) throw invoiceError;
@@ -4923,7 +4991,6 @@ async function finLoadCustomers() {
   const { data, error } = await db
     .from("bf_customers")
     .select("id, company_name")
-    .eq("user_id", currentUser.id)
     .order("company_name");
 
   if (error) throw error;
@@ -4955,7 +5022,6 @@ async function finLoadInvoices() {
   const { data, error } = await db
     .from("bf_invoices")
     .select("id,user_id,invoice_number,customer_name,customer_id,total,currency,due_date,status,created_at")
-    .eq("user_id", currentUser.id)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -5083,6 +5149,7 @@ async function finSaveInvoice(event) {
 
   try {
     const record = {
+      company_id: currentCompanyId,
       invoice_number: invoiceNumber,
       customer_name: customerName,
       customer_id: customerId,
@@ -5099,7 +5166,6 @@ async function finSaveInvoice(event) {
         .from("bf_invoices")
         .update(record)
         .eq("id", finEditingInvoiceId)
-        .eq("user_id", currentUser.id)
         .select("id")
         .maybeSingle();
     } else {
@@ -5140,7 +5206,6 @@ async function finDeleteInvoice(id) {
       .from("bf_invoices")
       .delete()
       .eq("id", id)
-      .eq("user_id", currentUser.id)
       .select("id");
 
     if (error) throw error;
@@ -5164,7 +5229,6 @@ async function finLoadPayments() {
   const { data, error } = await db
     .from("bf_financial_payments")
     .select("id,invoice_id,amount,currency,payment_method,payment_reference,status,created_at")
-    .eq("user_id", currentUser.id)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -5240,6 +5304,7 @@ async function finSavePayment(event) {
       .from("bf_financial_payments")
       .insert({
         user_id: currentUser.id,
+        company_id: currentCompanyId,
         invoice_id: invoiceId,
         amount,
         currency,
@@ -5256,7 +5321,6 @@ async function finSavePayment(event) {
       const { data: payments, error: paymentError } = await db
         .from("bf_financial_payments")
         .select("amount,status")
-        .eq("user_id", currentUser.id)
         .eq("invoice_id", invoice.id);
 
       if (paymentError) throw paymentError;
@@ -5270,7 +5334,6 @@ async function finSavePayment(event) {
           .from("bf_invoices")
           .update({ status: "Paid" })
           .eq("id", invoice.id)
-          .eq("user_id", currentUser.id);
 
         if (updateError) throw updateError;
       }
@@ -5318,7 +5381,6 @@ async function finLoadExpenses() {
   const { data, error } = await db
     .from("bf_financial_expenses")
     .select("id,description,category,amount,currency,created_at")
-    .eq("user_id", currentUser.id)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
@@ -5350,6 +5412,7 @@ async function finSaveExpense(event) {
       .from("bf_financial_expenses")
       .insert({
         user_id: currentUser.id,
+        company_id: currentCompanyId,
         description,
         amount,
         currency,
@@ -6560,7 +6623,6 @@ async function retrySavedDocumentCheck(documentId, requestId, button) {
       .from("bf_documents")
       .select("id,shipment_ref,document_type,file_name,extracted_text")
       .eq("id", documentId)
-      .eq("user_id", currentUser.id)
       .single();
     if (sourceError || !source) {
       throw new Error(sourceError?.message || "The saved source document could not be retrieved.");
@@ -6581,7 +6643,6 @@ async function retrySavedDocumentCheck(documentId, requestId, button) {
       .from("bf_documents")
       .update({ status: retryStatus })
       .eq("id", source.id)
-      .eq("user_id", currentUser.id)
       .select("id,status")
       .single();
     const statusConfirmed =
@@ -6681,7 +6742,7 @@ $("documentForm").addEventListener("submit",async event=>{
   try{
     const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
     storagePath=
-      `${currentUser.id}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+      `${currentCompanyId}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
 
     $("documentProgress").textContent="Uploading document to secure storage...";
 
@@ -6700,6 +6761,7 @@ $("documentForm").addEventListener("submit",async event=>{
       .from("bf_documents")
       .insert({
         user_id:currentUser.id,
+        company_id:currentCompanyId,
         shipment_ref:shipmentRef,
         document_type:documentType,
         file_name:file.name,
@@ -6721,8 +6783,7 @@ $("documentForm").addEventListener("submit",async event=>{
     const {error:processingError}=await db
       .from("bf_documents")
       .update({status:"Processing"})
-      .eq("id",savedDocument.id)
-      .eq("user_id",currentUser.id);
+      .eq("id",savedDocument.id);
     if(processingError){
       throw new Error("The uploaded document could not be moved to Processing: "+processingError.message);
     }
@@ -6868,8 +6929,7 @@ $("documentForm").addEventListener("submit",async event=>{
       const {error:failedStatusError}=await db
         .from("bf_documents")
         .update({status:"Failed"})
-        .eq("id",savedDocument.id)
-        .eq("user_id",currentUser.id);
+        .eq("id",savedDocument.id);
       if(failedStatusError){
         console.error("Could not persist Failed document status:",failedStatusError);
       }
@@ -7260,38 +7320,78 @@ function displayAnalysis(result, extractedText = "", source = {}) {
 async function loadWhatsAppOperations() {
   if (!currentUser || !currentCompanyId) return;
 
+  void loadWhatsAppConnectionStatus();
+  const isAdministrator = isWhatsAppAdministrator(currentRole);
+  $("whatsappAdminSetup").classList.toggle("hidden", !isAdministrator);
+  $("whatsappRegistrationForm").classList.toggle("hidden", !isAdministrator);
   $("whatsappRegistrations").innerHTML =
     '<tr><td colspan="3" class="empty">Loading registrations...</td></tr>';
   $("whatsappMessageList").innerHTML =
-    '<tr><td colspan="5" class="empty">Loading messages...</td></tr>';
+    '<tr><td colspan="6" class="empty">Loading messages...</td></tr>';
   $("whatsappRecentActivity").textContent = "Loading activity...";
 
   try {
-    const [registrations, messages, jobs, documents] = await Promise.all([
+    const [
+      registrations,
+      messages,
+      inboundMessageCount,
+      jobs,
+      whatsappDocumentCount,
+      activeJobCount,
+      failedJobCount,
+      failedDeliveryCount,
+      completedCheckCount
+    ] = await Promise.all([
       db.from("bf_whatsapp_sender_registrations")
         .select("whatsapp_number,display_name,role,active")
         .eq("company_id", currentCompanyId)
         .order("created_at", { ascending: false }),
       db.from("bf_whatsapp_messages")
-        .select("created_at,direction,sender_number,message_type,delivery_status")
+        .select("created_at,direction,sender_number,message_type,text_content,raw_metadata,delivery_status")
         .eq("company_id", currentCompanyId)
         .order("created_at", { ascending: false })
         .limit(50),
+      db.from("bf_whatsapp_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", currentCompanyId)
+        .eq("direction", "inbound"),
       db.from("bf_whatsapp_jobs")
-        .select("id,status,job_type,attempts,error_message,created_at,completed_at")
+        .select("id,status,job_type,attempts,error_message,created_at,completed_at,result")
         .eq("company_id", currentCompanyId)
         .order("created_at", { ascending: false })
         .limit(100),
       db.from("bf_documents")
-        .select("id,status")
+        .select("id", { count: "exact", head: true })
         .eq("company_id", currentCompanyId)
         .eq("source_channel", "whatsapp"),
+      db.from("bf_whatsapp_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", currentCompanyId)
+        .in("status", ["Queued", "Processing"]),
+      db.from("bf_whatsapp_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", currentCompanyId)
+        .eq("status", "Failed"),
+      db.from("bf_whatsapp_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", currentCompanyId)
+        .filter("result->>delivery_status", "eq", "failed"),
+      db.from("bf_whatsapp_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", currentCompanyId)
+        .eq("status", "Completed")
+        .not("document_id", "is", null),
     ]);
 
     if (registrations.error) throw registrations.error;
     if (messages.error) throw messages.error;
+    if (inboundMessageCount.error) throw inboundMessageCount.error;
     if (jobs.error) throw jobs.error;
-    if (documents.error) throw documents.error;
+    if (whatsappDocumentCount.error) throw whatsappDocumentCount.error;
+    if (activeJobCount.error) throw activeJobCount.error;
+    if (failedJobCount.error) throw failedJobCount.error;
+    if (failedDeliveryCount.error) throw failedDeliveryCount.error;
+    if (completedCheckCount.error) throw completedCheckCount.error;
 
     const registrationsRows = registrations.data || [];
     $("whatsappRegistrations").innerHTML = registrationsRows.length
@@ -7301,17 +7401,17 @@ async function loadWhatsAppOperations() {
           <td>${escapeHTML(row.display_name || "—")}</td>
           <td>
             <span class="tag ${row.active ? "green" : "red"}">${row.active ? "Active" : "Disabled"}</span>
-            <button type="button" class="btn secondary"
+            ${isAdministrator ? `<button type="button" class="btn secondary"
               data-whatsapp-toggle="${escapeHTML(row.whatsapp_number)}"
               data-whatsapp-active="${row.active ? "true" : "false"}"
-              style="margin-left:7px">${row.active ? "Disable" : "Enable"}</button>
+              style="margin-left:7px">${row.active ? "Disable" : "Enable"}</button>` : ""}
           </td>
         </tr>
       `).join("")
       : '<tr><td colspan="3" class="empty">No company numbers registered.</td></tr>';
 
     const messageRows = messages.data || [];
-    $("whatsappMessageCount").textContent = messageRows.length;
+    $("whatsappMessageCount").textContent = inboundMessageCount.count ?? 0;
     $("whatsappMessageList").innerHTML = messageRows.length
       ? messageRows.map(row => `
         <tr>
@@ -7319,45 +7419,150 @@ async function loadWhatsAppOperations() {
           <td>${escapeHTML(row.direction || "—")}</td>
           <td>${escapeHTML(row.sender_number || "—")}</td>
           <td>${escapeHTML(row.message_type || "—")}</td>
+          <td>${escapeHTML(
+            row.text_content ||
+            row.raw_metadata?.media?.filename ||
+            (row.raw_metadata?.media ? "Document attachment received" : "—")
+          )}</td>
           <td><span class="tag ${statusClass(row.delivery_status)}">${escapeHTML(row.delivery_status || "received")}</span></td>
         </tr>
       `).join("")
-      : '<tr><td colspan="5" class="empty">No WhatsApp messages received yet.</td></tr>';
+      : '<tr><td colspan="6" class="empty">No WhatsApp messages received yet.</td></tr>';
 
     const jobRows = jobs.data || [];
-    const activeJobs = jobRows.filter(row => ["Queued", "Processing"].includes(row.status)).length;
-    const failedJobs = jobRows.filter(row => row.status === "Failed").length;
-    const documentRows = documents.data || [];
-    const completedJobs = jobRows.filter(row => row.status === "Completed").length;
-    $("whatsappJobCount").textContent = activeJobs;
-    $("whatsappFailedCount").textContent = failedJobs;
-    $("whatsappDocumentCount").textContent = documentRows.length;
-    $("whatsappCompletedCount").textContent = completedJobs;
+    $("whatsappJobCount").textContent = activeJobCount.count ?? 0;
+    $("whatsappFailedCount").textContent = failedJobCount.count ?? 0;
+    $("whatsappFailedDeliveryCount").textContent = failedDeliveryCount.count ?? 0;
+    $("whatsappDocumentCount").textContent = whatsappDocumentCount.count ?? 0;
+    $("whatsappCompletedCount").textContent = completedCheckCount.count ?? 0;
 
     $("whatsappRecentActivity").innerHTML = jobRows.length
       ? jobRows.slice(0, 8).map(row => `
         <div class="activity-item">
           <div>
             <div class="activity-name">${escapeHTML(row.job_type || "Processing job")}</div>
-            <div class="small muted">${formatDate(row.created_at)} · ${escapeHTML(row.error_message || "")}</div>
+            <div class="small muted">${formatDate(row.created_at)} · ${escapeHTML(row.error_message || row.result?.delivery_error || "")}</div>
           </div>
-          <span class="tag ${statusClass(row.status)}">${escapeHTML(row.status || "Queued")}</span>
+          <div>
+            <span class="tag ${statusClass(row.status)}">${escapeHTML(row.result?.delivery_status === "failed" ? "Report delivery failed" : row.status || "Queued")}</span>
+            ${isAdministrator && (
+              ["Failed", "Queued"].includes(row.status) ||
+              row.result?.delivery_status === "failed"
+            )
+              ? `<button type="button" class="btn secondary" data-whatsapp-retry="${escapeHTML(row.id)}" style="margin-left:7px">Retry</button>`
+              : ""}
+          </div>
         </div>
       `).join("")
       : '<div class="empty">No processing jobs yet.</div>';
 
-    $("whatsappConnectionStatus").textContent =
-      registrationsRows.length ? "Registered" : "Needs setup";
-    $("whatsappConnectionDetail").textContent =
-      registrationsRows.length
-        ? `${registrationsRows.length} authorised sender registration(s)`
-        : "No sender numbers registered.";
   } catch (error) {
     $("whatsappRegistrations").innerHTML =
       `<tr><td colspan="3" class="empty">${escapeHTML(error.message || "Could not load WhatsApp operations.")}</td></tr>`;
     $("whatsappMessageList").innerHTML =
-      '<tr><td colspan="5" class="empty">Could not load WhatsApp messages.</td></tr>';
+      '<tr><td colspan="6" class="empty">Could not load WhatsApp messages.</td></tr>';
     $("whatsappRecentActivity").textContent = "Could not load processing activity.";
+  }
+}
+
+function isWhatsAppAdministrator(role) {
+  return ["owner", "owner_admin", "admin", "administrator"].includes(
+    String(role || "").toLowerCase(),
+  );
+}
+
+async function loadWhatsAppConnectionStatus() {
+  $("whatsappConnectionStatus").textContent = "Checking...";
+  $("whatsappConnectionDetail").textContent =
+    "Checking server-side Meta API configuration. Sender registrations do not confirm connectivity.";
+  if (!isWhatsAppAdministrator(currentRole)) {
+    $("whatsappConnectionStatus").textContent = "Administrator access required";
+    $("whatsappConnectionDetail").textContent =
+      "Only a company administrator can inspect WhatsApp integration readiness.";
+    return;
+  }
+
+  try {
+    const { data: connection, error } =
+      await db.functions.invoke("whatsapp-processor", {
+        body: { action: "connection_status" }
+      });
+    if (error || !connection?.success) {
+      throw error || new Error("Meta status could not be verified.");
+    }
+
+    const statusLabels = {
+      not_configured: "Not configured",
+      verified: "API verified",
+      verification_failed: "Verification failed",
+      verification_unavailable: "Verification unavailable"
+    };
+    $("whatsappConnectionStatus").textContent =
+      statusLabels[connection.state] || "Status unavailable";
+    $("whatsappConnectionDetail").textContent =
+      connection.state === "verified"
+        ? connection.operations_schema_ready
+          ? "Meta verified the business phone number. Webhook subscription and real message delivery still require external testing."
+          : "Meta API verified, but the WhatsApp operations tables are missing. Message intake and processing are not available."
+        : connection.state === "not_configured"
+          ? "Set the required Meta API secrets in Supabase Edge Function settings."
+          : connection.reason || "Meta could not verify the configured phone-number ID and access token.";
+
+    const configuration = connection.configuration || {};
+    $("whatsappApiConfigStatus").textContent =
+      connection.state === "verified"
+        ? "Verified · Meta API credentials configured"
+        : configuration.apiCredentialsConfigured
+          ? "Credentials configured, but API verification failed"
+          : "Missing one or more Meta API secrets";
+    $("whatsappWebhookConfigStatus").textContent =
+      configuration.webhookCredentialsConfigured
+        ? "App secret and verify token configured; callback subscription remains unverified"
+        : "META_APP_SECRET or WHATSAPP_VERIFY_TOKEN is missing";
+    $("whatsappProcessingConfigStatus").textContent =
+      configuration.processingCredentialsConfigured
+        ? "GROQ_API_KEY and WHATSAPP_INTERNAL_SECRET configured"
+        : "GROQ_API_KEY or WHATSAPP_INTERNAL_SECRET is missing";
+    $("whatsappSchemaStatus").textContent =
+      connection.operations_schema_ready
+        ? "WhatsApp operations tables are present"
+        : "Operations migration is not applied or tables are unavailable";
+    $("whatsappWebhookCallback").textContent =
+      `${SUPABASE_URL}/functions/v1/whatsapp-webhook`;
+  } catch (error) {
+    $("whatsappConnectionStatus").textContent = "Verification unavailable";
+    $("whatsappConnectionDetail").textContent =
+      "Meta API status could not be checked. This does not confirm connectivity.";
+    $("whatsappApiConfigStatus").textContent = "Configuration status unavailable";
+    $("whatsappWebhookConfigStatus").textContent = "Configuration status unavailable";
+    $("whatsappProcessingConfigStatus").textContent = "Configuration status unavailable";
+    $("whatsappSchemaStatus").textContent = "WhatsApp processor status action unavailable";
+    $("whatsappConnectionDetail").textContent =
+      "Could not contact the server-side whatsapp-processor status action. Deploy and configure it before claiming WhatsApp is operational.";
+    console.error("WhatsApp connection verification failed:", error);
+  }
+}
+
+async function retryWhatsAppJob(jobId, button) {
+  if (!isWhatsAppAdministrator(currentRole)) {
+    toast("Only a company administrator can retry WhatsApp jobs.");
+    return;
+  }
+  setBusy(button, true, "Retrying...");
+  try {
+    const { data, error } = await db.functions.invoke("whatsapp-processor", {
+      body: { action: "retry_job", job_id: jobId }
+    });
+    if (error) throw error;
+    if (!data?.success) {
+      throw new Error(data?.error || "The retry was not confirmed.");
+    }
+    toast(data.delivered ? "Saved report delivered." : "WhatsApp processing retry queued.");
+    await loadWhatsAppOperations();
+  } catch (error) {
+    toast("Could not retry WhatsApp job: " + (error.message || "Unknown error."));
+  } finally {
+    setBusy(button, false);
   }
 }
 
@@ -7367,7 +7572,7 @@ async function saveWhatsAppRegistration(event) {
     toast("Please sign in to a company account.");
     return;
   }
-  if (!["owner", "admin", "administrator"].includes(String(currentRole || "").toLowerCase())) {
+  if (!isWhatsAppAdministrator(currentRole)) {
     toast("Only company administrators can manage WhatsApp senders.");
     return;
   }
@@ -7405,7 +7610,7 @@ async function saveWhatsAppRegistration(event) {
 
 async function setWhatsAppRegistrationActive(number, active) {
   if (!currentCompanyId) return;
-  if (!["owner", "admin", "administrator"].includes(String(currentRole || "").toLowerCase())) {
+  if (!isWhatsAppAdministrator(currentRole)) {
     toast("Only company administrators can manage WhatsApp senders.");
     return;
   }
@@ -7432,6 +7637,11 @@ $("whatsappRegistrations")?.addEventListener("click", event => {
     button.dataset.whatsappToggle,
     button.dataset.whatsappActive === "true"
   );
+});
+$("whatsappRecentActivity")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-whatsapp-retry]");
+  if (!button) return;
+  retryWhatsAppJob(button.dataset.whatsappRetry, button);
 });
 
 /* DOCUMENT LIBRARY */
@@ -7586,8 +7796,7 @@ async function deleteLibraryDocument(id){
     const {error:documentError}=await db
       .from("bf_documents")
       .delete()
-      .eq("id",doc.id)
-      .eq("user_id",currentUser.id);
+      .eq("id",doc.id);
     if(documentError)throw documentError;
 
     if(doc.storage_path){
@@ -7776,19 +7985,16 @@ async function loadApprovedRecordSaveOptions(draft) {
   const customerPromise = db
     .from("bf_customers")
     .select("id,company_name,contact_name,email")
-    .eq("user_id", currentUser.id)
     .limit(1000);
   const shipmentPromise = shipmentRef
     ? db.from("bf_shipments")
         .select("id,shipment_ref,origin_city,destination_city,border_post,cargo_description")
-        .eq("user_id", currentUser.id)
         .eq("shipment_ref", shipmentRef)
         .limit(10)
     : Promise.resolve({ data: [], error: null });
   const invoicePromise = invoiceNumber
     ? db.from("bf_invoices")
         .select("id,invoice_number,customer_name,total,currency,status")
-        .eq("user_id", currentUser.id)
         .eq("invoice_number", invoiceNumber)
         .limit(10)
     : Promise.resolve({ data: [], error: null });
@@ -8714,7 +8920,6 @@ async function loadCrossDocumentMatches(
     const { data: documents, error } = await db
       .from("bf_documents")
       .select("id, shipment_ref, document_type, file_name, extracted_text, created_at")
-      .eq("user_id", currentUser.id)
       .eq("shipment_ref", shipmentRef)
       .order("created_at", { ascending: true });
 
@@ -8744,7 +8949,6 @@ async function loadCrossDocumentMatches(
     const { data: checks, error: checksError } = await db
       .from("bf_document_checks")
       .select("document_id,overall_status,summary,findings,raw_result,created_at")
-      .eq("user_id", currentUser.id)
       .in("document_id", documentIds)
       .order("created_at", { ascending: false });
     if (checksError) throw checksError;
@@ -9175,16 +9379,14 @@ async function loadAnalyticsDashboard() {
   if (message) message.textContent = "Loading your latest records...";
 
   try {
-    const userId = currentUser.id;
-
     const results = await Promise.all([
-      db.from("bf_shipments").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
-      db.from("bf_documents").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
-      db.from("bf_document_checks").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
-      db.from("bf_financial_payments").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
-      db.from("bf_financial_expenses").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
-      db.from("bf_customers").select("*").eq("user_id", userId),
-      db.from("agent_tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      db.from("shipments").select("*").eq("company_id", currentCompanyId).order("created_at", { ascending: false }),
+      db.from("bf_documents").select("*").order("created_at", { ascending: false }),
+      db.from("bf_document_checks").select("*").order("created_at", { ascending: false }),
+      db.from("bf_financial_payments").select("*").order("created_at", { ascending: false }),
+      db.from("bf_financial_expenses").select("*").order("created_at", { ascending: false }),
+      db.from("bf_customers").select("*"),
+      db.from("agent_tasks").select("*").eq("company_id", currentCompanyId).order("created_at", { ascending: false }),
       db.from("agent_registry").select("*")
     ]);
 
@@ -10425,6 +10627,31 @@ async function loadDashboard() {
   if (!currentUser) return;
 
   await Promise.all([loadDocuments(), loadReports()]);
+  try {
+    const [shipments, tasks] = await Promise.all([
+      db.from("shipments")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", currentCompanyId),
+      db.from("agent_tasks")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", currentCompanyId)
+        .in("status", [
+          "created",
+          "in_progress",
+          "assigned",
+          "under_review",
+          "waiting_for_information"
+        ])
+    ]);
+    if (shipments.error) throw shipments.error;
+    if (tasks.error) throw tasks.error;
+    $("overviewShipmentCount").textContent = shipments.count ?? 0;
+    $("overviewAgentTaskCount").textContent = tasks.count ?? 0;
+  } catch (error) {
+    $("overviewShipmentCount").textContent = "Unavailable";
+    $("overviewAgentTaskCount").textContent = "Unavailable";
+    console.error("Overview shipment/task statistics failed:", error);
+  }
 }
 
 
@@ -10490,8 +10717,8 @@ async function loadAgentTasks(){
   try{
     const {data,error}=await db
       .from("agent_tasks")
-      .select("id,task_title,task_description,status,created_at")
-      .eq("user_id",currentUser.id)
+      .select("id,task_title,task_description,status,result_data,error_message,created_at")
+      .eq("company_id",currentCompanyId)
       .order("created_at",{ascending:false})
       .limit(10);
 
@@ -10511,6 +10738,12 @@ async function loadAgentTasks(){
         <strong>${escapeHTML(task.task_title||"Untitled task")}</strong>
         <p>${escapeHTML(task.task_description||"")}</p>
         <small>Status: ${escapeHTML(task.status||"Unknown")}</small>
+        ${task.error_message
+          ? `<p class="small" style="color:var(--red)">Error: ${escapeHTML(task.error_message)}</p>`
+          : ""}
+        ${task.result_data && Object.keys(task.result_data).length
+          ? `<details style="margin-top:8px"><summary>View saved result</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHTML(JSON.stringify(task.result_data, null, 2).slice(0, 12000))}</pre></details>`
+          : ""}
       </div>
     `).join("");
 
@@ -11449,8 +11682,10 @@ initialise();
         await request("update_location", {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-          speed: position.coords.speed,
+          accuracy_m: position.coords.accuracy,
+          speed_kmh: position.coords.speed == null
+            ? null
+            : position.coords.speed * 3.6,
           heading: position.coords.heading
         });
 

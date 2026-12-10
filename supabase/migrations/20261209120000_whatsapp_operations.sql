@@ -102,22 +102,6 @@ alter table public.bf_documents
 alter table public.bf_document_checks
   add column if not exists company_id uuid;
 
-update public.bf_documents doc
-   set company_id = coalesce(doc.company_id, (
-     select cm.company_id
-       from public.company_members cm
-      where cm.user_id = doc.user_id
-      limit 1
-   ))
- where doc.company_id is null;
-
-update public.bf_document_checks checks
-   set company_id = documents.company_id
-  from public.bf_documents documents
- where checks.document_id = documents.id
-   and checks.company_id is null
-   and documents.company_id is not null;
-
 create index if not exists bf_documents_company_created_idx
   on public.bf_documents (company_id, created_at desc);
 create index if not exists bf_document_checks_company_created_idx
@@ -174,7 +158,7 @@ create policy bf_whatsapp_senders_company_admin_insert
     select 1 from public.company_members cm
     where cm.user_id = auth.uid()
       and cm.company_id = bf_whatsapp_sender_registrations.company_id
-      and lower(cm.role) in ('owner', 'admin', 'administrator')
+      and lower(cm.role) in ('owner', 'owner_admin', 'admin', 'administrator')
   ));
 
 drop policy if exists bf_whatsapp_senders_company_admin_update on public.bf_whatsapp_sender_registrations;
@@ -184,13 +168,13 @@ create policy bf_whatsapp_senders_company_admin_update
     select 1 from public.company_members cm
     where cm.user_id = auth.uid()
       and cm.company_id = bf_whatsapp_sender_registrations.company_id
-      and lower(cm.role) in ('owner', 'admin', 'administrator')
+      and lower(cm.role) in ('owner', 'owner_admin', 'admin', 'administrator')
   ))
   with check (exists (
     select 1 from public.company_members cm
     where cm.user_id = auth.uid()
       and cm.company_id = bf_whatsapp_sender_registrations.company_id
-      and lower(cm.role) in ('owner', 'admin', 'administrator')
+      and lower(cm.role) in ('owner', 'owner_admin', 'admin', 'administrator')
   ));
 
 do $$
@@ -198,7 +182,7 @@ begin
   if to_regclass('public.borderflow_permissions') is not null then
     insert into public.borderflow_permissions (role, section, access_level)
     select role_name, 'whatsapp_operations', 'admin'
-      from (values ('owner'), ('admin'), ('administrator')) as roles(role_name)
+      from (values ('owner'), ('owner_admin'), ('admin'), ('administrator')) as roles(role_name)
     where not exists (
       select 1
         from public.borderflow_permissions bp

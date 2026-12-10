@@ -69,15 +69,6 @@ alter table public.bf_customs_declarations
   add column if not exists version integer not null default 1,
   add column if not exists updated_at timestamptz not null default now();
 
-update public.bf_customs_declarations declaration
-   set company_id = coalesce(declaration.company_id, (
-     select cm.company_id
-       from public.company_members cm
-      where cm.user_id = declaration.user_id
-      limit 1
-   ))
- where declaration.company_id is null;
-
 create unique index if not exists bf_customs_declarations_company_shipment_idx
   on public.bf_customs_declarations (company_id, shipment_ref)
   where company_id is not null;

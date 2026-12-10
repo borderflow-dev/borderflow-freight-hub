@@ -41,11 +41,52 @@ export function parseWebhookPayload(payload) {
   return messages;
 }
 
+export function parseWebhookStatuses(payload) {
+  const entries = Array.isArray(payload?.entry) ? payload.entry : [];
+  const statuses = [];
+
+  for (const entry of entries) {
+    const changes = Array.isArray(entry.changes) ? entry.changes : [];
+    for (const change of changes) {
+      const value = change?.value;
+      if (!value) continue;
+
+      const metadata = value.metadata && typeof value.metadata === "object"
+        ? value.metadata
+        : {};
+      const valueStatuses = Array.isArray(value.statuses) ? value.statuses : [];
+      for (const status of valueStatuses) {
+        if (typeof status?.id !== "string" || typeof status?.status !== "string") {
+          continue;
+        }
+        statuses.push({
+          message_id: status.id,
+          recipient_number: normalizeWhatsAppNumber(status.recipient_id),
+          status: status.status.toLowerCase(),
+          timestamp: typeof status.timestamp === "string" ? status.timestamp : null,
+          phone_number_id: typeof metadata.phone_number_id === "string"
+            ? metadata.phone_number_id
+            : null,
+          errors: Array.isArray(status.errors) ? status.errors : [],
+        });
+      }
+    }
+  }
+  return statuses;
+}
+
 export function webhookEventFingerprint(payload) {
   const messages = parseWebhookPayload(payload);
-  if (!messages.length) return null;
-  return messages
-    .map(message => `${message.event_id || "no-id"}:${message.sender_number || "unknown"}`)
+  const statuses = parseWebhookStatuses(payload);
+  if (!messages.length && !statuses.length) return null;
+  return [
+    ...messages.map(message =>
+      `${message.event_id || "no-id"}:${message.sender_number || "unknown"}`
+    ),
+    ...statuses.map(status =>
+      `status:${status.message_id}:${status.status}:${status.timestamp || "no-time"}`
+    ),
+  ]
     .join("|");
 }
 

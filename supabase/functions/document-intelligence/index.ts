@@ -323,10 +323,11 @@ Deno.serve(async (req: Request) => {
     );
 
     let userId: string | null = null;
+    let companyId: string | null = null;
     if (internalCall) {
       const { data: internalDocument, error: internalDocumentError } = await supabase
         .from("bf_documents")
-        .select("user_id")
+        .select("user_id,company_id")
         .eq("id", documentId)
         .maybeSingle();
       if (internalDocumentError || !internalDocument?.user_id) {
@@ -336,6 +337,9 @@ Deno.serve(async (req: Request) => {
         }, 403);
       }
       userId = String(internalDocument.user_id);
+      companyId = typeof internalDocument.company_id === "string"
+        ? internalDocument.company_id
+        : null;
     } else {
       if (!authorization?.startsWith("Bearer ")) {
         return jsonResponse({
@@ -362,15 +366,54 @@ Deno.serve(async (req: Request) => {
         }, 401);
       }
       userId = user.id;
+      const { data: memberships, error: membershipError } = await supabase
+        .from("company_members")
+        .select("company_id, role")
+        .eq("user_id", userId)
+        .limit(2);
+      if (membershipError || memberships?.length !== 1 || !memberships[0].company_id) {
+        return jsonResponse({
+          success: false,
+          error: "A unique company workspace could not be verified.",
+        }, 403);
+      }
+      const { data: permission, error: permissionError } = await supabase
+        .from("borderflow_permissions")
+        .select("access_level")
+        .eq("role", memberships[0].role)
+        .eq("section", "document_checker")
+        .maybeSingle();
+      if (permissionError) {
+        console.error("Document checker permission lookup failed:", permissionError);
+        return jsonResponse({
+          success: false,
+          error: "Document checker permissions could not be verified.",
+        }, 503);
+      }
+      if (permission?.access_level !== "full") {
+        return jsonResponse({
+          success: false,
+          error: "Your company role does not allow document processing.",
+        }, 403);
+      }
+      companyId = String(memberships[0].company_id);
     }
 
-    // Load only a document owned by the authenticated user.
-    const { data: document, error: documentError } = await supabase
+    // Company-owned records are shared only with current members; legacy rows remain owner-only.
+    let documentQuery = supabase
       .from("bf_documents")
       .select("*")
-      .eq("id", documentId)
-      .eq("user_id", userId)
-      .single();
+      .eq("id", documentId);
+    if (internalCall) {
+      documentQuery = documentQuery.eq("user_id", userId);
+    } else if (!companyId) {
+      documentQuery = documentQuery.eq("user_id", userId).is("company_id", null);
+    } else {
+      documentQuery = documentQuery.or(
+        `company_id.eq.${companyId},and(company_id.is.null,user_id.eq.${userId})`,
+      );
+    }
+    const { data: document, error: documentError } = await documentQuery.single();
 
     if (documentError || !document) {
       return jsonResponse({
@@ -434,7 +477,6 @@ Deno.serve(async (req: Request) => {
             .from("bf_documents")
             .update({ status })
             .eq("id", savedDocumentId)
-            .eq("user_id", userId)
             .select("id,status")
             .single(),
       });
@@ -497,7 +539,6 @@ Deno.serve(async (req: Request) => {
       .from("bf_documents")
       .update({ content_sha256: contentHash })
       .eq("id", documentId)
-      .eq("user_id", userId)
       .select("id")
       .single();
     if (hashSaveError || !hashSaved?.id) {
@@ -508,14 +549,21 @@ Deno.serve(async (req: Request) => {
       }, 500);
     }
 
-    const { data: duplicateDocuments, error: duplicateError } = await supabase
+    let duplicateQuery = supabase
       .from("bf_documents")
       .select("id,file_name,document_type,created_at")
-      .eq("user_id", userId)
       .eq("content_sha256", contentHash)
       .neq("id", documentId)
       .order("created_at", { ascending: false })
       .limit(20);
+    if (companyId) {
+      duplicateQuery = duplicateQuery.or(
+        `company_id.eq.${companyId},and(company_id.is.null,user_id.eq.${userId})`,
+      );
+    } else {
+      duplicateQuery = duplicateQuery.eq("user_id", userId).is("company_id", null);
+    }
+    const { data: duplicateDocuments, error: duplicateError } = await duplicateQuery;
     if (duplicateError) {
       console.error("Duplicate lookup failed:", duplicateError.message);
       return jsonResponse({
@@ -525,14 +573,21 @@ Deno.serve(async (req: Request) => {
     }
 
     // Load related documents and their latest structured checks for deterministic comparison.
-    const { data: relatedDocuments, error: relatedError } = await supabase
+    let relatedQuery = supabase
       .from("bf_documents")
       .select("id,document_type,file_name,extracted_text,created_at")
-      .eq("user_id", userId)
       .eq("shipment_ref", shipmentRef)
       .neq("id", documentId)
       .order("created_at", { ascending: false })
       .limit(10);
+    if (companyId) {
+      relatedQuery = relatedQuery.or(
+        `company_id.eq.${companyId},and(company_id.is.null,user_id.eq.${userId})`,
+      );
+    } else {
+      relatedQuery = relatedQuery.eq("user_id", userId).is("company_id", null);
+    }
+    const { data: relatedDocuments, error: relatedError } = await relatedQuery;
     if (relatedError) {
       console.error("Related document lookup failed:", relatedError.message);
       return jsonResponse({
@@ -545,12 +600,19 @@ Deno.serve(async (req: Request) => {
     const relatedIds = relatedRows.map((item) => item.id);
     const checksByDocument = new Map<string, Record<string, unknown>>();
     if (relatedIds.length) {
-      const { data: relatedChecks, error: relatedChecksError } = await supabase
+      let relatedChecksQuery = supabase
         .from("bf_document_checks")
         .select("document_id,raw_result,created_at")
-        .eq("user_id", userId)
         .in("document_id", relatedIds)
         .order("created_at", { ascending: false });
+      if (companyId) {
+        relatedChecksQuery = relatedChecksQuery.or(
+          `company_id.eq.${companyId},and(company_id.is.null,user_id.eq.${userId})`,
+        );
+      } else {
+        relatedChecksQuery = relatedChecksQuery.eq("user_id", userId).is("company_id", null);
+      }
+      const { data: relatedChecks, error: relatedChecksError } = await relatedChecksQuery;
       if (relatedChecksError) {
         console.error("Related report lookup failed:", relatedChecksError.message);
         return jsonResponse({
@@ -820,7 +882,7 @@ Return the JSON report only.
           insertCheck: async (row: Record<string, unknown>) =>
             await supabase
               .from("bf_document_checks")
-              .insert(row)
+              .insert({ ...row, company_id: companyId })
               .select("*")
               .single(),
           findDraft: async (ownerId: string, sourceDocumentId: string) =>
@@ -851,7 +913,6 @@ Return the JSON report only.
               .from("bf_documents")
               .update({ status, extracted_text: savedText })
               .eq("id", savedDocumentId)
-              .eq("user_id", userId)
               .select("id,status")
               .single(),
         },
